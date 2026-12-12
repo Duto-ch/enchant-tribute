@@ -13,9 +13,9 @@
 html,body{height:100%}
 b,h1,h2,h3{font-weight:400}
 body{margin:0;background:#000;color:var(--ink);font:16px/1.5 var(--f);-webkit-font-smoothing:none;overflow:hidden;display:grid;grid-template-rows:minmax(0,1fr) auto}
-/* the game screen keeps a 16:9 monitor shape and grows with the window; what is left over is black bars */
-#frame{container-type:size;display:grid;place-items:center;min-height:0;overflow:hidden}
-#view{width:min(100cqw,100cqh * 16 / 9);height:min(100cqh,100cqw * 9 / 16);position:relative;overflow:hidden;background:#000;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* the game screen is the scene's 16:9 resolution at a whole-number scale (resize() sizes and centres it); what is left over is black */
+#frame{position:relative;min-height:0;overflow:hidden}
+#view{position:absolute;overflow:hidden;background:#000;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 nav{-webkit-user-select:none;user-select:none}
 #view,#view button,#view .tag{cursor:var(--hand,pointer)}
 /* mouse: the gauntlet is drawn inside the tube (under the scanlines and noise, bent and shaken with the UI) instead of by the system */
@@ -522,6 +522,16 @@ function lightHero() {
   const soft = v => 1.05 * (1 - Math.exp(-1.6 * (.22 + v)));   // bright light eases off toward the sprite's own colours instead of washing it out
   hero.material.color.setRGB(soft(r), soft(g), soft(b));
 }
+// the character's dots stay square: each frame the sprite is sized so one dot is a whole number of game pixels at the hero's depth
+// (2 in the normal view, more when zoomed in); left to perspective it was ~1.7, so dots came out 1 or 2 pixels wide
+const _hv = new THREE.Vector3();
+function snapHero() {
+  if (!hero.visible) return;
+  camera.updateMatrixWorld();
+  const ppu = camera.projectionMatrix.elements[5] / -_hv.copy(hero.position).applyMatrix4(camera.matrixWorldInverse).z * BASE[1] / 2;   // game pixels per world unit
+  const m = Math.max(1, Math.round(.065 * ppu));
+  hero.scale.set(56 * m / ppu, 40 * m / ppu, 1);
+}
 function moveHero(dt) {
   updateDust(dt);
   if (hero.visible) lightHero();
@@ -973,20 +983,24 @@ function warp(w, h) {
   im.setAttribute('href', url); im.setAttributeNS('http://www.w3.org/1999/xlink', 'href', url);
   $('crtDisp').setAttribute('scale', S);
 }
-let px = 2;   // screen (device) pixels per game pixel, always a whole number so every game pixel is the same size
+// the scene has its own fixed resolution (16:9) and the screen shows it at a whole-number scale, so every game pixel is px x px screen
+// pixels at any window size; the frame around it is black. 279 rows fill a 1080p browser window at x3 and a 1600-high one at x5.
+const BASE = [496, 279], frameEl = $('frame');
+let px = 2;
 function resize() {
-  const w = view.clientWidth, h = view.clientHeight, dpr = devicePixelRatio || 1;
-  px = Math.max(2, Math.floor(Math.min(w * dpr / 440, h * dpr / 248)));   // at least 440 x 248 game pixels (16:9), so wide, short windows keep their height; floor: a bigger window never gets coarser
-  const bw = Math.ceil(w * dpr / px), bh = Math.ceil(h * dpr / px);   // the buffer covers the view; crt leaves out the last part-pixel
-  renderer.setPixelRatio(dpr); renderer.setSize(w, h, false);   // the canvas is at screen resolution; only the last step (crt) draws at it
-  composer.setPixelRatio(1); composer.setSize(bw, bh);   // the scene and its effects render at game resolution
-  crt.uniforms.res.value.set(bw, bh); crt.uniforms.crop.value.set(w * dpr / px / bw, h * dpr / px / bh);
-  tiltH.uniforms.h.value = 1.1 / bw; tiltV.uniforms.v.value = 1.1 / bh;
-  vhs.uniforms.res.value.set(bw, bh);
-  camera.aspect = bw / bh; camera.updateProjectionMatrix();
+  const dpr = devicePixelRatio || 1, fw = Math.round(frameEl.clientWidth * dpr), fh = Math.round(frameEl.clientHeight * dpr);
+  px = Math.max(1, Math.floor(Math.min(fw / BASE[0], fh / BASE[1])));
+  const W = BASE[0] * px, H = BASE[1] * px, w = W / dpr, h = H / dpr;   // W x H screen pixels = w x h CSS px
+  Object.assign(view.style, {width: w + 'px', height: h + 'px', left: Math.round((fw - W) / 2) / dpr + 'px', top: Math.round((fh - H) / 2) / dpr + 'px'});   // on whole screen pixels
+  renderer.setPixelRatio(1); renderer.setSize(W, H, false);   // the canvas is at screen resolution; only the last step (crt) draws at it
+  composer.setPixelRatio(1); composer.setSize(...BASE);   // the scene and its effects render at game resolution
+  crt.uniforms.res.value.set(...BASE); crt.uniforms.crop.value.set(1, 1);
+  tiltH.uniforms.h.value = 1.1 / BASE[0]; tiltV.uniforms.v.value = 1.1 / BASE[1];
+  vhs.uniforms.res.value.set(...BASE);
+  camera.aspect = BASE[0] / BASE[1]; camera.updateProjectionMatrix();
   warp(w, h);
 }
-const ro = new ResizeObserver(resize); ro.observe(view);
+const ro = new ResizeObserver(resize); ro.observe(frameEl);
 // moving the window to a screen with another scaling (or browser zoom) changes devicePixelRatio without resizing the view
 const watchDpr = () => matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener('change', () => { resize(); watchDpr(); }, {once: true});
 watchDpr();
@@ -1320,7 +1334,7 @@ function frame(t) {
   }
   if (state.mode === 'dio') { v.set(hero.position.x, 1.1, hero.position.z).project(camera); const fr = Math.max(.2, Math.min(.6, (v.y + 1) / 2)); tiltH.uniforms.r.value = tiltV.uniforms.r.value = fr + (cuOff[2] - fr) * cuE; }
   if (shake) camera.position.add(new THREE.Vector3((Math.random() - .5) * shake, (Math.random() - .5) * shake, 0));
-  composer.render(); crt.uniforms.on.value = crt.enabled ? 1 : 0; crt.render(renderer, null, composer.readBuffer);
+  snapHero(); composer.render(); crt.uniforms.on.value = crt.enabled ? 1 : 0; crt.render(renderer, null, composer.readBuffer);
   // interact prompt
   {
     const act = $('act');
@@ -1390,7 +1404,7 @@ function setFloor(list) {
 function updateThrows(dt) {
   mouthFlash = Math.max(0, mouthFlash - dt * 2.5);
   for (const [id, o] of floorItems) {
-    if (id === carried) { o.s.visible = hero.visible; o.s.material.rotation = 0; o.s.position.set(hero.position.x, hero.position.y + 1.9, hero.position.z + .05); continue; }
+    if (id === carried) { o.s.visible = hero.visible; o.s.material.rotation = 0; o.s.position.set(hero.position.x, hero.position.y + 1.9 * hero.scale.y / 2.6, hero.position.z + .05); continue; }
     if (o.b >= 1) continue;
     if (o.d > 0) { o.d -= dt; continue; }
     if (!o.launched) { o.launched = true; o.s.visible = true; if (!o.from) mouthFlash = 1; }

@@ -50,9 +50,35 @@ const CICON = {};
 const consIcon = c => CICON[c] ||= room.icon(...room.SP[/물약|마나|가루|정화|촛불/.test(c) ? 'potion' : 'scroll'], 44, 44).toDataURL();   // the altar panel only shows while the altar is called up
 for (const id of ['stage', 'risk', 'hard', 'fall']) { const el = $(id), grp = el.closest('.grp'); (id === 'stage' || id === 'risk' ? grp : el).style.display = 'none'; }
 
-let g, intro = true, lastAltar = -1, overAt = 0;
-room.onPlace = id => { const ok = g.place(id); render(); return ok; };   // F at the altar with a carried floor item
-const newGame = () => { g = window.game = new Game(); intro = true; overAt = 0; render(); };   // window.game: for poking at the rules from the console
+let g, intro = true, lastAltar = -1, overAt = 0, runN = 0, logKey = '', logTok = 0;
+// the top-centre stage panel (#pLog): shown for 3 s when a stage begins, then dissolves away in 2x2 pixel blocks
+function stageLog() {
+  const key = g.phase === 'play' && !intro ? `${runN}|${g.stage}` : '';
+  if (!key || key === logKey) return; logKey = key;
+  const el = $('pLog'), tok = ++logTok;
+  el.classList.remove('gone', 'dis');
+  setTimeout(() => dissolveOut(el, tok), 3000);
+}
+function dissolveOut(el, tok) {
+  if (tok !== logTok) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return el.classList.add('gone');
+  const w = el.offsetWidth + 8, h = el.offsetHeight + 8, c = document.createElement('canvas'), x = c.getContext('2d');
+  c.width = w; c.height = h; x.fillRect(0, 0, w, h);
+  const cw = Math.ceil(w / 2), cells = [...Array(cw * Math.ceil(h / 2)).keys()];
+  for (let i = cells.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [cells[i], cells[j]] = [cells[j], cells[i]]; }
+  el.style.setProperty('--dw', w + 'px'); el.style.setProperty('--dh', h + 'px');
+  const N = 16; let n = 0;
+  const step = () => {
+    if (tok !== logTok) return;
+    const a = Math.floor(cells.length * n / N), b = Math.floor(cells.length * (n + 1) / N);
+    for (let i = a; i < b; i++) x.clearRect(cells[i] % cw * 2, (cells[i] / cw | 0) * 2, 2, 2);
+    el.style.setProperty('--dm', `url(${c.toDataURL()})`); el.classList.add('dis');
+    if (++n < N) setTimeout(step, 40); else { el.classList.add('gone'); el.classList.remove('dis'); }
+  };
+  step();
+}
+room.onPlace = id => { const prev = g.altar, ok = g.place(id); if (ok && prev) room.dropFromAltar?.(prev.id); render(); return ok; };   // a replaced altar item falls off in front   // F at the altar with a carried floor item
+const newGame = () => { runN++; g = window.game = new Game(); intro = true; overAt = 0; render(); };   // window.game: for poking at the rules from the console
 
 // ---------- render
 function render() {
@@ -115,6 +141,7 @@ function render() {
   void [...g.relics].map(r => `<div class="chip ${GRADE[RELICS[r][0]]}">${esc(r)}<small>${esc(RELICS[r][1])}${r === '탐식의 석상' || r === '파멸의 성배' ? ` (${g.grow[r] || 0})` : ''}</small></div>`).join('') || '<p class="dim">없음 · 3스테이지마다 유령 상인</p>';
   void Object.entries(g.rev).filter(([, n]) => n).map(([r, n]) => `<div class="chip ${GRADE[REV[r][0]]}">${esc(revName(r))} ×${n}<small>${esc(REV[r][3])}</small></div>`).join('') || '<p class="dim">없음 · 2스테이지부터</p>';
   $('pLog').innerHTML = g.log.slice(-4).map(l => `<p>${esc(l)}</p>`).join('');
+  stageLog();
   modal();
   // the room follows the game
   S.stage = g.stage; S.target = target; S.G = g.G; S.trib = target ? total / target : 0;

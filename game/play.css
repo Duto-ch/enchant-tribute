@@ -10,6 +10,8 @@
 .warn{color:#ffd23a;margin:6px 0!important}
 #pLog{width:min(460px,100%);padding:6px 12px;color:var(--dim);background:rgba(30,6,13,.75)}
 #pLog:empty{display:none}
+#pLog.gone{visibility:hidden}
+#pLog.dis{-webkit-mask:var(--dm) -4px -4px/var(--dw) var(--dh) no-repeat;mask:var(--dm) -4px -4px/var(--dw) var(--dh) no-repeat;mask-clip:no-clip}
 #pLog p:last-child{color:var(--ink)}
 #pAltar{position:absolute;z-index:3;left:50%;bottom:72px;transform:translateX(-50%);width:min(460px,calc(100% - 24px));max-height:calc(100% - var(--top,64px) - 110px);overflow:hidden auto}
 #view.play #pAltar{display:none!important}

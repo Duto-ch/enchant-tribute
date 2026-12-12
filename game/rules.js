@@ -251,11 +251,15 @@ export class Game {
   }
 
   // ----- play: move items between floor, altar, storage and the tribute pile
-  place(id) {   // floor or storage -> altar
-    if (this.phase !== 'play' || this.altar) return false;
+  place(id) {   // floor or storage -> altar; a floor item placed on a full altar knocks the old one back to the floor
+    if (this.phase !== 'play') return false;
     let i = this.floor.findIndex(x => x.id === id);
-    if (i >= 0) { this.altar = this.floor.splice(i, 1)[0]; }
-    else if ((i = this.storage.findIndex(x => x.id === id)) >= 0) { this.altar = this.storage.splice(i, 1)[0]; this.altar.mustEnchant = true; }
+    if (i >= 0) {
+      const it = this.floor.splice(i, 1)[0];
+      if (this.altar) { const n = itemName(this.altar); this.floor.push(this.altar); this.say(`${n}${iga(n)} 제단에서 떨어졌다`); }
+      this.altar = it;
+    }
+    else if (!this.altar && (i = this.storage.findIndex(x => x.id === id)) >= 0) { this.altar = this.storage.splice(i, 1)[0]; this.altar.mustEnchant = true; }
     else return false;
     this.sel = null; return true;
   }

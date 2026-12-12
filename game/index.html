@@ -505,8 +505,24 @@ function findPath(x, z, tx, tz) {
   }
   return out;
 }
+// the hero sprite is unlit, so it takes its colour from the room's lights each frame: hemisphere + ambient, plus every point light by distance (candle flicker, altar glow, door cell)
+const heroLights = [], _lp = new THREE.Vector3(), _hp = new THREE.Vector3();
+function lightHero() {
+  if (!heroLights.length) scene.traverse(o => { if (o.isPointLight) heroLights.push(o); });
+  _hp.set(hero.position.x, hero.position.y + .8, hero.position.z);
+  let r = .08, g = .056, b = .14;
+  for (const l of heroLights) {
+    if (!l.visible || !l.intensity) continue;
+    l.getWorldPosition(_lp); const d2 = Math.max(1, _lp.distanceToSquared(_hp));
+    let w = 1; if (l.distance) { const q = d2 / (l.distance * l.distance); if (q >= 1) continue; w = (1 - q * q) ** 2; }
+    const k = l.intensity * w / d2 * .1; r += l.color.r * k; g += l.color.g * k; b += l.color.b * k;
+  }
+  const soft = v => 1.05 * (1 - Math.exp(-1.6 * (.22 + v)));   // bright light eases off toward the sprite's own colours instead of washing it out
+  hero.material.color.setRGB(soft(r), soft(g), soft(b));
+}
 function moveHero(dt) {
   updateDust(dt);
+  if (hero.visible) lightHero();
   if (!rtd.c || !hero.visible || state.close) return;
   let dx = (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0), dz = (keys.has('KeyS') ? 1 : 0) - (keys.has('KeyW') ? 1 : 0), left = Infinity;
   if (dx || dz) { moveTo = null; path = []; }
@@ -535,10 +551,8 @@ function drawHero(fi) {
   hcx.save(); if (face > 0) { hcx.translate(hcv.width, 0); hcx.scale(-1, 1); }
   const f = c.rig?.f[fi];
   const wpn = () => { const [x, y, deg] = f, [wx, wy, ww, wh] = c.rig.w; hcx.save(); hcx.translate(x * S, y * S); hcx.rotate(deg * Math.PI / 180); hcx.drawImage(I.wpn, wx, wy, ww, wh, -c.rig.pivot[0] * S, -c.rig.pivot[1] * S, ww * S, wh * S); hcx.restore(); };
-  if (f && f[3]) wpn();
+  void wpn;   // weapons and hands are left out: only the body is drawn
   hcx.drawImage(I.body, fi * 56, c.row * 40, 56, 40, 0, 0, 56 * S, 40 * S);
-  if (f && !f[3]) wpn();
-  if (f && c.rig.h) { const [hx, hy, hw, hh] = c.rig.h; for (const [px, py] of f[4]) hcx.drawImage(I.hand, hx, hy, hw, hh, px * S, py * S, hw * S, hh * S); }
   hcx.restore(); heroTex.needsUpdate = true;
 }
 function heroFrame(now) {  // current frame index of the playing animation; attack falls back to idle when done
@@ -1085,7 +1099,7 @@ function setMode(m) {
   zoom = zoomT = m === 'dio' ? ZMAX : 1; camera.clearViewOffset(); camera.fov = m === 'dio' ? 36 : 68; camera.updateProjectionMatrix();   // the diorama opens fully zoomed out
   yaw = pitch = 0;
   if (m === 'fp') lookTo.set(...ST.find(x => x.id === (state.sel || 'door')).look);
-  $('hint').textContent = m === 'dio' ? 'WASD·클릭: 캐릭터 이동 · F: 장비 줍기/올려놓기 · E: 가까이 살펴보기 · 휠: 확대/축소 · 드래그: 살짝 돌려 보기 · 이름표 클릭: 설명' : '← → : 둘러보기 · ↑ 천장 · ↓ 제단 · 휠: 확대/축소 · 드래그: 고개 돌리기';
+  $('hint').textContent = m === 'dio' ? 'WASD·클릭: 캐릭터 이동 · F: 장비 줍기/올려놓기 · E: 가까이 살펴보기 · 휠: 확대/축소 · 우클릭 드래그: 살짝 돌려 보기 · 이름표 클릭: 설명' : '← → : 둘러보기 · ↑ 천장 · ↓ 제단 · 휠: 확대/축소 · 우클릭 드래그: 고개 돌리기';
 }
 $('stage').addEventListener('input', e => { state.stage = +e.target.value; apply(); });
 $('risk').addEventListener('input', e => { state.risk = +e.target.value; apply(); });
@@ -1106,14 +1120,14 @@ view.addEventListener('wheel', e => {
   zoomT = Math.max(.45, Math.min(ZMAX, zoomT * Math.exp(e.deltaY * .0012)));
   
 }, {passive: false});
-view.addEventListener('pointerdown', e => { if (e.target.closest('button,aside,#gui section')) return; drag = {x: e.clientX, y: e.clientY, yaw, pitch}; view.setPointerCapture(e.pointerId); });
-view.addEventListener('pointermove', e => { if (!drag) return; const k = state.mode === 'dio' ? .004 : .006; yaw = drag.yaw - (e.clientX - drag.x) * k; pitch = drag.pitch - (e.clientY - drag.y) * k; const lim = state.mode === 'dio' ? .35 : .9; yaw = Math.max(-lim, Math.min(lim, yaw)); pitch = Math.max(-.3, Math.min(.3, pitch)); });
+view.addEventListener('contextmenu', e => { if (!e.target.closest('input,select,textarea')) e.preventDefault(); });
+view.addEventListener('pointerdown', e => { if (e.target.closest('button,aside,#gui section') || (e.button !== 0 && e.button !== 2)) return; drag = {x: e.clientX, y: e.clientY, yaw, pitch, rot: e.button === 2}; view.setPointerCapture(e.pointerId); });   // only a right-button drag turns the view
+view.addEventListener('pointermove', e => { if (!drag || !drag.rot) return; const k = state.mode === 'dio' ? .004 : .006; yaw = drag.yaw - (e.clientX - drag.x) * k; pitch = drag.pitch + (e.clientY - drag.y) * k; const lim = state.mode === 'dio' ? .35 : .9; yaw = Math.max(-lim, Math.min(lim, yaw)); pitch = Math.max(-.3, Math.min(.3, pitch)); });
 // left click / tap on the floor: the character walks there (a drag still turns the view)
 const clickRay = new THREE.Raycaster(), clickNdc = new THREE.Vector2(), floorPl = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), clickHit = new THREE.Vector3();
 view.addEventListener('pointerup', e => {
   const d = drag; drag = null;
-  if (!d || e.button !== 0 || state.mode !== 'dio' || state.close || !rtd.c || !hero.visible || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6) return;
-  yaw = d.yaw; pitch = d.pitch;
+  if (!d || d.rot || e.button !== 0 || state.mode !== 'dio' || state.close || !rtd.c || !hero.visible || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6) return;
   const r = view.getBoundingClientRect(); clickNdc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
   clickRay.setFromCamera(clickNdc, camera);
   if (clickRay.ray.intersectPlane(floorPl, clickHit)) {
@@ -1337,6 +1351,7 @@ const CODE_SP = {melee: 'sword', ranged: 'sword', magic: 'sword', armor: 'helmet
 const floorItems = new Map(), THROW_FROM = new THREE.Vector3(4.1, 1.2, -4.25), ITEM_SZ = .55;
 const SPOTS = [[3.3, -2.2], [4.0, -1.8], [4.6, -2.2], [3.6, -1.3], [4.4, -1.3], [3.0, -1.6], [4.9, -1.6], [3.9, -.8]];
 let mouthFlash = 0, carried = null;   // carried: id of the floor item the character holds
+const dropIds = new Set(), ALTAR_AT = new THREE.Vector3(0, 1.15, .4);   // items knocked off the altar: they fall from it to the floor in front
 function setFloor(list) {
   const want = new Set(list.map(x => x.id));
   for (const [id, o] of floorItems) if (!want.has(id)) { setItemFx(o.s, null); room.remove(o.s); o.s.material.map?.dispose(); o.s.material.dispose(); floorItems.delete(id); if (carried === id) carried = null; }
@@ -1347,8 +1362,9 @@ function setFloor(list) {
     let spot = SPOTS.findIndex((_, i) => !used.has(i)); if (spot < 0) spot = floorItems.size % SPOTS.length;
     const s = new THREE.Sprite(new THREE.SpriteMaterial({map: new THREE.Texture(), transparent: true, alphaTest: .4, color: 0xddd0d8}));
     s.center.set(.5, .5); setTex(s, icon(...SP[CODE_SP[x.icon] || 'sword'], 64, 64), ITEM_SZ); loadIcon(x.icon, im => setTex(s, im, ITEM_SZ));
-    const [fx, fz] = SPOTS[spot], o = {s, spot, x: fx + (Math.random() - .5) * .2, z: fz + (Math.random() - .5) * .2, d: .25 + k * .45, k: 0, b: 0, dir: Math.random() < .5 ? -1 : 1, launched: false, name: x.name || ''};
-    k++; room.add(s); floorItems.set(x.id, o); setItemFx(s, x.fx);
+    const drop = dropIds.delete(x.id);
+    const [fx, fz] = drop ? [(Math.random() < .5 ? -1 : 1) * (.5 + Math.random() * .5), 1.9 + Math.random() * .3] : SPOTS[spot], o = {s, spot: drop ? -1 : spot, x: fx + (Math.random() - .5) * .2, z: fz + (Math.random() - .5) * .2, d: drop ? 0 : .25 + k * .45, k: 0, b: 0, dir: Math.random() < .5 ? -1 : 1, launched: false, name: x.name || '', from: drop ? ALTAR_AT : null};
+    if (!drop) k++; room.add(s); floorItems.set(x.id, o); setItemFx(s, x.fx);
     if (reduce) { o.k = 1; o.b = 1; o.launched = true; s.position.set(o.x, ITEM_SZ / 2, o.z); }
     else { s.visible = false; s.position.copy(THROW_FROM); }
   }
@@ -1359,15 +1375,15 @@ function updateThrows(dt) {
     if (id === carried) { o.s.visible = hero.visible; o.s.material.rotation = 0; o.s.position.set(hero.position.x, hero.position.y + 1.9, hero.position.z + .05); continue; }
     if (o.b >= 1) continue;
     if (o.d > 0) { o.d -= dt; continue; }
-    if (!o.launched) { o.launched = true; o.s.visible = true; mouthFlash = 1; }
-    const s = o.s, A = THROW_FROM, y0 = ITEM_SZ / 2;
+    if (!o.launched) { o.launched = true; o.s.visible = true; if (!o.from) mouthFlash = 1; }
+    const s = o.s, A = o.from || THROW_FROM, y0 = ITEM_SZ / 2;
     if (o.k < 1) {
-      o.k = Math.min(1, o.k + dt / .75); const k = o.k;
+      o.k = Math.min(1, o.k + dt / (o.from ? .4 : .75)); const k = o.k;
       s.position.set(A.x + (o.x - A.x) * k, A.y + (y0 - A.y) * k + 4 * 1.3 * k * (1 - k), A.z + (o.z - A.z) * k);
       s.material.rotation = o.dir * (1 - k) * Math.PI * 3;
       if (k >= 1) for (let i = 0; i < 4; i++) { const a = i / 4 * 6.28; puff(o.x, o.z, Math.cos(a), Math.sin(a)); }
     } else {
-      o.b = Math.min(1, o.b + dt / .3);
+      o.b = Math.min(1, o.b + dt / (o.from ? .18 : .3));
       s.position.y = y0 + .15 * Math.sin(Math.PI * o.b); s.material.rotation = 0;
     }
   }
@@ -1451,7 +1467,7 @@ const setAltarFx = f => setItemFx(item, f, .5);
 let placeA = null, placeFlash = 0;
 function updatePlace(dt) {
   if (placeA) {
-    placeA.k = Math.min(1, placeA.k + dt / .5); const k = placeA.k, f = placeA.from;
+    placeA.k = Math.min(1, placeA.k + dt / .28); const k = placeA.k, f = placeA.from;
     item.position.set(f.x * (1 - k), f.y + (1.15 - f.y) * k + 1.3 * k * (1 - k), f.z + (.4 - f.z) * k);
     item.material.rotation = -placeA.dir * (1 - k) * Math.PI * 2;
     if (k >= 1) {
@@ -1486,7 +1502,7 @@ addEventListener('keydown', e => {
   if (e.code !== 'KeyF' || e.repeat || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
   if (!canF()) return; e.preventDefault(); doF();
 });
-window.room = {state, apply, showOnAltar, setAltarFx, setFloor, kr, icon, SP, loadIcon, CODE_SP,
+window.room = {state, apply, showOnAltar, setAltarFx, setFloor, dropFromAltar: id => dropIds.add(id), kr, icon, SP, loadIcon, CODE_SP,
   swing() { if (rtd.c) { rtd.anim = 'atk'; rtd.t0 = performance.now(); } },
   fall() { if (!state.fall) state.fall = performance.now(); }};
 dispatchEvent(new Event('room-ready'));

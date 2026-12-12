@@ -1,5 +1,5 @@
 // Playable build: game panels over the room. Rules live in rules.js; the room page exposes window.room.
-import {Game, TYPE_NAME, TYPE_ICON, SET_NAME, RELICS, REV, CONS} from './rules.js';
+import {Game, TYPE_NAME, TYPE_ICON, SET_NAME, RELICS, REV, CONS, optText, rollPos} from './rules.js';
 
 const start = () => {
 const room = window.room, S = room.state, $ = id => document.getElementById(id), view = $('view');
@@ -15,7 +15,9 @@ for (const id of Object.values(TYPE_ICON)) {
 }
 const img = it => `<img src="${ICON[TYPE_ICON[it.type]]}" alt="">`;
 const tag = it => it.special === 'unique' ? '<em class="uq">고유</em>' : Array.isArray(it.special) ? `<em class="st">세트 ${SET_NAME[it.special[1]]}</em>` : '';
-const optsLine = it => Object.entries(it.opts).map(([o, t]) => `${o} T${t}`).join(' · ') || '옵션 없음';
+const optsLine = it => Object.keys(it.opts).map(o => optText(it, o).replace(/ \[.*/, '')).join(' · ') || '옵션 없음';   // rows: value only
+// altar: value, its tier's [min ~ max] band, tier, and what the roll does to the option's price (x0.8 .. x1.2)
+const optFull = (it, o) => { const r = rollPos(it, o); return `<span class="${r >= .8 ? 'rHi' : r <= .2 ? 'rLo' : ''}">${esc(optText(it, o))}</span> <b>T${it.opts[o]}</b> <small>값 ×${(.8 + .4 * r).toFixed(2)}</small>`; };
 
 // ---------- layout
 const gui = $('gui');
@@ -56,7 +58,7 @@ function render() {
   if (!it) $('pAltar').innerHTML = `<h3>부여 제단</h3><p class="dim">${play ? (g.floor.length ? '바닥의 장비를 F로 주워 와 제단 앞에서 다시 F로 올리거나, 보관함에서 고르세요.' : '바닥이 비었습니다. 오른쪽 상납함에서 상납을 확정하세요.') : ''}</p>`;
   else {
     const cap = g.cap(), sr = g.successRate(it), safe = g.relics.has('견습생의 마법서') && it.n < 3;
-    const opts = Object.entries(it.opts).map(([o, t]) => `<li><button data-a="sel" data-o="${esc(o)}" aria-pressed="${g.sel === o}">${esc(o)} <b>T${t}</b>${t >= cap ? ' <small>최대</small>' : ''}${it.aim === o ? ' <small>◎ 지정</small>' : ''}</button></li>`);
+    const opts = Object.entries(it.opts).map(([o, t]) => `<li><button data-a="sel" data-o="${esc(o)}" aria-pressed="${g.sel === o}">${optFull(it, o)}${t >= cap ? ' <small>최대</small>' : ''}${it.aim === o ? ' <small>◎ 지정</small>' : ''}</button></li>`);
     for (let i = opts.length; i < it.slots; i++) opts.push('<li class="empty">빈 칸</li>');
     const mustNote = (it.mustEnchant ? '<p class="warn">보관함에서 꺼낸 아이템: 한 번 부여해야 상납할 수 있습니다.</p>' : '');
     $('pAltar').innerHTML = `
@@ -83,7 +85,7 @@ function render() {
     gi.querySelector('.gHead h3').innerHTML = it ? `${TYPE_NAME[it.type]} ${tag(it)}` : '부여 제단';
     $('gItemI').innerHTML = it ? img(it) : '';
     $('pASub').innerHTML = it ? `값 <b class="val">${G(g.value(it))}</b> · 성공률 <b>${pct(g.successRate(it))}</b>${it.blessed ? ' (축복)' : ''} · 부여 ${it.n}회 · 상한 T${cap}` : '';
-    const ol = it ? Object.entries(it.opts).map(([o, t]) => `<li><button data-a="sel" data-o="${esc(o)}" aria-pressed="${g.sel === o}">${esc(o)} <b>T${t}</b>${t >= cap ? ' <small>최대</small>' : ''}${it.aim === o ? ' <small>◎ 지정</small>' : ''}</button></li>`) : [`<li>${play ? (g.floor.length ? '바닥의 장비를 F로 주워 와 올리거나 보관함에서 고르세요' : '바닥이 비었습니다 · 상납함에서 확정하세요') : '빈 제단'}</li>`];
+    const ol = it ? Object.entries(it.opts).map(([o, t]) => `<li><button data-a="sel" data-o="${esc(o)}" aria-pressed="${g.sel === o}">${optFull(it, o)}${t >= cap ? ' <small>최대</small>' : ''}${it.aim === o ? ' <small>◎ 지정</small>' : ''}</button></li>`) : [`<li>${play ? (g.floor.length ? '바닥의 장비를 F로 주워 와 올리거나 보관함에서 고르세요' : '바닥이 비었습니다 · 상납함에서 확정하세요') : '빈 제단'}</li>`];
     if (it) for (let i = ol.length; i < it.slots; i++) ol.push('<li>빈 옵션 칸</li>');
     gi.querySelector('.gOpts').innerHTML = ol.join('');
     $('pANote').innerHTML = it?.mustEnchant ? '<p class="warn">보관함에서 꺼낸 아이템: 한 번 부여해야 상납할 수 있습니다.</p>' : '';

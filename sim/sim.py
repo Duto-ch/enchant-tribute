@@ -8,6 +8,8 @@ steeper (PRICE_R), multipliers unchanged. v0.5b is sim_v05.py.
 v0.6b (designer, 2026-12-12): gold and G are one currency. G = 25% of the excess in gold; merchant prices are a % of the target of
 the stage the merchant appears on (x1.3 per visit kept), rounded to 2 significant digits; 공물/이자/scrap are in gold too.
 v0.6c (designer, 2026-12-12): gate bump capped at x GATE_MAX = 1.4 (stage 18 was x5.27 then x1.13; now x3.39 then x1.75, like gate 14).
+v0.8 (designer, 2026-12-12): Diablo-style options. 64 options from game/options.json (per-type mean price kept); each option
+rolls a value in its tier's [min ~ max] band whenever its tier changes, and the roll scales its price x.8 .. x1.2 (mean x1).
 v0.7c (designer, 2026-12-12): names follow docs/naming.md (enchanting words, no forge words); hard-mode draws reshuffle with the new names.
 v0.7b (designer, 2026-12-12): targets kept; 세 번째 저주·낮은 출발·금 간 마법진 softened (CURSE_SR, LOW_START, CRACK_P).
 v0.7 (2026-12-12): hard-mode debuffs (docs/hard_mode_debuffs.md), the assistant's pick of 18 of the 25 drafted; bots with "hard" get them.
@@ -15,30 +17,20 @@ v0.7 (2026-12-12): hard-mode debuffs (docs/hard_mode_debuffs.md), the assistant'
 Run:  python3 sim.py            (calibrate target curve, then validate with several bots)
 Every rule here is a draft from the design chat; assumptions not confirmed by the designer are marked ASSUMPTION.
 """
-import copy, math, random, statistics as st, sys
+import copy, json, math, os, random, statistics as st, sys
 from collections import Counter
 
 # ---------------------------------------------------------------- data
-OPT = {  # option: (base price, family, element)
-    "공격력": (750, "공격", None), "치명타 확률": (900, "공격", None), "치명타 피해": (900, "공격", None),
-    "공격 속도": (750, "공격", None), "관통": (600, "공격", None), "흡혈": (1050, "공격", None), "출혈": (600, "공격", None),
-    "독 피해": (750, "공격", "독"),
-    "방어력": (750, "방어", None), "체력": (750, "방어", None), "피해 감소": (1050, "방어", None), "반사": (600, "방어", None),
-    "회피": (900, "방어", None), "이동 속도": (600, "방어", None), "원소 저항": (600, "방어", None),
-    "주문력": (900, "마법", None), "마나": (600, "마법", None), "마나 회복": (600, "마법", None), "재사용 감소": (1050, "마법", None),
-    "화염 피해": (750, "마법", "화염"), "냉기 피해": (750, "마법", "냉기"), "번개 피해": (750, "마법", "번개"),
-    "행운": (1125, "공통", None), "모든 능력치": (1125, "공통", None),
-}
-TYPES = {  # item type: (category, {option: slot coefficient})
-    "근접": ("무기", {"공격력": 1.5, "치명타 피해": 1.0, "출혈": 1.0, "흡혈": 1.0, "공격 속도": 1.0, "독 피해": 1.0, "화염 피해": .6, "체력": .6}),
-    "원거리": ("무기", {"치명타 확률": 1.5, "공격 속도": 1.5, "관통": 1.0, "공격력": 1.0, "독 피해": 1.0, "번개 피해": 1.0, "냉기 피해": .6, "회피": .6}),
-    "마법": ("무기", {"주문력": 1.5, "화염 피해": 1.0, "냉기 피해": 1.0, "번개 피해": 1.0, "재사용 감소": 1.0, "마나 회복": 1.0, "마나": .6, "공격력": .6}),
-    "갑옷": ("방어구", {"방어력": 1.5, "체력": 1.5, "피해 감소": 1.0, "반사": 1.0, "원소 저항": 1.0, "회피": .6, "모든 능력치": .6, "이동 속도": .6}),
-    "투구": ("방어구", {"원소 저항": 1.5, "방어력": 1.0, "마나": 1.0, "주문력": 1.0, "체력": 1.0, "재사용 감소": 1.0, "치명타 확률": .6, "행운": .6}),
-    "부츠": ("방어구", {"이동 속도": 1.5, "회피": 1.5, "방어력": 1.0, "체력": 1.0, "원소 저항": 1.0, "공격 속도": .6, "냉기 피해": .6, "행운": .6}),
-    "반지": ("악세사리", {"치명타 확률": 1.5, "행운": 1.5, "공격력": 1.0, "주문력": 1.0, "화염 피해": 1.0, "냉기 피해": 1.0, "번개 피해": 1.0, "독 피해": 1.0}),
-    "목걸이": ("악세사리", {"모든 능력치": 1.5, "주문력": 1.5, "원소 저항": 1.0, "체력": 1.0, "마나 회복": 1.0, "행운": 1.0, "치명타 확률": 1.0, "흡혈": .6}),
-}
+# v0.8: options live in game/options.json, shared with the game (Diablo-style list, 64 options; per-type pools keep the old mean price)
+_D = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "game", "options.json"), encoding="utf-8"))
+OPT = {o: (d["c"], d["fam"], d["el"]) for o, d in _D["options"].items()}   # option: (base price, family, element)
+TYPES = {t: (d["cat"], d["pool"]) for t, d in _D["types"].items()}         # item type: (category, {option: slot coefficient})
+def n_vals(o): d = _D["options"][o]; return round(d["per"] * 10 ** d["dec"])   # values in one tier band (tier T: per*T .. per*(T+1) - step)
+def set_t(it, o, t, rng):
+    """v0.8: set an option's tier; a changed tier rolls a new value in its band (price x .8 at the band's bottom .. x1.2 at the top)"""
+    if t <= 0: it["opts"].pop(o, None); it["roll"].pop(o, None); return
+    if it["opts"].get(o) != t: it["roll"][o] = rng.randrange(n_vals(o))
+    it["opts"][o] = t
 ITEM_BASE, PRICE_R, N_SETS = 1500, 2.35, 5   # v0.6: x75 money scale (stage 1 = 3000); tier curve 2.0 -> 2.35 lands stage 20 at ~100억
 
 BAND = True   # v0.2b: new options start at a stage floor tier; False = v0.2a (always T1, cap +2 every 3 stages)
@@ -136,14 +128,15 @@ def storage_cap(r):
 def new_item(r, rng):
     t = rng.choice(list(TYPES)); cat = TYPES[t][0]
     slots = 3 + ("확장의 룬" in r.relics) + (f"무기고 열쇠:{cat}" in r.relics)
-    return {"type": t, "cat": cat, "opts": {}, "slots": slots, "special": None, "p": 0.0, "n": 0, "q": rng.uniform(.9, 1.1)}
+    return {"type": t, "cat": cat, "opts": {}, "slots": slots, "special": None, "p": 0.0, "n": 0, "q": rng.uniform(.9, 1.1), "roll": {}}
 
 def value(r, it):
     """price = (base + options) x quality x (1 + additive bucket) x multiplicative bucket"""
     pool = TYPES[it["type"]][1]; s = 0.0
     for o, t in it["opts"].items():
         c, fam, el = OPT[o]
-        v = c * pool[o] * PRICE_R ** (t - 1) * (1 + .2 * r.rev[f"계열:{fam}"])
+        k = it.get("roll", {}).get(o); pos = .5 if k is None else k / (n_vals(o) - 1)
+        v = c * pool[o] * PRICE_R ** (t - 1) * (1 + .2 * r.rev[f"계열:{fam}"]) * (.8 + .4 * pos)
         if t >= 10 and "대마법사의 인장" in r.relics: v *= 1.5
         s += v
     add = .15 * r.rev[f"부위:{it['type']}"] + .2 * r.rev["탐욕"] + .3 * ("유령 계약서" in r.relics)
@@ -208,8 +201,7 @@ def enchant_item(r, it, stage, desire, bot, ctx, rng, force=0):
             elif r.cons["보호 두루마리"]:
                 r.cons["보호 두루마리"] -= 1   # ASSUMPTION: scroll is spent only when it actually blocks
                 if "얇은 두루마리" in D and opts:
-                    o = max(opts, key=opts.get); opts[o] -= 2
-                    if opts[o] <= 0: del opts[o]
+                    o = max(opts, key=opts.get); set_t(it, o, opts[o] - 2, rng)
             else:
                 share = .10 * r.rev["고물 줍기"] + .10 * ("고물상의 저울" in r.relics)   # v0.5: 10% / 10%
                 r.G += share * price; r.log["destroyed"] += 1; r.grow["파멸의 성배"] += "파멸의 성배" in r.relics
@@ -232,7 +224,7 @@ def enchant_item(r, it, stage, desire, bot, ctx, rng, force=0):
                     o2 = rng.choice(pool); w = lambda x: OPT[x][0] * TYPES[it["type"]][1][x]
                     o = max(o, o2, key=w)
                 t0 = max(1, tier_floor(stage) - ("낮은 출발" in D and rng.random() < LOW_START)) + (rng.random() < .25 * r.rev["선명한 문양"])
-                opts[o] = min(cap, opts[o] + 1 if o in opts else t0)
+                set_t(it, o, min(cap, opts[o] + 1 if o in opts else t0), rng)
             else:
                 cands = [o for o, t in opts.items() if t < cap]
                 # aimed upgrades go to a worshipped element first (combo bot), else to the highest option
@@ -244,7 +236,7 @@ def enchant_item(r, it, stage, desire, bot, ctx, rng, force=0):
                 else: o = rng.choice(cands)
                 d = r.rev["도약"] * 5
                 gain = rng.choices([1, 2, 3], [90 - d, 9 + d, 1] if "흐린 문양" in D else [70 - d, 25 + d, 5])[0] + ("광기의 수정구" in r.relics)
-                if o: opts[o] = min(cap, opts[o] + gain)
+                if o: set_t(it, o, min(cap, opts[o] + gain), rng)
             # special roll (set 5% / unique 0.2%) once the item has a T6+ option (T4+ with 이른 각성)
             if it["special"] is None and max(opts.values()) >= (4 if "이른 각성" in r.relics else 6):
                 pu = .002 * (3 if "별똥별 파편" in r.relics else 1) + .001 * r.rev["별의 속삭임"]
@@ -267,12 +259,11 @@ def enchant_item(r, it, stage, desire, bot, ctx, rng, force=0):
                 elif "매듭 부적" in r.relics and rng.random() < .3: pass
                 else:
                     o = min(opts, key=opts.get) if r.rev["희생양"] else rng.choice(list(opts))
-                    opts[o] -= 2 if r.rev["무모함"] or "깎여 나가는 실패" in D else 1
-                    if opts[o] <= 0: del opts[o]
+                    set_t(it, o, opts[o] - (2 if r.rev["무모함"] or "깎여 나가는 실패" in D else 1), rng)
         it["p"] = min(it["p"], 1.0)
     if r.cons["응축된 마나"] and it["opts"] and value(r, it) < desire:
         o = max(it["opts"], key=it["opts"].get)
-        if it["opts"][o] < cap: r.cons["응축된 마나"] -= 1; it["opts"][o] += 1
+        if it["opts"][o] < cap: r.cons["응축된 마나"] -= 1; set_t(it, o, it["opts"][o] + 1, rng)
     return it
 
 # ---------------------------------------------------------------- stage
@@ -312,7 +303,7 @@ def shop(r, stage, bot, rng, target):
         elif k == "소모품": slots.append({"kind": k, "x": rng.choice(CONS), "base": PRICE[k], "max": 3, "n": 0})
         elif k == "장비":
             it = new_item(r, rng); opt = rng.random() < OPT_EQUIP
-            if opt: it["opts"][rng.choice(list(TYPES[it["type"]][1]))] = tier_floor(stage + 1)
+            if opt: set_t(it, rng.choice(list(TYPES[it["type"]][1])), tier_floor(stage + 1), rng)
             slots.append({"kind": k, "x": it, "base": PRICE["장비+옵션" if opt else "장비"], "max": 3, "n": 0})
     disc = max(.4, 1 - .1 * r.rev["흥정"])
     rpri = (lambda x: COMBO_PRI.get(x, 1 + RELICS[x][1])) if bot.get("combo") else (lambda x: RELICS[x][1])
@@ -335,8 +326,7 @@ def play_stage(r, stage, base_target, bot, rng):
     if "부식" in r.deb:
         for x in r.storage:
             if x["opts"]:
-                o = max(x["opts"], key=x["opts"].get); x["opts"][o] -= 1
-                if x["opts"][o] <= 0: del x["opts"][o]
+                o = max(x["opts"], key=x["opts"].get); set_t(x, o, x["opts"][o] - 1, rng)
     r.asleep = rng.choice(sorted(r.relics)) if "잠든 유물" in r.deb and r.relics else None
     r.relics.discard(r.asleep)
     try: return _play_stage(r, stage, base_target, bot, rng)
@@ -497,8 +487,11 @@ def kr(n):   # 만/억/조/경 notation
 
 def _selfcheck():
     r = Run(); it = {"type": "근접", "cat": "무기", "opts": {"공격력": 3}, "slots": 3, "special": None, "p": 0, "n": 0, "q": 1.0}
-    b = 1500 + 750 * 1.5 * PRICE_R ** 2                               # v0.6: base 1500 + 공격력 750 x coef1.5 x R^(3-1)
+    b = 1500 + 750 * TYPES["근접"][1]["공격력"] * PRICE_R ** 2          # base 1500 + 공격력 750 x slot coef x R^(3-1), no roll = middle
     assert abs(value(r, it) - b) < 1e-6
+    it["roll"] = {"공격력": 0}; assert abs(value(r, it) - (1500 + (b - 1500) * .8)) < 1e-6                    # v0.8: bottom roll x.8
+    it["roll"] = {"공격력": n_vals("공격력") - 1}; assert abs(value(r, it) - (1500 + (b - 1500) * 1.2)) < 1e-6  # top roll x1.2
+    del it["roll"]
     it["special"] = "unique"; assert abs(value(r, it) - 5 * b) < 1e-6
     assert set_mult(r, [it, it]) == 1.8
     if BAND: assert (tier_floor(1), tier_cap(1), tier_floor(20), tier_cap(20)) == (1, 4, 15, 18)

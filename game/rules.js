@@ -1,30 +1,24 @@
+import DATA from './options.json' with {type: 'json'};
+
 // Game rules for the playable build: a port of sim/sim.py v0.7c (normal mode), with each step chosen by the player
 // instead of a bot. Keep the numbers in step with the sim; the sim is the balance source.
+// v0.8: Diablo-style options from options.json; each option shows its value and its tier's [min ~ max] band.
 // Differences from the sim (the bot's automatic choices become the player's): 축복 주문서, 지정 주문서, 응축된 마나,
 // 망각의 가루, 정화, 정화의 촛불, 문장 덧칠, 면죄부 and 슬롯 확장 주문서 are used by hand. 보호 두루마리 and 안정의 물약
 // still fire on their own. A forgiven stage (유예) still opens the merchant. Hard mode is not in this build.
 
 // ---------------------------------------------------------------- data (sim: OPT, TYPES, ...)
-export const OPT = {  // option: [base price, family, element]
-  '공격력': [750, '공격', null], '치명타 확률': [900, '공격', null], '치명타 피해': [900, '공격', null],
-  '공격 속도': [750, '공격', null], '관통': [600, '공격', null], '흡혈': [1050, '공격', null], '출혈': [600, '공격', null],
-  '독 피해': [750, '공격', '독'],
-  '방어력': [750, '방어', null], '체력': [750, '방어', null], '피해 감소': [1050, '방어', null], '반사': [600, '방어', null],
-  '회피': [900, '방어', null], '이동 속도': [600, '방어', null], '원소 저항': [600, '방어', null],
-  '주문력': [900, '마법', null], '마나': [600, '마법', null], '마나 회복': [600, '마법', null], '재사용 감소': [1050, '마법', null],
-  '화염 피해': [750, '마법', '화염'], '냉기 피해': [750, '마법', '냉기'], '번개 피해': [750, '마법', '번개'],
-  '행운': [1125, '공통', null], '모든 능력치': [1125, '공통', null],
-};
-export const TYPES = {  // item type: [category, {option: slot coefficient}]
-  '근접': ['무기', {'공격력': 1.5, '치명타 피해': 1, '출혈': 1, '흡혈': 1, '공격 속도': 1, '독 피해': 1, '화염 피해': .6, '체력': .6}],
-  '원거리': ['무기', {'치명타 확률': 1.5, '공격 속도': 1.5, '관통': 1, '공격력': 1, '독 피해': 1, '번개 피해': 1, '냉기 피해': .6, '회피': .6}],
-  '마법': ['무기', {'주문력': 1.5, '화염 피해': 1, '냉기 피해': 1, '번개 피해': 1, '재사용 감소': 1, '마나 회복': 1, '마나': .6, '공격력': .6}],
-  '갑옷': ['방어구', {'방어력': 1.5, '체력': 1.5, '피해 감소': 1, '반사': 1, '원소 저항': 1, '회피': .6, '모든 능력치': .6, '이동 속도': .6}],
-  '투구': ['방어구', {'원소 저항': 1.5, '방어력': 1, '마나': 1, '주문력': 1, '체력': 1, '재사용 감소': 1, '치명타 확률': .6, '행운': .6}],
-  '부츠': ['방어구', {'이동 속도': 1.5, '회피': 1.5, '방어력': 1, '체력': 1, '원소 저항': 1, '공격 속도': .6, '냉기 피해': .6, '행운': .6}],
-  '반지': ['악세사리', {'치명타 확률': 1.5, '행운': 1.5, '공격력': 1, '주문력': 1, '화염 피해': 1, '냉기 피해': 1, '번개 피해': 1, '독 피해': 1}],
-  '목걸이': ['악세사리', {'모든 능력치': 1.5, '주문력': 1.5, '원소 저항': 1, '체력': 1, '마나 회복': 1, '행운': 1, '치명타 확률': 1, '흡혈': .6}],
-};
+// options (Diablo-style, 64): game/options.json, shared with the sim. option: {c: base price, fam, el, per, dec, unit}
+export const OPT = DATA.options;
+export const TYPES = Object.fromEntries(Object.entries(DATA.types).map(([t, d]) => [t, [d.cat, d.pool]]));   // item type: [category, {option: slot coefficient}]
+// an option's tier T has the value band [per*T ~ per*(T+1) - step]; it.roll[o] = which value in the band (0 = bottom)
+const step = o => 10 ** -OPT[o].dec, nVals = o => Math.round(OPT[o].per / step(o));
+export const rollPos = (it, o) => it.roll?.[o] == null ? .5 : it.roll[o] / (nVals(o) - 1);   // 0 .. 1 in the band
+export function optText(it, o) {   // e.g. "공격력 +27 [25 ~ 28]"
+  const d = OPT[o], t = it.opts[o], f = x => x.toLocaleString('ko-KR', {minimumFractionDigits: d.dec, maximumFractionDigits: d.dec}) + d.unit;
+  const lo = d.per * t, hi = lo + d.per - step(o), v = lo + (it.roll?.[o] ?? Math.floor(nVals(o) / 2)) * step(o);
+  return `${o} +${f(v)} [${f(lo)} ~ ${f(hi)}]`;
+}
 export const TYPE_NAME = {'근접': '근접 무기', '원거리': '원거리 무기', '마법': '마법 무기', '갑옷': '갑옷', '투구': '투구', '부츠': '부츠', '반지': '반지', '목걸이': '목걸이'};
 export const TYPE_ICON = {'근접': 'melee', '원거리': 'ranged', '마법': 'magic', '갑옷': 'armor', '투구': 'helmet', '부츠': 'boots', '반지': 'ring', '목걸이': 'necklace'};
 const ITEM_BASE = 1500, PRICE_R = 2.35, N_SETS = 5;
@@ -135,12 +129,12 @@ export class Game {
   storageCap() { return Math.max(0, 6 + 2 * this.relics.has('유령의 가방') + count(this.rev, '빈 선반') - 2 * this.relics.has('유령 계약서') - count(this.rev, '공허 계약')); }
   newItem() {
     const t = this.R.pick(TYPE_KEYS), cat = TYPES[t][0];
-    return {id: nextId++, type: t, cat, opts: {}, slots: 3 + this.relics.has('확장의 룬') + this.relics.has('무기고 열쇠:' + cat), special: null, p: 0, n: 0, q: this.R.uni(.9, 1.1)};
+    return {id: nextId++, type: t, cat, opts: {}, slots: 3 + this.relics.has('확장의 룬') + this.relics.has('무기고 열쇠:' + cat), special: null, p: 0, n: 0, q: this.R.uni(.9, 1.1), roll: {}};
   }
   value(it) {
     const pool = TYPES[it.type][1]; let s = 0;
     for (const [o, t] of Object.entries(it.opts)) {
-      const [c, fam] = OPT[o]; let v = c * pool[o] * PRICE_R ** (t - 1) * (1 + .2 * count(this.rev, '계열:' + fam));
+      const {c, fam} = OPT[o]; let v = c * pool[o] * PRICE_R ** (t - 1) * (1 + .2 * count(this.rev, '계열:' + fam)) * (.8 + .4 * rollPos(it, o));
       if (t >= 10 && this.relics.has('대마법사의 인장')) v *= 1.5;
       s += v;
     }
@@ -151,7 +145,7 @@ export class Game {
   }
   itemMult(it) {
     const fams = {}, els = new Set();
-    for (const [o, t] of Object.entries(it.opts)) { fams[OPT[o][1]] = (fams[OPT[o][1]] || 0) + 1; if (OPT[o][2] && t >= tierFloor(this.stage) + ELEM_UP) els.add(OPT[o][2]); }
+    for (const [o, t] of Object.entries(it.opts)) { fams[OPT[o].fam] = (fams[OPT[o].fam] || 0) + 1; if (OPT[o].el && t >= tierFloor(this.stage) + ELEM_UP) els.add(OPT[o].el); }
     let m = 1.25 ** count(this.rev, '증폭') * (it.special === 'unique' ? 5 : 1);
     if (Object.keys(it.opts).length === 1 && count(this.rev, '순수')) m *= 1.6;
     for (const e of els) if (this.relics.has('원소 숭배:' + e)) m *= 2.5;
@@ -164,6 +158,11 @@ export class Game {
     const n = items.length; if (n < 2) return 1;
     const m = n === 2 ? 1.8 : (new Set(items.map(i => i.cat)).size === 3 ? 4 : 3);
     return (m + this.relics.has('수집가의 문장') + .3 * count(this.rev, '혈맹')) * 1.5 ** count(this.rev, '결속');
+  }
+  setT(it, o, t) {   // set an option's tier; a changed tier rolls a new value in its band (sim: set_t)
+    if (t <= 0) { delete it.opts[o]; delete it.roll[o]; return; }
+    if (it.opts[o] !== t) it.roll[o] = Math.floor(this.R() * nVals(o));
+    it.opts[o] = t;
   }
   cap() { return tierCap(this.stage) + count(this.rev, '피의 계약'); }
   successRate(it) {
@@ -290,12 +289,12 @@ export class Game {
       if (!noAcc) it.p += Math.max(.5, R.uni(2, 5) - .5 * count(this.rev, '굳은 손') - 1.5 * this.relics.has('고요한 마법진') + count(this.rev, '피의 계약')) * k / 100;
       let msg;
       if (!full) {
-        const pool = Object.keys(TYPES[it.type][1]), w = x => OPT[x][0] * TYPES[it.type][1][x];
+        const pool = Object.keys(TYPES[it.type][1]), w = x => OPT[x].c * TYPES[it.type][1][x];
         let o = R.pick(pool);
         if (count(this.rev, '갈림길')) { const o2 = R.pick(pool); if (w(o2) > w(o)) o = o2; }
         const t0 = tierFloor(this.stage) + (R() < .25 * count(this.rev, '선명한 문양'));
-        const had = o in opts; opts[o] = Math.min(cap, had ? opts[o] + 1 : t0);
-        msg = had ? `${o} → T${opts[o]}` : `새 옵션 ${o} T${opts[o]}`;
+        const had = o in opts; this.setT(it, o, Math.min(cap, had ? opts[o] + 1 : t0));
+        msg = `${had ? '' : '새 옵션 '}${optText(it, o)} (T${opts[o]})`;
       } else {
         const cands = Object.keys(opts).filter(o => opts[o] < cap), top = () => cands.reduce((a, b) => opts[b] > opts[a] ? b : a);
         let o = null;
@@ -303,8 +302,8 @@ export class Game {
         else if (cands.length && R() < .2 * count(this.rev, '편애')) o = top();
         else if (cands.length) o = R.pick(cands);
         const d = count(this.rev, '도약') * 5, gain = [1, 2, 3][R.wpick([1, 2, 3], [70 - d, 25 + d, 5])] + this.relics.has('광기의 수정구');
-        if (o) opts[o] = Math.min(cap, opts[o] + gain);
-        msg = o ? `${o} → T${opts[o]}` : '더 오를 옵션이 없다';
+        if (o) this.setT(it, o, Math.min(cap, opts[o] + gain));
+        msg = o ? `${optText(it, o)} (T${opts[o]})` : '더 오를 옵션이 없다';
       }
       // special roll (set 5% / unique 0.2%) once the item has a T6+ option (T4+ with 이른 각성)
       if (it.special === null && Math.max(...Object.values(opts)) >= (this.relics.has('이른 각성') ? 4 : 6)) {
@@ -327,9 +326,9 @@ export class Game {
       else if (this.relics.has('매듭 부적') && R() < .3) msg += ' · 매듭 부적이 티어 하락을 막았다';
       else {
         const o = count(this.rev, '희생양') ? keys.reduce((a, b) => opts[b] < opts[a] ? b : a) : R.pick(keys);
-        opts[o] -= count(this.rev, '무모함') ? 2 : 1;
-        if (opts[o] <= 0) { delete opts[o]; msg += ` · ${o}${iga(o)} 사라졌다`; if (it.aim === o) delete it.aim; }
-        else msg += ` · ${o} → T${opts[o]}`;
+        this.setT(it, o, opts[o] - (count(this.rev, '무모함') ? 2 : 1));
+        if (!(o in opts)) { msg += ` · ${o}${iga(o)} 사라졌다`; if (it.aim === o) delete it.aim; }
+        else msg += ` · ${optText(it, o)} (T${opts[o]})`;
       }
     }
     it.p = Math.min(it.p, 1); this.say(msg); return 'fail';
@@ -363,8 +362,8 @@ export class Game {
     else if (c === '망각의 가루') it.p /= 2;
     else if (c === '정화') it.p = 0;
     else if (c === '문장 덧칠') it.special = ['set', Math.floor(this.R() * N_SETS)];
-    else if (c === '정화의 촛불') { delete it.opts[o]; if (it.aim === o) delete it.aim; this.sel = null; }
-    else if (c === '응축된 마나') it.opts[o]++;
+    else if (c === '정화의 촛불') { this.setT(it, o, 0); if (it.aim === o) delete it.aim; this.sel = null; }
+    else if (c === '응축된 마나') this.setT(it, o, it.opts[o] + 1);
     else if (c === '지정 주문서') it.aim = o;
     this.say(`${c} 사용`); return true;
   }
@@ -400,7 +399,7 @@ export class Game {
       else if (k === '소모품') this.slots.push({kind: k, x: R.pick(SHOP_CONS), base: PRICE[k], max: 3, n: 0});
       else if (k === '장비') {
         const it = this.newItem(), opt = R() < OPT_EQUIP;
-        if (opt) it.opts[R.pick(Object.keys(TYPES[it.type][1]))] = tierFloor(this.stage + 1);
+        if (opt) this.setT(it, R.pick(Object.keys(TYPES[it.type][1])), tierFloor(this.stage + 1));
         this.slots.push({kind: k, x: it, base: PRICE[opt ? '장비+옵션' : '장비'], max: 3, n: 0});
       }
     }

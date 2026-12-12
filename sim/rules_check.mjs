@@ -1,12 +1,21 @@
 // Checks game/rules.js against the sim's _selfcheck numbers, then plays many games with a plain bot to catch errors.
 // Run: node sim/rules_check.mjs
 import assert from 'node:assert/strict';
-import {Game, shopPrice, tierFloor, tierCap, CONS} from '../game/rules.js';
+import {Game, shopPrice, tierFloor, tierCap, CONS, TYPES, OPT, optText} from '../game/rules.js';
 
 const g = new Game(1); g.stage = 1;
 const it = {type: '근접', cat: '무기', opts: {'공격력': 3}, slots: 3, special: null, p: 0, n: 0, q: 1};
-const b = 1500 + 750 * 1.5 * 2.35 ** 2, near = (x, y) => assert.ok(Math.abs(x - y) < 1e-6 * Math.max(1, y), `${x} != ${y}`);
+const b = 1500 + 750 * TYPES['근접'][1]['공격력'] * 2.35 ** 2, near = (x, y) => assert.ok(Math.abs(x - y) < 1e-6 * Math.max(1, y), `${x} != ${y}`);
 near(g.value(it), b);
+// value rolls: bottom of the band x.8, top x1.2; 공격력 per 4 -> T3 band [12 ~ 15]
+it.roll = {'공격력': 0}; near(g.value(it), 1500 + (b - 1500) * .8); assert.equal(optText(it, '공격력'), '공격력 +12 [12 ~ 15]');
+it.roll = {'공격력': 3}; near(g.value(it), 1500 + (b - 1500) * 1.2); assert.equal(optText(it, '공격력'), '공격력 +15 [12 ~ 15]');
+assert.equal(optText({opts: {'치명타 확률': 2}, roll: {'치명타 확률': 4}}, '치명타 확률'), '치명타 확률 +2.4% [2.0% ~ 2.9%]');
+g.setT(it, '공격력', 3); assert.equal(it.roll['공격력'], 3);     // same tier keeps the roll
+g.setT(it, '공격력', 4); assert.ok(it.roll['공격력'] >= 0 && it.roll['공격력'] <= 3);
+g.setT(it, '공격력', 0); assert.ok(!('공격력' in it.opts) && !('공격력' in it.roll));
+it.opts = {'공격력': 3}; delete it.roll;
+assert.equal(Object.keys(OPT).length, 64);
 it.special = 'unique'; near(g.value(it), 5 * b);
 assert.equal(g.setMult([it, it]), 1.8);
 assert.deepEqual([tierFloor(1), tierCap(1), tierFloor(20), tierCap(20)], [1, 4, 15, 18]);

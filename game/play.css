@@ -62,3 +62,8 @@ button.chip{background:var(--wine);border:2px solid #000;box-shadow:inset 2px 2p
 .mAct{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
 @media(max-width:900px){#play{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;overflow:auto}.pmid{grid-column:1/-1;grid-row:2}}
 #view.play.modal #act{display:none!important}
+/* option rolls: top of the tier band gold, bottom dim (Diablo-style) */
+.rHi{color:#ffd86a}
+.rLo{color:var(--dim)}
+#gItem .gOpts li>button{text-align:left;line-height:1.3}
+#view.play #gui > #gItem{width:min(360px,calc(100% - 24px))}

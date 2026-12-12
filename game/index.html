@@ -13,7 +13,9 @@
 html,body{height:100%}
 b,h1,h2,h3{font-weight:400}
 body{margin:0;background:#000;color:var(--ink);font:16px/1.5 var(--f);-webkit-font-smoothing:none;overflow:hidden;display:grid;grid-template-rows:minmax(0,1fr) auto}
-#view{position:relative;overflow:hidden;background:#000;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* the game screen keeps a 16:9 monitor shape and grows with the window; what is left over is black bars */
+#frame{container-type:size;display:grid;place-items:center;min-height:0;overflow:hidden}
+#view{width:min(100cqw,100cqh * 16 / 9);height:min(100cqh,100cqw * 9 / 16);position:relative;overflow:hidden;background:#000;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 nav{-webkit-user-select:none;user-select:none}
 #view,#view button,#view .tag{cursor:var(--hand,pointer)}
 /* mouse: the gauntlet is drawn inside the tube (under the scanlines and noise, bent and shaken with the UI) instead of by the system */
@@ -143,7 +145,7 @@ output{font:16px/1.2 var(--f);min-width:3.2em;color:var(--hi)}
 </style>
 </head>
 <body>
-<main id="view" class="crt">
+<div id="frame"><main id="view" class="crt">
   <div id="ui">
   <div id="labels" hidden></div>
   <aside id="info" hidden><button id="infoClose" aria-label="닫기">×</button><h2 id="infoT"></h2><p id="infoP"></p></aside>
@@ -175,7 +177,7 @@ output{font:16px/1.2 var(--f);min-width:3.2em;color:var(--hi)}
   </div>
   <div id="vhs" aria-hidden="true" hidden><i></i></div>
   <div id="crt" aria-hidden="true"></div>
-</main>
+</main></div>
 <nav>
   <div class="grp"><span>스테이지</span><input id="stage" type="range" min="1" max="20" value="1" aria-label="스테이지"><output id="stageO">1</output></div>
   <div class="grp"><span>파괴 확률</span><input id="risk" type="range" min="0" max="80" value="10" aria-label="쌓인 파괴 확률"><output id="riskO">10%</output></div>

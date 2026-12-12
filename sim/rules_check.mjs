@@ -1,0 +1,50 @@
+// Checks game/rules.js against the sim's _selfcheck numbers, then plays many games with a plain bot to catch errors.
+// Run: node sim/rules_check.mjs
+import assert from 'node:assert/strict';
+import {Game, shopPrice, tierFloor, tierCap, CONS} from '../game/rules.js';
+
+const g = new Game(1); g.stage = 1;
+const it = {type: '근접', cat: '무기', opts: {'공격력': 3}, slots: 3, special: null, p: 0, n: 0, q: 1};
+const b = 1500 + 750 * 1.5 * 2.35 ** 2, near = (x, y) => assert.ok(Math.abs(x - y) < 1e-6 * Math.max(1, y), `${x} != ${y}`);
+near(g.value(it), b);
+it.special = 'unique'; near(g.value(it), 5 * b);
+assert.equal(g.setMult([it, it]), 1.8);
+assert.deepEqual([tierFloor(1), tierCap(1), tierFloor(20), tierCap(20)], [1, 4, 15, 18]);
+it.special = null; g.rev['부위:근접'] = 2; g.rev['탐욕'] = 1; near(g.value(it), b * 1.5);
+g.relics.add('탐식의 석상'); g.relics.add('순수의 결정'); g.grow['탐식의 석상'] = 8; g.rev['증폭'] = 2;
+near(g.value(it), b * 1.5 * 1.8 * 1.5625);
+it.opts = {'공격력': 1, '출혈': 1, '화염 피해': 2}; g.relics.add('원소 숭배:화염');
+near(g.itemMult(it), 1.8 * 1.5625 * 1.4);
+it.opts['화염 피해'] = 3; near(g.itemMult(it), 1.8 * 1.5625 * 1.4 * 2.5);
+assert.equal(shopPrice(15, 3, 0, 9430), 1400);
+near(shopPrice(8, 18, 2, 2.63e9, .9), 7.8e8 * 4 * .9);
+
+// set grouping: two of set 1 (distinct types) + a third of the same type stand apart
+const h = new Game(2), mk = (type, cat, s) => ({type, cat, opts: {}, slots: 3, special: s, p: 0, n: 0, q: 1});
+const gs = h.groups([mk('근접', '무기', ['set', 1]), mk('갑옷', '방어구', ['set', 1]), mk('근접', '무기', ['set', 1]), mk('반지', '악세사리', null)]);
+assert.deepEqual(gs.map(x => x.length).sort(), [1, 1, 2]);
+
+// smoke: a plain bot (enchant until the item's share of the target or 35% destroy chance, then tribute) plays 3000 games
+const reached = Array(21).fill(0);
+for (let seed = 1; seed <= 3000; seed++) {
+  const G = new Game(seed); let guard = 0;
+  while (!['over', 'win'].includes(G.phase)) {
+    assert.ok(++guard < 5000, 'stuck');
+    if (G.phase === 'rev') { G.chooseRev(G.offers[0]); continue; }
+    if (G.phase === 'shop') { for (let i = 0; i < G.slots.length; i++) G.buy(i); G.leaveShop(); continue; }
+    if (G.floor.length) {
+      G.place(G.floor[0].id); const left = G.floor.length + 1, want = 1.25 * Math.max(0, G.target - G.total()) / left;
+      for (const c of Object.keys(CONS)) if (CONS[c][0] === 'item' && G.canUse(c)) G.use(c);
+      while (G.altar && G.canEnchant() && (G.value(G.altar) < want || G.altar.mustEnchant) && G.altar.p < .35) G.enchant();
+      if (G.altar) G.tribute();
+      continue;
+    }
+    if (G.storage.length && G.total() < G.target) { G.place(G.storage[0].id); G.enchant(); if (G.altar) G.tribute(); continue; }
+    G.confirm();
+  }
+  reached[G.phase === 'win' ? 20 : G.stage - 1]++;
+  for (const x of [...G.storage, ...G.pile]) assert.ok(Object.values(x.opts).every(t => t >= 1));
+  assert.ok(Number.isFinite(G.G) && G.G >= 0);
+}
+const surv = s => reached.slice(s).reduce((a, c) => a + c, 0) / 3000;
+console.log('ok. plain bot survival (stage end):', [1, 3, 5, 7, 10, 15, 20].map(s => `${s}:${Math.round(surv(s) * 100)}%`).join(' '));

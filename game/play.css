@@ -1,0 +1,60 @@
+/* playable build: game panels over the room (play.js). The prototype's demo panels give way to them. */
+#view.play #gBar,#view.play #info,#view.play #hint,#view.play #gState{display:none!important}
+#play{position:absolute;left:12px;right:12px;top:calc(var(--top,64px) + 22px);bottom:12px;display:grid;grid-template-columns:minmax(0,270px) minmax(0,1fr) minmax(0,290px);gap:10px;pointer-events:none}
+.pcol{display:flex;flex-direction:column;gap:10px;min-height:0}
+.pcol>.gp{flex:0 1 auto;min-height:56px;overflow:hidden auto;scrollbar-width:thin;scrollbar-color:var(--hi) var(--wineD);padding:10px 12px}
+.pmid{display:flex;flex-direction:column;justify-content:space-between;align-items:center;gap:10px;min-height:0}
+#play h3 small,#pModal h2 small{color:var(--dim);margin-left:6px}
+#play p,#pModal p{margin:0}
+.dim{color:var(--dim)}
+.warn{color:#ffd23a;margin:6px 0!important}
+#pLog{width:min(460px,100%);padding:6px 12px;color:var(--dim);background:rgba(30,6,13,.75)}
+#pLog:empty{display:none}
+#pLog p:last-child{color:var(--ink)}
+#pAltar{width:min(460px,100%);max-height:100%;overflow:hidden auto}
+.irow{display:grid;grid-template-columns:36px 1fr auto;gap:8px;align-items:center;width:100%;text-align:left;margin-bottom:6px;padding:4px 8px;min-height:48px}
+.irow img,.ahead img,.card b img{width:32px;height:32px;image-rendering:pixelated;object-fit:contain}
+.irow small{display:block;color:var(--dim);line-height:1.25}
+.irow i{font-style:normal;color:var(--hi)}
+.irow:disabled,button:disabled{opacity:.5;cursor:default}
+em{font-style:normal;padding:0 4px;border:1px solid}
+em.st{color:#8ae0ff}
+em.uq{color:#ffc04a}
+.ahead{display:flex;gap:10px;align-items:center;margin-bottom:8px}
+.ahead img{width:56px;height:56px}
+.ahead h3{border:0;padding:0;margin:0 0 2px}
+.val{color:var(--hi)}
+.aopts{list-style:none;margin:0 0 8px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:4px}
+.aopts button{width:100%;min-height:36px;padding:2px 6px;text-align:left}
+.aopts li.empty{color:var(--dim);background:#12030a;border:2px dashed var(--line);padding:6px;text-align:center}
+.astat{display:flex;flex-wrap:wrap;gap:2px 14px;margin-bottom:8px;color:var(--dim)}
+.astat b{color:var(--ink)}
+.ptot{font-size:20px;margin-bottom:4px}
+.ptot b{color:#ff8a8a}
+.ptot b.ok{color:#7dff9a}
+.plist{list-style:none;margin:8px 0;padding:0;display:grid;gap:4px}
+.plist li{display:flex;flex-wrap:wrap;gap:2px 10px;background:#12030a;border:1px solid var(--line);padding:2px 6px}
+.plist small{color:#8ae0ff;flex-basis:100%}
+#pPile{flex-shrink:0}
+#pPile>button{width:100%;margin-top:6px}
+.plist{max-height:150px;overflow:hidden auto;scrollbar-width:thin}
+#pPile>button.short{background:#5a0a10}
+.chip{display:block;width:100%;text-align:left;margin-bottom:6px;padding:4px 8px;min-height:0;background:#12030a;border:1px solid var(--line);box-shadow:none}
+button.chip{background:var(--wine);border:2px solid #000;box-shadow:inset 2px 2px 0 var(--wineH),inset -2px -2px 0 var(--wineD)}
+.chip small{display:block;color:var(--dim);line-height:1.25}
+.g2{color:#8ac8ff}.g3{color:#ffc04a}.g4{color:#7dff9a}.g5{color:#ff6a6a}
+.chip.g2,.card.g2{border-color:#3a6a9a}.chip.g3,.card.g3{border-color:#9a7020}.chip.g4,.card.g4{border-color:#2f8a4a}.chip.g5,.card.g5{border-color:#9a2a2a}
+#pModal{position:absolute;z-index:3;left:50%;top:50%;transform:translate(-50%,-50%);width:min(760px,calc(100% - 24px));max-height:calc(100% - var(--top,64px) - 40px);margin-top:calc(var(--top,64px) / 2 + 6px);overflow:hidden auto;padding:16px 18px}
+#pModal[hidden]{display:none}
+#pModal h2{font:28px/1.1 var(--f);color:var(--hi);margin:0 0 12px}
+#pModal h2.bad{color:var(--red)}
+.help{margin:0 0 12px;padding-left:20px;display:grid;gap:6px}
+.help b{color:var(--hi)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-bottom:12px}
+.card{display:flex;flex-direction:column;gap:4px;align-items:flex-start;text-align:left;padding:10px 12px;border:2px solid #000;min-height:120px}
+.card b{font-size:20px;color:var(--ink);display:flex;align-items:center;gap:6px}
+.card span{color:var(--ink);flex:1}
+.card small{color:var(--dim)}
+.mAct{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+@media(max-width:900px){#play{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;overflow:auto}.pmid{grid-column:1/-1;grid-row:2}}
+#view.play.modal #act{display:none!important}

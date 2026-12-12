@@ -1,0 +1,426 @@
+// Game rules for the playable build: a port of sim/sim.py v0.7c (normal mode), with each step chosen by the player
+// instead of a bot. Keep the numbers in step with the sim; the sim is the balance source.
+// Differences from the sim (the bot's automatic choices become the player's): 축복 주문서, 지정 주문서, 응축된 마나,
+// 망각의 가루, 정화, 정화의 촛불, 문장 덧칠, 면죄부 and 슬롯 확장 주문서 are used by hand. 보호 두루마리 and 안정의 물약
+// still fire on their own. A forgiven stage (유예) still opens the merchant. Hard mode is not in this build.
+
+// ---------------------------------------------------------------- data (sim: OPT, TYPES, ...)
+export const OPT = {  // option: [base price, family, element]
+  '공격력': [750, '공격', null], '치명타 확률': [900, '공격', null], '치명타 피해': [900, '공격', null],
+  '공격 속도': [750, '공격', null], '관통': [600, '공격', null], '흡혈': [1050, '공격', null], '출혈': [600, '공격', null],
+  '독 피해': [750, '공격', '독'],
+  '방어력': [750, '방어', null], '체력': [750, '방어', null], '피해 감소': [1050, '방어', null], '반사': [600, '방어', null],
+  '회피': [900, '방어', null], '이동 속도': [600, '방어', null], '원소 저항': [600, '방어', null],
+  '주문력': [900, '마법', null], '마나': [600, '마법', null], '마나 회복': [600, '마법', null], '재사용 감소': [1050, '마법', null],
+  '화염 피해': [750, '마법', '화염'], '냉기 피해': [750, '마법', '냉기'], '번개 피해': [750, '마법', '번개'],
+  '행운': [1125, '공통', null], '모든 능력치': [1125, '공통', null],
+};
+export const TYPES = {  // item type: [category, {option: slot coefficient}]
+  '근접': ['무기', {'공격력': 1.5, '치명타 피해': 1, '출혈': 1, '흡혈': 1, '공격 속도': 1, '독 피해': 1, '화염 피해': .6, '체력': .6}],
+  '원거리': ['무기', {'치명타 확률': 1.5, '공격 속도': 1.5, '관통': 1, '공격력': 1, '독 피해': 1, '번개 피해': 1, '냉기 피해': .6, '회피': .6}],
+  '마법': ['무기', {'주문력': 1.5, '화염 피해': 1, '냉기 피해': 1, '번개 피해': 1, '재사용 감소': 1, '마나 회복': 1, '마나': .6, '공격력': .6}],
+  '갑옷': ['방어구', {'방어력': 1.5, '체력': 1.5, '피해 감소': 1, '반사': 1, '원소 저항': 1, '회피': .6, '모든 능력치': .6, '이동 속도': .6}],
+  '투구': ['방어구', {'원소 저항': 1.5, '방어력': 1, '마나': 1, '주문력': 1, '체력': 1, '재사용 감소': 1, '치명타 확률': .6, '행운': .6}],
+  '부츠': ['방어구', {'이동 속도': 1.5, '회피': 1.5, '방어력': 1, '체력': 1, '원소 저항': 1, '공격 속도': .6, '냉기 피해': .6, '행운': .6}],
+  '반지': ['악세사리', {'치명타 확률': 1.5, '행운': 1.5, '공격력': 1, '주문력': 1, '화염 피해': 1, '냉기 피해': 1, '번개 피해': 1, '독 피해': 1}],
+  '목걸이': ['악세사리', {'모든 능력치': 1.5, '주문력': 1.5, '원소 저항': 1, '체력': 1, '마나 회복': 1, '행운': 1, '치명타 확률': 1, '흡혈': .6}],
+};
+export const TYPE_NAME = {'근접': '근접 무기', '원거리': '원거리 무기', '마법': '마법 무기', '갑옷': '갑옷', '투구': '투구', '부츠': '부츠', '반지': '반지', '목걸이': '목걸이'};
+export const TYPE_ICON = {'근접': 'melee', '원거리': 'ranged', '마법': 'magic', '갑옷': 'armor', '투구': 'helmet', '부츠': 'boots', '반지': 'ring', '목걸이': 'necklace'};
+const ITEM_BASE = 1500, PRICE_R = 2.35, N_SETS = 5;
+export const SET_NAME = ['Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ'];   // placeholder set names until the designer names them
+export const TARGETS = [3000, 4830, 9600, 19300, 39400, 66100, 171000, 362000, 779000, 1910000, 3750000, 8380000, 19000000, 61100000, 102000000, 239000000, 572000000, 1940000000, 3400000000, 10000000000];
+export const tierFloor = s => 1 + Math.floor(3 * (s - 1) / 4);
+export const tierCap = s => tierFloor(s) + 3;
+
+// relics: name -> [grade, description]
+export const RELICS = {
+  '수호의 부적': ['전설', '스테이지마다 파괴를 한 번 막는다'],
+  '확장의 룬': ['전설', '새로 나오는 장비의 옵션 칸 +1'],
+  '축복의 성배': ['희귀', '성공률 +8%p'],
+  '고요한 마법진': ['희귀', '성공할 때 쌓이는 파괴 확률 −1.5%p'],
+  '견습생의 마법서': ['일반', '아이템마다 처음 3번의 부여는 파괴되지 않는다'],
+  '무기고 열쇠:무기': ['희귀', '새로 나오는 무기의 옵션 칸 +1'],
+  '무기고 열쇠:방어구': ['희귀', '새로 나오는 방어구의 옵션 칸 +1'],
+  '무기고 열쇠:악세사리': ['희귀', '새로 나오는 악세사리의 옵션 칸 +1'],
+  '대마법사의 인장': ['전설', 'T10 이상 옵션의 값 ×1.5'],
+  '수전노의 동전': ['일반', '초과 상납으로 받는 G +50%'],
+  '매듭 부적': ['일반', '실패해도 30% 확률로 티어가 내려가지 않는다'],
+  '수집가의 문장': ['희귀', '세트 배수 +1'],
+  '혈통서': ['전설', '새 세트 문장이 50% 확률로 보관 중인 세트와 같아진다'],
+  '유령의 가방': ['희귀', '보관함 +2칸'],
+  '이른 각성': ['희귀', '세트·고유 판정이 T6 대신 T4부터'],
+  '원소 숭배:화염': ['희귀', '화염 피해가 이번 스테이지 하한 +2 티어 이상이면 아이템 값 ×2.5'],
+  '원소 숭배:냉기': ['희귀', '냉기 피해가 이번 스테이지 하한 +2 티어 이상이면 아이템 값 ×2.5'],
+  '원소 숭배:번개': ['희귀', '번개 피해가 이번 스테이지 하한 +2 티어 이상이면 아이템 값 ×2.5'],
+  '원소 숭배:독': ['희귀', '독 피해가 이번 스테이지 하한 +2 티어 이상이면 아이템 값 ×2.5'],
+  '고물상의 저울': ['일반', '파괴된 아이템 값의 10%를 G로 건진다'],
+  '별똥별 파편': ['전설', '고유 확률 ×3'],
+  '광기의 수정구': ['전설', '티어 상승 +1, 쌓이는 파괴 확률 ×1.5'],
+  '유령 계약서': ['희귀', '모든 아이템 값 +30%(합산), 보관함 −2칸'],
+  '탐식의 석상': ['성장', '가진 뒤 상납한 아이템 하나마다 아이템 값 배수 +0.1'],
+  '파멸의 성배': ['성장', '가진 뒤 파괴된 아이템 하나마다 아이템 값 배수 +0.15'],
+  '순수의 결정': ['전설', '같은 계열 옵션이 하나 더 있을 때마다 아이템 값 ×(1+0.4)'],
+};
+const GROW = new Set(['탐식의 석상', '파멸의 성배']);
+const MULT_RELICS = new Set([...GROW, '순수의 결정', ...['화염', '냉기', '번개', '독'].map(e => '원소 숭배:' + e)]);
+const MULT_FROM = 6, GROW_W = 4, ELEM_UP = 2, OPT_EQUIP = .10;
+const PRICE = {'소모품': 4, '장비': 8, '장비+옵션': 15, '일반': 10, '희귀': 20, '성장': 30, '전설': 40};
+// gold: base% of the stage target, x1.3 per merchant visit after the first, rounded to 2 significant digits; x2 per repeat
+export const shopPrice = (base, stage, bought, target, disc = 1) => +(base / 100 * target * 1.3 ** (Math.floor(stage / 3) - 1)).toPrecision(2) * 2 ** bought * disc;
+
+// consumables: name -> [use, description]. use: auto = fires by itself, item = on the altar item, opt = on a chosen option, stage = this stage
+export const CONS = {
+  '슬롯 확장 주문서': ['item', '제단 아이템의 옵션 칸 +1'],
+  '정화의 촛불': ['opt', '고른 옵션을 지워 칸을 비운다'],
+  '보호 두루마리': ['auto', '파괴를 한 번 막는다 (자동)'],
+  '안정의 물약': ['auto', '실패할 때 티어 하락을 한 번 막는다 (자동)'],
+  '축복 주문서': ['item', '다음 성공까지 성공률 +25%p'],
+  '지정 주문서': ['opt', '다음 성공 때 고른 옵션의 티어가 오른다 (칸이 다 찼을 때)'],
+  '응축된 마나': ['opt', '고른 옵션 +1티어 (판정 없음)'],
+  '망각의 가루': ['item', '제단 아이템의 파괴 확률 절반'],
+  '문장 덧칠': ['item', '제단 아이템의 세트 문장을 다시 굴린다'],
+  '면죄부': ['stage', '이번 스테이지 목표액 −15%'],
+  '정화': ['item', '제단 아이템의 파괴 확률을 0으로'],
+};
+const SHOP_CONS = Object.keys(CONS).filter(c => c !== '정화');   // 정화 comes only from the revelation
+
+// revelations: name -> [grade, first stage, max stacks, description]
+const TYPE_KEYS = Object.keys(TYPES);
+export const REV = {
+  '굳은 손': ['일반', 2, 3, '성공할 때 쌓이는 파괴 확률 −0.5%p'], '침착': ['일반', 2, 3, '실패할 때 쌓이는 파괴 확률 −2%p'],
+  '첫 숨': ['일반', 2, 1, '아이템의 첫 부여는 파괴 확률이 쌓이지 않는다'], '집중': ['일반', 2, 5, '성공률 +3%p'],
+  '희생양': ['희귀', 2, 1, '실패하면 가장 낮은 옵션의 티어가 내려간다'], '잔불': ['일반', 2, 1, '아이템이 파괴되면 이번 스테이지 성공률 +15%p'],
+  '도약': ['일반', 2, 3, '티어 +2 확률 +5%p'], '선명한 문양': ['일반', 2, 2, '새 옵션이 25% 확률로 한 티어 위에서 시작'],
+  '편애': ['희귀', 4, 2, '20% 확률로 가장 높은 옵션의 티어가 오른다'], '갈림길': ['희귀', 4, 1, '새 옵션 후보 둘 중 값이 큰 쪽이 붙는다'],
+  ...Object.fromEntries(TYPE_KEYS.map(t => [`부위:${t}`, ['일반', 2, 99, `${TYPE_NAME[t]} 값 +15%(합산)`]])),
+  ...Object.fromEntries(['공격', '방어', '마법'].map(f => [`계열:${f}`, ['일반', 2, 99, `${f} 계열 옵션 값 +20%`]])),
+  '조화': ['희귀', 4, 2, '옵션 3개 이상이 모두 T3 이상이면 값 +25%(합산)'], '순수': ['희귀', 7, 1, '옵션이 하나뿐인 아이템 값 ×1.6'],
+  '의식': ['일반', 2, 2, '한 스테이지에 3개 이상 상납하면 합계 +10%'],
+  '이자': ['일반', 2, 2, '스테이지 시작 때 보유 G의 10% (목표액의 5%까지)'], '고물 줍기': ['일반', 2, 2, '파괴된 아이템 값의 10%를 G로'],
+  '흥정': ['일반', 2, 3, '상인 가격 −10%'], '넘치는 잔': ['희귀', 4, 2, '초과 상납으로 받는 G +20%'],
+  '문장의 메아리': ['희귀', 4, 3, '세트 확률 +1.5%p'], '별의 속삭임': ['희귀', 4, 2, '고유 확률 +0.1%p'],
+  '혈맹': ['희귀', 4, 2, '세트 배수 +0.3'], '빈 선반': ['희귀', 4, 2, '보관함 +1칸'],
+  '피의 계약': ['저주', 4, 99, '티어 상한 +1, 부여할 때마다 파괴 확률 +1%p 더'], '탐욕': ['저주', 4, 99, '아이템 값 +20%(합산), 목표액 ×1.1 (계속)'],
+  '무모함': ['저주', 4, 1, '성공률 +10%p, 실패하면 티어가 2 내려간다'], '공허 계약': ['저주', 4, 99, '다음 상인의 유물 하나가 무료, 보관함 −1칸'],
+  '유예': ['저주', 4, 1, '목표 미달을 한 번 봐준다, 목표액 ×1.15 (계속)'], '굶주림': ['저주', 4, 99, '이번 스테이지 아이템 2개, 목표액 ×0.65'],
+  '공물': ['일반', 2, 99, '목표액의 15%를 G로 받는다'], '석상의 선물': ['일반', 2, 99, '무작위 소모품 하나'], '정화': ['일반', 4, 99, '소모품 "정화" 하나 (파괴 확률을 0으로)'],
+  '증폭': ['희귀', 7, 3, '아이템 값 ×1.25'], '공명': ['희귀', 7, 2, '성장 유물 효과 +50%'], '결속': ['희귀', 7, 2, '세트 배수 ×1.5'],
+};
+const REV_GRADE_W = {'일반': 70, '희귀': 22, '저주': 8};
+
+// ---------------------------------------------------------------- rng
+export function rng(seed = (Math.random() * 2 ** 32) >>> 0) {   // mulberry32
+  const r = () => { seed = (seed + 0x6D2B79F5) >>> 0; let t = seed; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  r.uni = (a, b) => a + (b - a) * r();
+  r.pick = xs => xs[Math.floor(r() * xs.length)];
+  r.wpick = (xs, w) => { let x = r() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < xs.length; i++) if ((x -= w[i]) < 0) return i; return xs.length - 1; };
+  return r;
+}
+const count = (o, k) => o[k] || 0;
+const iga = w => (w.charCodeAt(w.length - 1) - 0xAC00) % 28 ? '이' : '가';   // Korean subject particle after w
+
+// ---------------------------------------------------------------- the game
+let nextId = 1;
+export class Game {
+  constructor(seed) {
+    this.R = rng(seed);
+    this.relics = new Set(); this.rev = {}; this.cons = {}; this.storage = []; this.floor = []; this.carry = [];
+    this.G = 0; this.tmult = 1; this.forgive = 0; this.hunger = false; this.freeRelic = 0; this.grow = {};
+    this.stage = 0; this.log = []; this.startStage(1);
+  }
+  say(t) { this.log.push(t); if (this.log.length > 60) this.log.shift(); }
+
+  // ----- item and price (sim: new_item, value, item_mult, set_mult, storage_cap)
+  storageCap() { return Math.max(0, 6 + 2 * this.relics.has('유령의 가방') + count(this.rev, '빈 선반') - 2 * this.relics.has('유령 계약서') - count(this.rev, '공허 계약')); }
+  newItem() {
+    const t = this.R.pick(TYPE_KEYS), cat = TYPES[t][0];
+    return {id: nextId++, type: t, cat, opts: {}, slots: 3 + this.relics.has('확장의 룬') + this.relics.has('무기고 열쇠:' + cat), special: null, p: 0, n: 0, q: this.R.uni(.9, 1.1)};
+  }
+  value(it) {
+    const pool = TYPES[it.type][1]; let s = 0;
+    for (const [o, t] of Object.entries(it.opts)) {
+      const [c, fam] = OPT[o]; let v = c * pool[o] * PRICE_R ** (t - 1) * (1 + .2 * count(this.rev, '계열:' + fam));
+      if (t >= 10 && this.relics.has('대마법사의 인장')) v *= 1.5;
+      s += v;
+    }
+    let add = .15 * count(this.rev, '부위:' + it.type) + .2 * count(this.rev, '탐욕') + .3 * this.relics.has('유령 계약서');
+    const ts = Object.values(it.opts);
+    if (ts.length >= 3 && Math.min(...ts) >= 3) add += .25 * count(this.rev, '조화');
+    return (ITEM_BASE + s) * it.q * (1 + add) * this.itemMult(it);
+  }
+  itemMult(it) {
+    const fams = {}, els = new Set();
+    for (const [o, t] of Object.entries(it.opts)) { fams[OPT[o][1]] = (fams[OPT[o][1]] || 0) + 1; if (OPT[o][2] && t >= tierFloor(this.stage) + ELEM_UP) els.add(OPT[o][2]); }
+    let m = 1.25 ** count(this.rev, '증폭') * (it.special === 'unique' ? 5 : 1);
+    if (Object.keys(it.opts).length === 1 && count(this.rev, '순수')) m *= 1.6;
+    for (const e of els) if (this.relics.has('원소 숭배:' + e)) m *= 2.5;
+    const fv = Object.values(fams);
+    if (this.relics.has('순수의 결정') && fv.length) m *= 1 + .4 * (Math.max(...fv) - 1);
+    const k = 1 + .5 * count(this.rev, '공명');
+    return m * (1 + .10 * k * count(this.grow, '탐식의 석상')) * (1 + .15 * k * count(this.grow, '파멸의 성배'));
+  }
+  setMult(items) {
+    const n = items.length; if (n < 2) return 1;
+    const m = n === 2 ? 1.8 : (new Set(items.map(i => i.cat)).size === 3 ? 4 : 3);
+    return (m + this.relics.has('수집가의 문장') + .3 * count(this.rev, '혈맹')) * 1.5 ** count(this.rev, '결속');
+  }
+  cap() { return tierCap(this.stage) + count(this.rev, '피의 계약'); }
+  successRate(it) {
+    const tiers = Object.values(it.opts).reduce((a, b) => a + b, 0);
+    let sr = Math.min(.95, Math.max(.25, .90 - .02 * tiers) + .03 * count(this.rev, '집중') + .08 * this.relics.has('축복의 성배') + .10 * count(this.rev, '무모함') + this.ember);
+    if (it.blessed) sr = Math.min(.95, sr + .25);
+    return sr;
+  }
+  maxed(it) { return Object.keys(it.opts).length >= it.slots && Object.values(it.opts).every(t => t >= this.cap()); }
+
+  // ----- tribute pile: set items group by set (distinct types, 3 at most), the rest stand alone
+  groups(items = this.pile) {
+    const out = [], bySet = {};
+    for (const it of items) Array.isArray(it.special) ? (bySet[it.special[1]] ||= []).push(it) : out.push([it]);
+    for (const xs of Object.values(bySet)) {
+      const left = [...xs];
+      while (left.length) {
+        const g = [], types = new Set();
+        for (const x of [...left]) if (g.length < 3 && !types.has(x.type)) { g.push(x); types.add(x.type); left.splice(left.indexOf(x), 1); }
+        out.push(g);
+      }
+    }
+    return out;
+  }
+  total(items = this.pile) {
+    const s = this.groups(items).reduce((a, g) => a + g.reduce((b, x) => b + this.value(x), 0) * this.setMult(g), 0);
+    return s * (items.length >= 3 ? 1 + .1 * count(this.rev, '의식') : 1);
+  }
+
+  // ----- stage flow
+  startStage(s) {
+    this.stage = s; this.baseTarget = TARGETS[s - 1]; this.rerolled = false; this.pardoned = false;
+    if (s > 1) {   // resonance: stored items keep pace with the rising floor
+      const up = tierFloor(s) - tierFloor(s - 1);
+      if (up) for (const x of this.storage) for (const o in x.opts) x.opts[o] = Math.min(tierCap(s), x.opts[o] + up);
+      if (up) this.say(`방의 마력이 올랐다: 새 옵션 T${tierFloor(s)}~T${tierCap(s)}`);
+    }
+    if (count(this.rev, '이자')) { const g = Math.min(.1 * this.rev['이자'] * this.G, .05 * this.rev['이자'] * this.baseTarget); this.G += g; if (g) this.say(`이자 +${Math.round(g)}G`); }
+    if (s >= 2) { this.phase = 'rev'; this.offers = this.rollOffers(); }
+    else this.beginPlay();
+  }
+  rollOffers() {   // sim: pick_revelation (3 offers, at least one 일반)
+    const avail = Object.keys(REV).filter(n => this.stage >= REV[n][1] && count(this.rev, n) < REV[n][2]), offers = [];
+    while (offers.length < 3) {
+      const needCommon = offers.length === 2 && !offers.some(o => REV[o][0] === '일반');
+      const grades = needCommon ? ['일반'] : Object.keys(REV_GRADE_W).filter(g => avail.some(n => REV[n][0] === g));
+      const g = grades[this.R.wpick(grades, grades.map(x => REV_GRADE_W[x]))];
+      const c = avail.filter(n => REV[n][0] === g && !offers.includes(n));
+      if (c.length) offers.push(this.R.pick(c));
+    }
+    return offers;
+  }
+  chooseRev(n) {
+    if (this.phase !== 'rev') return;
+    const t = this.baseTarget * this.tmult;
+    if (n === null) { this.G += .05 * t; this.say(`계시를 건너뛰었다: +${Math.round(.05 * t)}G`); return this.beginPlay(); }
+    if (!this.offers.includes(n)) return;
+    this.rev[n] = count(this.rev, n) + 1; this.say(`계시: ${n}`);
+    if (n === '탐욕') this.tmult *= 1.1;
+    else if (n === '유예') { this.forgive++; this.tmult *= 1.15; }
+    else if (n === '굶주림') this.hunger = true;
+    else if (n === '공허 계약') this.freeRelic++;
+    else if (n === '공물') this.G += .15 * t;
+    else if (n === '석상의 선물') this.addCons(this.R.pick(SHOP_CONS));
+    else if (n === '정화') this.addCons('정화');
+    this.beginPlay();
+  }
+  reroll() {
+    const fee = .05 * this.baseTarget * this.tmult;
+    if (this.phase !== 'rev' || this.rerolled || this.G < fee) return false;
+    this.G -= fee; this.rerolled = true; this.offers = this.rollOffers(); this.say(`계시를 다시 굴렸다: −${Math.round(fee)}G`); return true;
+  }
+  addCons(c) { this.cons[c] = count(this.cons, c) + 1; this.say(`소모품: ${c}`); }
+  beginPlay() {
+    this.target = this.baseTarget * this.tmult; let n = 3;
+    if (this.hunger) { this.hunger = false; this.target *= .65; n = 2; }
+    this.guardUsed = false; this.ember = 0; this.pile = []; this.altar = null; this.sel = null;
+    this.floor = [...this.carry, ...Array.from({length: n}, () => this.newItem())]; this.carry = [];
+    this.phase = 'play'; this.say(`스테이지 ${this.stage}: 목표 ${Math.round(this.target)}G, 아이템 ${this.floor.length}개`);
+  }
+
+  // ----- play: move items between floor, altar, storage and the tribute pile
+  place(id) {   // floor or storage -> altar
+    if (this.phase !== 'play' || this.altar) return false;
+    let i = this.floor.findIndex(x => x.id === id);
+    if (i >= 0) { this.altar = this.floor.splice(i, 1)[0]; }
+    else if ((i = this.storage.findIndex(x => x.id === id)) >= 0) { this.altar = this.storage.splice(i, 1)[0]; this.altar.mustEnchant = true; }
+    else return false;
+    this.sel = null; return true;
+  }
+  canTribute() { return this.phase === 'play' && this.altar && !this.altar.mustEnchant; }
+  tribute() {
+    if (!this.canTribute()) return false;
+    this.pile.push(this.altar); this.say(`상납: ${TYPE_NAME[this.altar.type]} ${Math.round(this.value(this.altar))}G`); this.altar = null; return true;
+  }
+  canStore() { return this.phase === 'play' && this.altar && this.storage.length < this.storageCap(); }
+  store() {
+    if (!this.canStore()) return false;
+    delete this.altar.mustEnchant; delete this.altar.aim; delete this.altar.blessed;
+    this.storage.push(this.altar); this.altar = null; return true;
+  }
+  canEnchant() { return this.phase === 'play' && this.altar && !this.maxed(this.altar); }
+
+  // sim: the loop body of enchant_item. Returns 'success' | 'fail' | 'saved' | 'destroyed'
+  enchant() {
+    if (!this.canEnchant()) return null;
+    const it = this.altar, R = this.R, opts = it.opts, cap = this.cap(), full = Object.keys(opts).length >= it.slots;
+    const price = this.value(it), sr = this.successRate(it), name = TYPE_NAME[it.type];
+    delete it.mustEnchant;
+    const safe = this.relics.has('견습생의 마법서') && it.n < 3;
+    if (!safe && R() < it.p) {
+      if (this.relics.has('수호의 부적') && !this.guardUsed) { this.guardUsed = true; this.say('수호의 부적이 파괴를 막았다'); return 'saved'; }
+      if (count(this.cons, '보호 두루마리')) { this.cons['보호 두루마리']--; this.say('보호 두루마리가 파괴를 막았다'); return 'saved'; }
+      const share = .10 * count(this.rev, '고물 줍기') + .10 * this.relics.has('고물상의 저울');
+      this.G += share * price; this.altar = null; this.sel = null;
+      if (this.relics.has('파멸의 성배')) this.grow['파멸의 성배'] = count(this.grow, '파멸의 성배') + 1;
+      if (count(this.rev, '잔불')) this.ember = .15;
+      this.say(`${name}${iga(name)} 부서졌다${share ? ` (+${Math.round(share * price)}G)` : ''}`); return 'destroyed';
+    }
+    it.n++;
+    const noAcc = count(this.rev, '첫 숨') && it.n === 1, k = this.relics.has('광기의 수정구') ? 1.5 : 1;
+    if (R() < sr) {
+      it.blessed = false;
+      if (!noAcc) it.p += Math.max(.5, R.uni(2, 5) - .5 * count(this.rev, '굳은 손') - 1.5 * this.relics.has('고요한 마법진') + count(this.rev, '피의 계약')) * k / 100;
+      let msg;
+      if (!full) {
+        const pool = Object.keys(TYPES[it.type][1]), w = x => OPT[x][0] * TYPES[it.type][1][x];
+        let o = R.pick(pool);
+        if (count(this.rev, '갈림길')) { const o2 = R.pick(pool); if (w(o2) > w(o)) o = o2; }
+        const t0 = tierFloor(this.stage) + (R() < .25 * count(this.rev, '선명한 문양'));
+        const had = o in opts; opts[o] = Math.min(cap, had ? opts[o] + 1 : t0);
+        msg = had ? `${o} → T${opts[o]}` : `새 옵션 ${o} T${opts[o]}`;
+      } else {
+        const cands = Object.keys(opts).filter(o => opts[o] < cap), top = () => cands.reduce((a, b) => opts[b] > opts[a] ? b : a);
+        let o = null;
+        if (cands.includes(it.aim) && count(this.cons, '지정 주문서')) { this.cons['지정 주문서']--; o = it.aim; delete it.aim; }
+        else if (cands.length && R() < .2 * count(this.rev, '편애')) o = top();
+        else if (cands.length) o = R.pick(cands);
+        const d = count(this.rev, '도약') * 5, gain = [1, 2, 3][R.wpick([1, 2, 3], [70 - d, 25 + d, 5])] + this.relics.has('광기의 수정구');
+        if (o) opts[o] = Math.min(cap, opts[o] + gain);
+        msg = o ? `${o} → T${opts[o]}` : '더 오를 옵션이 없다';
+      }
+      // special roll (set 5% / unique 0.2%) once the item has a T6+ option (T4+ with 이른 각성)
+      if (it.special === null && Math.max(...Object.values(opts)) >= (this.relics.has('이른 각성') ? 4 : 6)) {
+        const pu = .002 * (this.relics.has('별똥별 파편') ? 3 : 1) + .001 * count(this.rev, '별의 속삭임'), ps = .05 + .015 * count(this.rev, '문장의 메아리'), x = R();
+        if (x < pu) { it.special = 'unique'; msg += ' · 고유 아이템이 되었다!'; }
+        else if (x < pu + ps) {
+          let sid = Math.floor(R() * N_SETS);
+          const held = this.storage.filter(i => Array.isArray(i.special)).map(i => i.special[1]);
+          if (held.length && this.relics.has('혈통서') && R() < .5) sid = mode(held);
+          it.special = ['set', sid]; msg += ` · 세트 문장 ${SET_NAME[sid]} 새김!`;
+        }
+      }
+      this.say(`성공: ${msg}`); it.p = Math.min(it.p, 1); return 'success';
+    }
+    if (!noAcc) it.p += Math.max(1, R.uni(10, 20) - 2 * count(this.rev, '침착') + count(this.rev, '피의 계약')) * k / 100;
+    let msg = '실패';
+    const keys = Object.keys(opts);
+    if (keys.length) {
+      if (count(this.cons, '안정의 물약')) { this.cons['안정의 물약']--; msg += ' · 안정의 물약이 티어 하락을 막았다'; }
+      else if (this.relics.has('매듭 부적') && R() < .3) msg += ' · 매듭 부적이 티어 하락을 막았다';
+      else {
+        const o = count(this.rev, '희생양') ? keys.reduce((a, b) => opts[b] < opts[a] ? b : a) : R.pick(keys);
+        opts[o] -= count(this.rev, '무모함') ? 2 : 1;
+        if (opts[o] <= 0) { delete opts[o]; msg += ` · ${o}${iga(o)} 사라졌다`; if (it.aim === o) delete it.aim; }
+        else msg += ` · ${o} → T${opts[o]}`;
+      }
+    }
+    it.p = Math.min(it.p, 1); this.say(msg); return 'fail';
+  }
+
+  // ----- consumables used by hand
+  canUse(c) {
+    if (this.phase !== 'play' || !count(this.cons, c)) return false;
+    const [use] = CONS[c], it = this.altar;
+    if (use === 'auto') return false;
+    if (use === 'stage') return !this.pardoned;
+    if (!it) return false;
+    if (use === 'opt') {
+      if (!(this.sel in it.opts)) return false;
+      if (c === '응축된 마나') return it.opts[this.sel] < this.cap();
+      if (c === '지정 주문서') return it.aim !== this.sel;
+      return true;
+    }
+    if (c === '축복 주문서') return !it.blessed;
+    if (c === '망각의 가루' || c === '정화') return it.p > 0;
+    if (c === '문장 덧칠') return Array.isArray(it.special);
+    return true;
+  }
+  use(c) {
+    if (!this.canUse(c)) return false;
+    const it = this.altar, o = this.sel;
+    if (c !== '지정 주문서') this.cons[c]--;   // 지정 주문서 is spent when it takes effect
+    if (c === '면죄부') { this.pardoned = true; this.target *= .85; }
+    else if (c === '슬롯 확장 주문서') it.slots++;
+    else if (c === '축복 주문서') it.blessed = true;
+    else if (c === '망각의 가루') it.p /= 2;
+    else if (c === '정화') it.p = 0;
+    else if (c === '문장 덧칠') it.special = ['set', Math.floor(this.R() * N_SETS)];
+    else if (c === '정화의 촛불') { delete it.opts[o]; if (it.aim === o) delete it.aim; this.sel = null; }
+    else if (c === '응축된 마나') it.opts[o]++;
+    else if (c === '지정 주문서') it.aim = o;
+    this.say(`${c} 사용`); return true;
+  }
+
+  // ----- confirm the stage
+  canConfirm() { return this.phase === 'play' && !this.altar && !this.floor.length; }
+  confirm() {
+    if (!this.canConfirm()) return null;
+    const paid = this.total(), n = this.pile.length;
+    if (paid < this.target) {
+      if (this.forgive) { this.forgive--; this.say('목표 미달, 유예로 넘어갔다'); this.afterStage(); return 'forgiven'; }
+      this.phase = 'over'; this.say('목표 미달: 가시 천장이 떨어졌다'); return 'fail';
+    }
+    if (this.relics.has('탐식의 석상')) this.grow['탐식의 석상'] = count(this.grow, '탐식의 석상') + n;
+    const g = .25 * (paid - this.target) * (1 + .5 * this.relics.has('수전노의 동전') + .2 * count(this.rev, '넘치는 잔'));
+    this.G += g; this.say(`상납 성공: ${Math.round(paid)}G / ${Math.round(this.target)}G, +${Math.round(g)}G`);
+    this.afterStage(); return 'pass';
+  }
+  afterStage() {
+    this.pile = [];
+    if (this.stage === 20) { this.phase = 'win'; this.say('봉인이 모두 풀렸다. 해방!'); return; }
+    if (this.stage % 3 === 0) this.openShop(); else this.startStage(this.stage + 1);
+  }
+
+  // ----- the ghost merchant (sim: shop)
+  openShop() {
+    const R = this.R, kinds = ['유물', '유물', '소모품', '장비', R.pick(['유물', '소모품', '장비']), R.pick(['유물', '소모품', '장비'])];
+    const pool = Object.keys(RELICS).filter(x => !this.relics.has(x) && (this.stage >= MULT_FROM || !MULT_RELICS.has(x)));
+    const w = pool.map(x => GROW.has(x) ? GROW_W : 1);
+    this.slots = [];
+    for (const k of kinds) {
+      if (k === '유물' && pool.length) { const i = R.wpick(pool, w), x = pool.splice(i, 1)[0]; w.splice(i, 1); this.slots.push({kind: k, x, base: PRICE[RELICS[x][0]], max: 1, n: 0}); }
+      else if (k === '소모품') this.slots.push({kind: k, x: R.pick(SHOP_CONS), base: PRICE[k], max: 3, n: 0});
+      else if (k === '장비') {
+        const it = this.newItem(), opt = R() < OPT_EQUIP;
+        if (opt) it.opts[R.pick(Object.keys(TYPES[it.type][1]))] = tierFloor(this.stage + 1);
+        this.slots.push({kind: k, x: it, base: PRICE[opt ? '장비+옵션' : '장비'], max: 3, n: 0});
+      }
+    }
+    this.phase = 'shop'; this.say('거울이 흐려지고 유령 상인이 나타났다');
+  }
+  price(c) {
+    if (c.kind === '유물' && this.freeRelic) return 0;
+    return shopPrice(c.base, this.stage, c.n, this.baseTarget, Math.max(.4, 1 - .1 * count(this.rev, '흥정')));
+  }
+  buy(i) {
+    const c = this.slots?.[i];
+    if (this.phase !== 'shop' || !c || c.n >= c.max) return false;
+    const p = this.price(c); if (this.G < p) return false;
+    if (c.kind === '유물' && this.freeRelic) this.freeRelic--; else this.G -= p;
+    c.n++;
+    if (c.kind === '유물') this.relics.add(c.x);
+    else if (c.kind === '소모품') { this.cons[c.x] = count(this.cons, c.x) + 1; }
+    else this.carry.push({...structuredClone(c.x), id: nextId++});
+    this.say(`구매: ${c.kind === '장비' ? TYPE_NAME[c.x.type] : c.x}${p ? ` −${Math.round(p)}G` : ' (무료)'}`); return true;
+  }
+  leaveShop() { if (this.phase === 'shop') { this.slots = null; this.startStage(this.stage + 1); } }
+}
+const mode = xs => { const c = {}; for (const x of xs) c[x] = (c[x] || 0) + 1; return +Object.keys(c).reduce((a, b) => c[b] > c[a] ? b : a); };

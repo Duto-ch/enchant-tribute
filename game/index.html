@@ -153,7 +153,7 @@ output{font:16px/1.2 var(--f);min-width:3.2em;color:var(--hi)}
       <div id="hud" aria-live="polite">
         <section class="hs wide"><span>스테이지</span><b id="gStage">1 / 20</b><div id="gSeals" aria-hidden="true"></div></section>
         <section class="hs wide"><span>목표액</span><b id="gTarget">3,000<span class="u">G</span></b></section>
-        <section class="hs wide"><span>상납 진행</span><b>35<span class="u">%</span></b><div class="gMeter"><i style="width:35%"></i></div></section>
+        <section class="hs wide"><span>상납 진행</span><b><span id="gProg">35</span><span class="u">%</span></b><div class="gMeter"><i id="gProgM" style="width:35%"></i></div></section>
         <section class="hs"><span>새 옵션</span><b id="hTier">T1~T4</b></section>
         <section class="hs wide" aria-label="보유 G"><b id="gG">0<span class="u">G</span></b></section>
         <section class="hs" id="gState" aria-label="상태" hidden><b id="gStateV"></b></section>
@@ -272,11 +272,12 @@ function sprite(rows, pal, px, opts = {}) {
   return s;
 }
 // pixelbanana icons (art/icons/<id>.png, see art/pixelbanana/README.md): drawn over the code sprite once loaded; a missing file keeps the code sprite
-const loadIcon = (id, cb) => { const i = new Image(); i.onload = () => cb(i); i.src = `art/icons/${id}.png`; };
-const useIcon = (s, id, size) => loadIcon(id, im => {   // new texture: three can't resize an uploaded one in place
+const loadIcon = (id, cb, miss) => { const i = new Image(); i.onload = () => cb(i); if (miss) i.onerror = miss; i.src = `art/icons/${id}.png`; };
+const setTex = (s, im, size) => {   // new texture: three can't resize an uploaded one in place
   const t = new THREE.Texture(im); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true;
   s.material.map.dispose(); s.material.map = t; s.material.needsUpdate = true; s.scale.set(size * im.width / im.height, size, 1);
-});
+};
+const useIcon = (s, id, size) => loadIcon(id, im => setTex(s, im, size));
 const SP = {
   ghost: [`....gggg....
 ..gggggggg..
@@ -995,14 +996,16 @@ function apply() {
   seals.forEach((m, i) => { const open = i < s - 1; m.emissive.set(open ? 0xffcf6a : 0xff2a2a); m.emissiveIntensity = open ? .35 : 2.2; m.color.set(open ? 0x3a2a10 : 0x400808); });
   ghost.visible = merchant; mirrorL.intensity = merchant ? 5 : 0; glassM.emissiveIntensity = merchant ? 1.2 : .25;
   const col = riskColor(state.risk / 80); runeM.color.copy(col); altarL.color.copy(col);
-  gauge.scale.x = .35; gauge.position.x = -.5 + .175;
+  const tr = state.trib ?? .35, tm = Math.min(1, tr); gauge.scale.x = Math.max(.001, tm); gauge.position.x = -.5 + tm / 2;
+  $('gProg').textContent = Math.round(tr * 100); $('gProgM').style.width = tm * 100 + '%';
+  if (state.G != null) $('gG').innerHTML = kr(Math.floor(state.G)) + '<span class="u">G</span>';
   const hard = state.hard;
   hemi.color.set(hard ? 0x8a3a4a : 0x6a5a8a); amb.color.set(hard ? 0x3a1018 : 0x2a1f38);
   fogCol.set(hard ? 0x1e0a0e : 0x120d18); flames.forEach(o => o.l.color.set(hard ? 0xff5040 : 0xffa050));
   const fl = floorT(s), status = [merchant && '유령 상인 등장', hard && '하드 모드'].filter(Boolean).join(' · ');
   $('gState').hidden = !status; $('gStateV').textContent = status; $('hTier').textContent = `T${fl}~T${fl + 3}`;
   $('stageO').textContent = s; $('riskO').textContent = state.risk + '%';
-  $('gStage').textContent = `${s} / 20`; $('gTarget').innerHTML = kr(TARGETS[s - 1]) + '<span class="u">G</span>';
+  $('gStage').textContent = `${s} / 20`; $('gTarget').innerHTML = kr(Math.round(state.target ?? TARGETS[s - 1])) + '<span class="u">G</span>';
   $('gTier').textContent = `T${fl}~T${fl + 3}`;
   const gr = state.risk; glitch.enabled = gr >= 60; glitch.uniforms.amt.value = gr >= 70 ? 1 : .35; glitch.uniforms.rare.value = gr >= 70 ? 0 : 1;
   view.classList.toggle('glitch', gr >= 70); view.classList.toggle('glitchLo', gr >= 60 && gr < 70); applyVhs();
@@ -1260,7 +1263,21 @@ function frame(t) {
   }
 }
 resize(); apply(); setMode('dio'); requestAnimationFrame(frame);
+// hooks for the playable build (play.js): the room shows the game's state
+const CODE_SP = {melee: 'sword', ranged: 'sword', magic: 'sword', armor: 'helmet', helmet: 'helmet', boots: 'boots', ring: 'ring', necklace: 'ring'};
+let altarTok = 0;
+function showOnAltar(id) {   // id: an icon id (art/icons/<id>.png, code sprite while it is missing) or null for an empty altar
+  const tok = ++altarTok; item.visible = !!id; if (!id) return;
+  setTex(item, icon(...SP[CODE_SP[id]], 64, 64), 1);
+  loadIcon(id, im => tok === altarTok && setTex(item, im, 1));
+}
+window.room = {state, apply, showOnAltar, kr, icon, SP, loadIcon, CODE_SP,
+  swing() { if (rtd.c) { rtd.anim = 'atk'; rtd.t0 = performance.now(); } },
+  fall() { if (!state.fall) state.fall = performance.now(); }};
+dispatchEvent(new Event('room-ready'));
 }
 </script>
+<link rel="stylesheet" href="play.css">
+<script type="module" src="play.js"></script>
 </body>
 </html>

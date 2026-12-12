@@ -8,7 +8,8 @@ steeper (PRICE_R), multipliers unchanged. v0.5b is sim_v05.py.
 v0.6b (designer, 2026-12-12): gold and G are one currency. G = 25% of the excess in gold; merchant prices are a % of the target of
 the stage the merchant appears on (x1.3 per visit kept), rounded to 2 significant digits; 공물/이자/scrap are in gold too.
 v0.6c (designer, 2026-12-12): gate bump capped at x GATE_MAX = 1.4 (stage 18 was x5.27 then x1.13; now x3.39 then x1.75, like gate 14).
-v0.7b (designer, 2026-12-12): targets kept; 세 번째 저주·낮은 출발·금 간 모루 softened (CURSE_SR, LOW_START, CRACK_P).
+v0.7c (designer, 2026-12-12): names follow docs/naming.md (enchanting words, no forge words); hard-mode draws reshuffle with the new names.
+v0.7b (designer, 2026-12-12): targets kept; 세 번째 저주·낮은 출발·금 간 마법진 softened (CURSE_SR, LOW_START, CRACK_P).
 v0.7 (2026-12-12): hard-mode debuffs (docs/hard_mode_debuffs.md), the assistant's pick of 18 of the 25 drafted; bots with "hard" get them.
 
 Run:  python3 sim.py            (calibrate target curve, then validate with several bots)
@@ -46,12 +47,12 @@ def tier_cap(stage): return tier_floor(stage) + 3 if BAND else 4 + 2 * ((stage -
 
 # relics: name -> (grade, bot priority; lower = buys first)
 RELICS = {
-    "수호의 부적": ("전설", 1), "확장의 룬": ("전설", 2), "축복의 성배": ("희귀", 3), "단련된 모루": ("희귀", 4),
-    "견습생의 장갑": ("일반", 5), "무기고 열쇠:무기": ("희귀", 6), "무기고 열쇠:방어구": ("희귀", 6), "무기고 열쇠:악세사리": ("희귀", 6),
-    "장인의 인장": ("전설", 7), "수전노의 동전": ("일반", 8), "고정핀": ("일반", 9), "수집가의 문장": ("희귀", 10),
+    "수호의 부적": ("전설", 1), "확장의 룬": ("전설", 2), "축복의 성배": ("희귀", 3), "고요한 마법진": ("희귀", 4),
+    "견습생의 마법서": ("일반", 5), "무기고 열쇠:무기": ("희귀", 6), "무기고 열쇠:방어구": ("희귀", 6), "무기고 열쇠:악세사리": ("희귀", 6),
+    "대마법사의 인장": ("전설", 7), "수전노의 동전": ("일반", 8), "매듭 부적": ("일반", 9), "수집가의 문장": ("희귀", 10),
     "혈통서": ("전설", 11), "유령의 가방": ("희귀", 12), "이른 각성": ("희귀", 13),
     "원소 숭배:화염": ("희귀", 14), "원소 숭배:냉기": ("희귀", 14), "원소 숭배:번개": ("희귀", 14), "원소 숭배:독": ("희귀", 14),
-    "고물상의 저울": ("일반", 15), "별똥별 파편": ("전설", 16), "광기의 모루": ("전설", 17), "유령 계약서": ("희귀", 18),
+    "고물상의 저울": ("일반", 15), "별똥별 파편": ("전설", 16), "광기의 수정구": ("전설", 17), "유령 계약서": ("희귀", 18),
     # v0.3 multiplier relics: growing engines + combo pieces (fixed-priority bot buys them last)
     "탐식의 석상": ("성장", 19), "파멸의 성배": ("성장", 21), "순수의 결정": ("전설", 22),
 }
@@ -69,8 +70,8 @@ def shop_price(base, stage, bought, target, disc=1.0):
     digits; x2 per purchase from the same slot"""
     return float(f"{base / 100 * target * 1.3 ** (stage // 3 - 1):.2g}") * 2 ** bought * disc
 CONS = ["슬롯 확장 주문서", "정화의 촛불", "보호 두루마리", "안정의 물약", "축복 주문서", "지정 주문서",
-        "대장장이의 망치", "망각의 가루", "문장 덧칠", "면죄부"]
-CONS_PRIORITY = ["보호 두루마리", "망각의 가루", "면죄부", "축복 주문서", "대장장이의 망치", "슬롯 확장 주문서",
+        "응축된 마나", "망각의 가루", "문장 덧칠", "면죄부"]
+CONS_PRIORITY = ["보호 두루마리", "망각의 가루", "면죄부", "축복 주문서", "응축된 마나", "슬롯 확장 주문서",
                  "안정의 물약", "지정 주문서", "문장 덧칠"]   # bot never buys 정화의 촛불 (no use without slot-clearing logic)
 
 # revelations: name -> (grade, first stage, max stacks, bot score)
@@ -79,7 +80,7 @@ REV = {
     "희생양": ("희귀", 2, 1, 7), "잔불": ("일반", 2, 1, 3),
     "도약": ("일반", 2, 3, 6), "선명한 문양": ("일반", 2, 2, 6), "편애": ("희귀", 4, 2, 6), "갈림길": ("희귀", 4, 1, 5),
     **{f"부위:{t}": ("일반", 2, 99, 4) for t in TYPES}, **{f"계열:{f}": ("일반", 2, 99, 7) for f in ("공격", "방어", "마법")},
-    "장인 정신": ("희귀", 4, 2, 5), "순수": ("희귀", 7, 1, 1), "의식": ("일반", 2, 2, 6),
+    "조화": ("희귀", 4, 2, 5), "순수": ("희귀", 7, 1, 1), "의식": ("일반", 2, 2, 6),
     "이자": ("일반", 2, 2, 3), "고물 줍기": ("일반", 2, 2, 3), "흥정": ("일반", 2, 3, 4), "넘치는 잔": ("희귀", 4, 2, 4),
     "문장의 메아리": ("희귀", 4, 3, 5), "별의 속삭임": ("희귀", 4, 2, 3), "혈맹": ("희귀", 4, 2, 5), "빈 선반": ("희귀", 4, 2, 4),
     "피의 계약": ("저주", 4, 99, 6), "탐욕": ("저주", 4, 99, 2), "무모함": ("저주", 4, 1, 5), "공허 계약": ("저주", 4, 99, 4),
@@ -91,14 +92,14 @@ REV = {
 REV_GRADE_W = {"일반": 70, "희귀": 22, "저주": 8}
 
 # v0.7 hard-mode debuffs: name -> (category, strength). Assistant's pick of 18 of the 25 in docs/hard_mode_debuffs.md.
-# Left out: 달아오른 모루 (bots work one item at a time, so it would be a flat -5%p a turn), 빗나간 손길·잡음 (minor),
+# Left out: 과열된 마력 (bots work one item at a time, so it would be a flat -5%p a turn), 빗나간 손길·잡음 (minor),
 # 저주받은 슬롯 (needs slot-clearing play the bots lack), 메마른 주머니·묽어진 주문 (touch every consumable), 잠긴 보관함.
 DEBUFFS = {
     "떨리는 손": ("성공률", "약"), "무거운 공기": ("성공률", "중"), "세 번째 저주": ("성공률", "중"),
-    "금 간 모루": ("파괴", "약"), "갈라진 제단": ("파괴", "중"), "잠든 부적": ("파괴", "중"), "얇은 두루마리": ("파괴", "중"),
+    "금 간 마법진": ("파괴", "약"), "갈라진 제단": ("파괴", "중"), "잠든 부적": ("파괴", "중"), "얇은 두루마리": ("파괴", "중"),
     "연쇄 붕괴": ("파괴", "강"),
     "흐린 문양": ("결과", "약"), "깎여 나가는 실패": ("결과", "중"), "낮은 출발": ("결과", "약"), "봉인된 슬롯": ("결과", "중"),
-    "인장세": ("횟수", "중"), "정해진 손길": ("횟수", "강"), "지친 금속": ("횟수", "중"),
+    "인장세": ("횟수", "중"), "정해진 손길": ("횟수", "강"), "바래는 광채": ("횟수", "중"),
     "잠든 유물": ("유물", "강"),
     "녹슨 자물쇠": ("보관", "약"), "부식": ("보관", "중"),
 }
@@ -106,7 +107,7 @@ DEBUFFS = {
 # 약 ~11%, 중 ~12%; the drafts gave 26% / 26% / 19%
 CURSE_SR = .5      # 세 번째 저주: each 3rd enchant of an item has success rate at most 50% (draft: always fails)
 LOW_START = .2     # 낮은 출발: a new option has a 20% chance to start 1 tier below the stage floor (draft: always)
-CRACK_P = .02      # 금 간 모루: items start the stage at 2% destroy chance (draft: 10%)
+CRACK_P = .02      # 금 간 마법진: items start the stage at 2% destroy chance (draft: 10%)
 def pick_debuffs(stage, rng):
     """draft rules: 1 a stage from stage 2, 2 from stage 11, one 강 at each gate, no two of one category.
     ASSUMPTION: 강 debuffs appear only at gates, so the gates (not the target curve) carry the spikes."""
@@ -143,10 +144,10 @@ def value(r, it):
     for o, t in it["opts"].items():
         c, fam, el = OPT[o]
         v = c * pool[o] * PRICE_R ** (t - 1) * (1 + .2 * r.rev[f"계열:{fam}"])
-        if t >= 10 and "장인의 인장" in r.relics: v *= 1.5
+        if t >= 10 and "대마법사의 인장" in r.relics: v *= 1.5
         s += v
     add = .15 * r.rev[f"부위:{it['type']}"] + .2 * r.rev["탐욕"] + .3 * ("유령 계약서" in r.relics)
-    if len(it["opts"]) >= 3 and min(it["opts"].values()) >= 3: add += .25 * r.rev["장인 정신"]
+    if len(it["opts"]) >= 3 and min(it["opts"].values()) >= 3: add += .25 * r.rev["조화"]
     return (ITEM_BASE + s) * it["q"] * (1 + add) * item_mult(r, it)
 
 def item_mult(r, it):
@@ -201,7 +202,7 @@ def enchant_item(r, it, stage, desire, bot, ctx, rng, force=0):
         if blessed: sr = min(.95, sr + .25)
         if "세 번째 저주" in D and (it["n"] + 1) % 3 == 0: sr = min(sr, CURSE_SR)
         # destroy roll on every enchant
-        safe = "견습생의 장갑" in r.relics and it["n"] < 3
+        safe = "견습생의 마법서" in r.relics and it["n"] < 3
         if not safe and rng.random() < it["p"]:
             if "수호의 부적" in r.relics and not ctx["guard_used"]: ctx["guard_used"] = True
             elif r.cons["보호 두루마리"]:
@@ -216,13 +217,13 @@ def enchant_item(r, it, stage, desire, bot, ctx, rng, force=0):
                 if "연쇄 붕괴" in D: ctx["chain"] += .10
                 return None
         it["n"] += 1
-        if "지친 금속" in D and it["n"] >= 6: it["q"] *= .95
+        if "바래는 광채" in D and it["n"] >= 6: it["q"] *= .95
         no_acc = r.rev["첫 숨"] and it["n"] == 1
-        k = (1.5 if "광기의 모루" in r.relics else 1)
+        k = (1.5 if "광기의 수정구" in r.relics else 1)
         if rng.random() < sr:
             blessed = False
             if not no_acc:
-                inc = rng.uniform(*((4, 8) if "갈라진 제단" in D else (2, 5))) - .5 * r.rev["굳은 손"] - 1.5 * ("단련된 모루" in r.relics) + r.rev["피의 계약"]
+                inc = rng.uniform(*((4, 8) if "갈라진 제단" in D else (2, 5))) - .5 * r.rev["굳은 손"] - 1.5 * ("고요한 마법진" in r.relics) + r.rev["피의 계약"]
                 it["p"] += max(.5, inc) * k / 100
             if not full:
                 pool = list(TYPES[it["type"]][1])
@@ -242,7 +243,7 @@ def enchant_item(r, it, stage, desire, bot, ctx, rng, force=0):
                 elif rng.random() < .2 * r.rev["편애"]: o = aim()
                 else: o = rng.choice(cands)
                 d = r.rev["도약"] * 5
-                gain = rng.choices([1, 2, 3], [90 - d, 9 + d, 1] if "흐린 문양" in D else [70 - d, 25 + d, 5])[0] + ("광기의 모루" in r.relics)
+                gain = rng.choices([1, 2, 3], [90 - d, 9 + d, 1] if "흐린 문양" in D else [70 - d, 25 + d, 5])[0] + ("광기의 수정구" in r.relics)
                 if o: opts[o] = min(cap, opts[o] + gain)
             # special roll (set 5% / unique 0.2%) once the item has a T6+ option (T4+ with 이른 각성)
             if it["special"] is None and max(opts.values()) >= (4 if "이른 각성" in r.relics else 6):
@@ -263,15 +264,15 @@ def enchant_item(r, it, stage, desire, bot, ctx, rng, force=0):
                 it["p"] += max(1, inc) * k / 100
             if opts:
                 if r.cons["안정의 물약"]: r.cons["안정의 물약"] -= 1
-                elif "고정핀" in r.relics and rng.random() < .3: pass
+                elif "매듭 부적" in r.relics and rng.random() < .3: pass
                 else:
                     o = min(opts, key=opts.get) if r.rev["희생양"] else rng.choice(list(opts))
                     opts[o] -= 2 if r.rev["무모함"] or "깎여 나가는 실패" in D else 1
                     if opts[o] <= 0: del opts[o]
         it["p"] = min(it["p"], 1.0)
-    if r.cons["대장장이의 망치"] and it["opts"] and value(r, it) < desire:
+    if r.cons["응축된 마나"] and it["opts"] and value(r, it) < desire:
         o = max(it["opts"], key=it["opts"].get)
-        if it["opts"][o] < cap: r.cons["대장장이의 망치"] -= 1; it["opts"][o] += 1
+        if it["opts"][o] < cap: r.cons["응축된 마나"] -= 1; it["opts"][o] += 1
     return it
 
 # ---------------------------------------------------------------- stage
@@ -360,7 +361,7 @@ def _play_stage(r, stage, base_target, bot, rng):
     tribute, committed = [], 0.0
     hand = r.floor + [new_item(r, rng) for _ in range(n_items)]; r.floor = []   # the floor must be cleared: tribute or store
     for it in hand:
-        if "금 간 모루" in r.deb: it["p"] = max(it["p"], CRACK_P)
+        if "금 간 마법진" in r.deb: it["p"] = max(it["p"], CRACK_P)
         if "봉인된 슬롯" in r.deb: it["slots"] = max(1, it["slots"] - 1)   # 3 base slots -> 2
     for i, it in enumerate(hand):
         r.log["items"] += 1

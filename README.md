@@ -6,6 +6,7 @@
 |---|---|
 | `game/` | three.js 시제품 (방·UI·연출, 게임 규칙은 아직 없음). `main`에 푸시하면 GitHub Pages로 배포 |
 | `sim/` | 밸런스 시뮬레이터 v0.6b (`python3 sim/sim.py > result.txt 2> calib.log`, 약 2분 30초) |
+| `art/pixelbanana/` | 장비 아이콘 8종을 pixelbanana(PC 로컬 전용)로 그려 넣는 규칙·프롬프트·가져오기 스크립트 |
 | `tools/pack_rtd.py` | 테스트용 임시 캐릭터: RTD 캐릭터 그림을 `game/rtd/` 아틀라스로 묶기: `python3 -I tools/pack_rtd.py <RTD 체크아웃> game/rtd` |
 
 플레이: https://duto-ch.github.io/enchant-tribute/

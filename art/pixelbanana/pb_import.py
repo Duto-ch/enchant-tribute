@@ -7,7 +7,7 @@ Windows 는 python3 대신 py. Pillow 필요 (pip install pillow).
 
 맞추는 규칙:
   - 배경: 투명이 아니면 네 귀퉁이 색을 배경으로 보고 이어진 곳을 지운다 · 반투명은 알파 128 기준으로 불투명/투명
-  - 크기: 그림을 잘라 16x16 가운데에 놓는다. 14x14 보다 크면 경고 (둘레 1칸은 비워야 슬롯 테두리에 안 붙는다)
+  - 크기: 그림을 잘라 16x16 가운데에 놓는다. 16칸보다 크면 받지 않는다 (슬롯 그림판이 커서 꽉 찬 16칸도 테두리에 안 붙는다)
   - 색: 8색 이하로 가까운 색끼리 합치고, 가장 진한 색은 외곽선 OUTLINE 으로 맞춘다
 """
 import os, sys, shutil, argparse
@@ -17,7 +17,7 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, '..', '..', 'game', 'art', 'icons')
 IDS = ['melee', 'ranged', 'magic', 'armor', 'helmet', 'boots', 'ring', 'necklace']   # 근접 원거리 마법 갑옷 투구 부츠 반지 목걸이
-SIZE, MAX_FIG, COLORS = 16, 14, 8
+SIZE, COLORS = 16, 8
 OUTLINE = (0x2a, 0x0c, 0x16)   # 진한 와인색: 게임 슬롯 바탕 #0a0204 위에서도 검정보다 덜 묻힌다
 SLOT_BG, SLOT_LINE = (0x0a, 0x02, 0x04), (0x5a, 0x16, 0x2a)
 
@@ -70,9 +70,7 @@ def reduce_colors(im, n):
 def make_icon(src):
     fig, n = reduce_colors(load(src), COLORS)
     if fig.width > SIZE or fig.height > SIZE:
-        raise SystemExit(f'{src}: 그림 {fig.width}x{fig.height} — 16칸보다 크다. "/pixelbanana 14 ..." 로 다시 그릴 것')
-    if fig.width > MAX_FIG or fig.height > MAX_FIG:
-        print(f'⚠️ 그림 {fig.width}x{fig.height} — {MAX_FIG}x{MAX_FIG} 보다 크다. 둘레 1칸이 비지 않아 슬롯 테두리에 붙어 보인다. "/pixelbanana 14 ..." 로 그리면 맞는다')
+        raise SystemExit(f'{src}: 그림 {fig.width}x{fig.height} — 16칸보다 크다. "/pixelbanana 16 ..." 으로 다시 그릴 것')
     ic = Image.new('RGBA', (SIZE, SIZE), (0, 0, 0, 0))
     ic.alpha_composite(fig, ((SIZE - fig.width) // 2, (SIZE - fig.height) // 2))
     return ic, fig.size, n

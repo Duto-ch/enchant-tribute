@@ -6,7 +6,7 @@
 ## 규칙
 | 항목 | 값 |
 |---|---|
-| 크기 | **14칸**으로 그린다 (`/pixelbanana 14`). 가져오기가 16x16 가운데에 놓아 둘레 1칸이 빈다. 슬롯(34px·64px)에서 ×2·×3 으로 보인다 |
+| 크기 | **16칸**으로 그린다 (`/pixelbanana 16`), 캔버스를 꽉 채워도 된다. 슬롯 그림판(26·44·64px)에서 ×1·×2·×4 로 보여 테두리와 겹치지 않는다 |
 | 색 | 8색 이하, 색마다 2~3톤, 평평한 명암. 가장 진한 색은 외곽선 `#2a0c16`(진한 와인)으로 맞춰진다 |
 | 배경 | 투명. 바탕·글자·바닥 그림자 없음 — 게임 슬롯 바탕이 거의 검정(`#0a0204`)이라 밝은 몸통이 잘 보여야 한다 |
 | 방향 | 무기 3종 = 왼쪽 아래 손잡이 → 오른쪽 위 끝 45°. 방어구·장신구 = 정면 |
@@ -17,14 +17,14 @@
 
 | id | 장비 | 명령 (꼬리 생략) |
 |---|---|---|
-| `melee` | 근접 무기 | `/pixelbanana 14 a plain iron longsword with a leather-wrapped grip, diagonal at 45 degrees with the handle at the bottom-left and the tip at the top-right` |
-| `ranged` | 원거리 무기 | `/pixelbanana 14 a simple wooden shortbow with a taut string, diagonal at 45 degrees from bottom-left to top-right` |
-| `magic` | 마법 무기 | `/pixelbanana 14 a gnarled wooden staff topped with a glowing purple crystal, diagonal at 45 degrees with the crystal at the top-right` |
-| `armor` | 갑옷 | `/pixelbanana 14 a steel breastplate body armor with shoulder guards, front view` |
-| `helmet` | 투구 | `/pixelbanana 14 an iron knight helmet with a narrow visor slit, front view` |
-| `boots` | 부츠 | `/pixelbanana 14 a pair of brown leather boots with iron toe caps, side view, toes pointing right` |
-| `ring` | 반지 | `/pixelbanana 14 a gold ring with a single red gem, three-quarter view` |
-| `necklace` | 목걸이 | `/pixelbanana 14 a gold chain necklace with a blue teardrop pendant, front view` |
+| `melee` | 근접 무기 | `/pixelbanana 16 a plain iron longsword with a leather-wrapped grip, diagonal at 45 degrees with the handle at the bottom-left and the tip at the top-right` |
+| `ranged` | 원거리 무기 | `/pixelbanana 16 a simple wooden shortbow with a taut string, diagonal at 45 degrees from bottom-left to top-right` |
+| `magic` | 마법 무기 | `/pixelbanana 16 a gnarled wooden staff topped with a glowing purple crystal, diagonal at 45 degrees with the crystal at the top-right` |
+| `armor` | 갑옷 | `/pixelbanana 16 a steel breastplate body armor with shoulder guards, front view` |
+| `helmet` | 투구 | `/pixelbanana 16 an iron knight helmet with a narrow visor slit, front view` |
+| `boots` | 부츠 | `/pixelbanana 16 a pair of brown leather boots with iron toe caps, side view, toes pointing right` |
+| `ring` | 반지 | `/pixelbanana 16 a gold ring with a single red gem, three-quarter view` |
+| `necklace` | 목걸이 | `/pixelbanana 16 a gold chain necklace with a blue teardrop pendant, front view` |
 
 결과는 `%USERPROFILE%\.claude\skills\pixelbanana\lab\...\out\gemini\pixel\<이름>\` 의 **1x 투명 PNG** (`_x8` 미리보기 말고).
 
@@ -33,7 +33,7 @@
 python3 art/pixelbanana/pb_import.py icon <1x PNG> --id melee     # → game/art/icons/melee.png, 원본은 raw/melee.png
 python3 art/pixelbanana/pb_import.py preview                     # → art/pixelbanana/preview.png (게임 슬롯 색 위 ×4)
 ```
-Windows 는 `python3` 대신 `py`. 16칸보다 큰 그림은 받지 않고, 15~16칸은 경고만 한다 (테두리에 붙어 보임).
+Windows 는 `python3` 대신 `py`. 16칸보다 큰 그림은 받지 않는다 (다시 그릴 것).
 PC 에 Pillow 가 없으면 1x PNG 를 `art/pixelbanana/raw/<id>.png` 로만 넣어 푸시하고, 클라우드 세션에 "아이콘 가져와 줘" 하면 된다.
 
 ## 3. 푸시

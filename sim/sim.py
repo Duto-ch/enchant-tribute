@@ -8,6 +8,7 @@ steeper (PRICE_R), multipliers unchanged. v0.5b is sim_v05.py.
 v0.6b (designer, 2026-12-12): gold and G are one currency. G = 25% of the excess in gold; merchant prices are a % of the target of
 the stage the merchant appears on (x1.3 per visit kept), rounded to 2 significant digits; 공물/이자/scrap are in gold too.
 v0.6c (designer, 2026-12-12): gate bump capped at x GATE_MAX = 1.4 (stage 18 was x5.27 then x1.13; now x3.39 then x1.75, like gate 14).
+v0.7b (designer, 2026-12-12): targets kept; 세 번째 저주·낮은 출발·금 간 모루 softened (CURSE_SR, LOW_START, CRACK_P).
 v0.7 (2026-12-12): hard-mode debuffs (docs/hard_mode_debuffs.md), the assistant's pick of 18 of the 25 drafted; bots with "hard" get them.
 
 Run:  python3 sim.py            (calibrate target curve, then validate with several bots)
@@ -101,6 +102,11 @@ DEBUFFS = {
     "잠든 유물": ("유물", "강"),
     "녹슨 자물쇠": ("보관", "약"), "부식": ("보관", "중"),
 }
+# v0.7b (designer: keep targets, soften these three): tuned so their stage fail rate (combo bot, hard) matches the others,
+# 약 ~11%, 중 ~12%; the drafts gave 26% / 26% / 19%
+CURSE_SR = .5      # 세 번째 저주: each 3rd enchant of an item has success rate at most 50% (draft: always fails)
+LOW_START = .2     # 낮은 출발: a new option has a 20% chance to start 1 tier below the stage floor (draft: always)
+CRACK_P = .02      # 금 간 모루: items start the stage at 2% destroy chance (draft: 10%)
 def pick_debuffs(stage, rng):
     """draft rules: 1 a stage from stage 2, 2 from stage 11, one 강 at each gate, no two of one category.
     ASSUMPTION: 강 debuffs appear only at gates, so the gates (not the target curve) carry the spikes."""
@@ -193,7 +199,7 @@ def enchant_item(r, it, stage, desire, bot, ctx, rng, force=0):
         if sr < .6 and r.cons["축복 주문서"] and price < desire and not blessed:
             r.cons["축복 주문서"] -= 1; blessed = True
         if blessed: sr = min(.95, sr + .25)
-        if "세 번째 저주" in D and (it["n"] + 1) % 3 == 0: sr = 0.0
+        if "세 번째 저주" in D and (it["n"] + 1) % 3 == 0: sr = min(sr, CURSE_SR)
         # destroy roll on every enchant
         safe = "견습생의 장갑" in r.relics and it["n"] < 3
         if not safe and rng.random() < it["p"]:
@@ -224,7 +230,7 @@ def enchant_item(r, it, stage, desire, bot, ctx, rng, force=0):
                 if r.rev["갈림길"]:
                     o2 = rng.choice(pool); w = lambda x: OPT[x][0] * TYPES[it["type"]][1][x]
                     o = max(o, o2, key=w)
-                t0 = max(1, tier_floor(stage) - ("낮은 출발" in D)) + (rng.random() < .25 * r.rev["선명한 문양"])
+                t0 = max(1, tier_floor(stage) - ("낮은 출발" in D and rng.random() < LOW_START)) + (rng.random() < .25 * r.rev["선명한 문양"])
                 opts[o] = min(cap, opts[o] + 1 if o in opts else t0)
             else:
                 cands = [o for o, t in opts.items() if t < cap]
@@ -354,7 +360,7 @@ def _play_stage(r, stage, base_target, bot, rng):
     tribute, committed = [], 0.0
     hand = r.floor + [new_item(r, rng) for _ in range(n_items)]; r.floor = []   # the floor must be cleared: tribute or store
     for it in hand:
-        if "금 간 모루" in r.deb: it["p"] = max(it["p"], .10)
+        if "금 간 모루" in r.deb: it["p"] = max(it["p"], CRACK_P)
         if "봉인된 슬롯" in r.deb: it["slots"] = max(1, it["slots"] - 1)   # 3 base slots -> 2
     for i, it in enumerate(hand):
         r.log["items"] += 1

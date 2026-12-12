@@ -647,10 +647,11 @@ const wM = mat(woodTex([1, 1]));
 box(2.9, 2.0, .08, wM, [0, 1.7, -.22], shelf);
 for (const y of [.7, 1.68, 2.66]) box(2.9, .08, .5, wM, [0, y, 0], shelf);
 for (const x of [-1.45, -.48, .48, 1.45]) box(.08, 2.0, .5, wM, [x, 1.68, 0], shelf);
-[[SP.helmet, -.96, .74, 'helmet'], [SP.ring, 0, .74, 'ring'], [SP.boots, .96, .74, 'boots'], [SP.sword, -.96, 1.72, 'melee']].forEach(([d, x, y, id]) => {
-  const s = sprite(...d, d === SP.sword ? .05 : .065); s.position.set(x, y, .05); shelf.add(s); useIcon(s, id, .7);
+// stored items fill the cubbies in order (setShelf); empty until something is stored. The top board's left end holds the candle.
+const shelfSlots = [[-.96, .74], [0, .74], [.96, .74], [-.96, 1.72], [0, 1.72], [.96, 1.72], [0, 2.7], [.96, 2.7]].map(([x, y]) => {
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({map: new THREE.Texture(), transparent: true, alphaTest: .4})); s.center.set(.5, 0); s.position.set(x, y, .05); s.visible = false; shelf.add(s); return {s, id: null, x, y};
 });
-const setLine = box(.97, .03, .03, new THREE.MeshBasicMaterial({color: 0x6af0ff, toneMapped: false}), [-.48, 1.0, .2], shelf);
+const setLine = box(.97, .03, .03, new THREE.MeshBasicMaterial({color: 0x6af0ff, toneMapped: false}), [-.48, 1.0, .2], shelf); setLine.visible = false;
 candle(-W / 2 + .4, 2.7, .4, 2.5);
 
 // relic cabinet
@@ -671,7 +672,7 @@ for (const y of [.86, 1.55]) box(2.0, .03, .03, ironM, [0, y - .32, .26], cab);
 const relics = [0xff5a5a, 0x5affc0, 0xffd84a, 0xb07aff, 0x5ab0ff, 0xff8ad8, 0xffffff, 0xff9a3a].map((c, i) => {
   const x = -.75 + (i % 4) * .5, y = i < 4 ? 1.23 : .55;
   box(.3, .06, .26, velvetM, [x, y + .03, 0], cab);
-  const g = gem('#' + c.toString(16).padStart(6, '0')); g.scale.multiplyScalar(.6); g.position.set(x, y + .06, 0); cab.add(g); return g;
+  const g = gem('#' + c.toString(16).padStart(6, '0')); g.scale.multiplyScalar(.6); g.position.set(x, y + .06, 0); g.visible = false; cab.add(g); return g;   // shown one per owned relic (setRelics)
 });
 const cabL = new THREE.PointLight(0xffc890, 2.5, 4, 2); cabL.position.set(0, 1.9, .7); cab.add(cabL);
 
@@ -692,7 +693,12 @@ const bench = new THREE.Group(); bench.position.set(W / 2 - .8, 0, .9); room.add
 box(1.0, .1, 2.0, wM, [0, .9, 0], bench);
 for (const [x, z] of [[-.4, -.9], [.4, -.9], [-.4, .9], [.4, .9]]) box(.1, .85, .1, wM, [x, .43, z], bench);
 box(.9, .3, 1.8, wM, [0, .6, 0], bench);
-[[SP.potion, 0, -.6], [SP.potion, .1, -.3], [SP.scroll, 0, .2]].forEach(([d, x, z]) => { const s = sprite(...d, .06); s.position.set(x, .95, z); bench.add(s); });
+// one bottle or scroll per consumable held (setBench), empty until something is bought
+const benchItems = [[0, -.75], [.15, -.45], [0, .2], [.15, .5], [-.1, .78]].map(([x, z]) => {
+  const o = {potion: sprite(...SP.potion, .06), scroll: sprite(...SP.scroll, .06)};
+  for (const s of Object.values(o)) { s.position.set(x, .95, z); s.visible = false; bench.add(s); }
+  return o;
+});
 candle(W / 2 - .8, .95, .75, 4.2);
 // old wooden chair by the workbench
 {
@@ -1512,7 +1518,22 @@ addEventListener('keydown', e => {
   if (e.code !== 'KeyF' || e.repeat || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
   if (!canF()) return; e.preventDefault(); doF();
 });
-window.room = {state, apply, showOnAltar, setAltarFx, setFloor, dropFromAltar: id => dropIds.add(id), kr, icon, SP, loadIcon, CODE_SP,
+function setShelf(list) {   // list: [{icon, set}] in storage order; same-set neighbours on one board get the cyan link
+  shelfSlots.forEach((o, i) => {
+    const id = list[i]?.icon ?? null; o.s.visible = !!id;
+    if (id && id !== o.id) { o.id = id; setTex(o.s, icon(...SP[CODE_SP[id] || 'sword'], 64, 64), .7); loadIcon(id, im => o.id === id && setTex(o.s, im, .7)); }
+  });
+  let pair = null;
+  for (let i = 0; i < shelfSlots.length && !pair; i++) for (let j = i + 1; j < shelfSlots.length; j++) {
+    const a = list[i], b = list[j];
+    if (a && b && a.set != null && a.set === b.set && shelfSlots[i].y === shelfSlots[j].y) { pair = [shelfSlots[i], shelfSlots[j]]; break; }
+  }
+  setLine.visible = !!pair;
+  if (pair) { setLine.position.set((pair[0].x + pair[1].x) / 2, pair[0].y + .26, .2); setLine.scale.x = (pair[1].x - pair[0].x) / .96; }
+}
+const setRelics = n => relics.forEach((g, i) => { g.visible = i < n; });
+const setBench = kinds => benchItems.forEach((o, i) => { o.potion.visible = kinds[i] === 'potion'; o.scroll.visible = kinds[i] === 'scroll'; });
+window.room = {state, apply, showOnAltar, setAltarFx, setFloor, setShelf, setRelics, setBench, dropFromAltar: id => dropIds.add(id), kr, icon, SP, loadIcon, CODE_SP,
   swing() { if (rtd.c) { rtd.anim = 'atk'; rtd.t0 = performance.now(); } },
   fall() { if (!state.fall) state.fall = performance.now(); }};
 dispatchEvent(new Event('room-ready'));

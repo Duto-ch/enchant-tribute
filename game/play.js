@@ -152,6 +152,10 @@ function render() {
   const aid = it ? it.id : 0;
   if (aid !== lastAltar) { lastAltar = aid; room.showOnAltar(it ? TYPE_ICON[it.type] : null); }
   room.setAltarFx?.(it ? fxOf(it) : null);
+  // the room's furniture shows what is held: stored items on the shelf, relics in the cabinet, consumables on the bench
+  room.setShelf?.(g.storage.map(x => ({icon: TYPE_ICON[x.type], set: Array.isArray(x.special) ? x.special[1] : null})));
+  room.setRelics?.(g.relics.size);
+  room.setBench?.(Object.entries(g.cons).flatMap(([c, n]) => Array(Math.max(0, n)).fill(/물약|마나|가루|정화|촛불/.test(c) ? 'potion' : 'scroll')));
 }
 const revName = r => r.startsWith('부위:') ? `부위: ${TYPE_NAME[r.slice(3)]}` : r.startsWith('계열:') ? `계열: ${r.slice(3)}` : r;
 const riskCol = p => p < .3 ? '#7dff9a' : p < .6 ? '#ffd23a' : '#ff5050';

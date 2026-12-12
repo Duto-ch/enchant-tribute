@@ -963,7 +963,7 @@ function warp(w, h) {
 let px = 2;   // screen (device) pixels per game pixel, always a whole number so every game pixel is the same size
 function resize() {
   const w = view.clientWidth, h = view.clientHeight, dpr = devicePixelRatio || 1;
-  px = Math.max(2, Math.floor(w * dpr / 440));   // floor: a bigger window never makes the room coarser (it stays 440+ game pixels wide)
+  px = Math.max(2, Math.floor(Math.min(w * dpr / 440, h * dpr / 248)));   // at least 440 x 248 game pixels (16:9), so wide, short windows keep their height; floor: a bigger window never gets coarser
   const bw = Math.ceil(w * dpr / px), bh = Math.ceil(h * dpr / px);   // the buffer covers the view; #view clips the last part-pixel
   renderer.setPixelRatio(1); renderer.setSize(bw, bh, false);
   Object.assign(renderer.domElement.style, {width: bw * px / dpr + 'px', height: bh * px / dpr + 'px'});

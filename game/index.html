@@ -271,6 +271,12 @@ function sprite(rows, pal, px, opts = {}) {
   s.scale.set(w * px, h * px, 1); s.center.set(.5, 0);
   return s;
 }
+// pixelbanana icons (art/icons/<id>.png, see art/pixelbanana/README.md): drawn over the code sprite once loaded; a missing file keeps the code sprite
+const loadIcon = (id, cb) => { const i = new Image(); i.onload = () => cb(i); i.src = `art/icons/${id}.png`; };
+const useIcon = (s, id, size) => loadIcon(id, im => {   // new texture: three can't resize an uploaded one in place
+  const t = new THREE.Texture(im); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true;
+  s.material.map.dispose(); s.material.map = t; s.material.needsUpdate = true; s.scale.set(size * im.width / im.height, size, 1);
+});
 const SP = {
   ghost: [`....gggg....
 ..gggggggg..
@@ -389,7 +395,7 @@ box(1.7, .9, 1.2, stoneM, [0, .45, .4]);
 box(1.9, .12, 1.4, stoneM, [0, .96, .4]);
 const runeM = new THREE.MeshBasicMaterial({map: runeTex, transparent: true, color: 0x58ff8a, depthWrite: false, toneMapped: false});
 const rune = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), runeM); rune.rotation.x = -Math.PI / 2; rune.position.set(0, 1.03, .4); room.add(rune);
-const item = sprite(...SP.sword, .075, {tint: 0xbdbdbd}); item.position.set(0, 1.15, .4); room.add(item);
+const item = sprite(...SP.sword, .075, {tint: 0xbdbdbd}); item.position.set(0, 1.15, .4); room.add(item); useIcon(item, 'melee', 1);
 const altarL = new THREE.PointLight(0x58ff8a, 12, 7, 2); altarL.position.set(0, 1.9, .9); altarL.castShadow = true; altarL.shadow.mapSize.set(512, 512); room.add(altarL);
 candle(-.8, 1.02, .9, 3); candle(.8, 1.02, .9, 3);
 // blood stains on the floor around the altar (own seed so the rest of the room keeps its layout)
@@ -414,7 +420,7 @@ const heroTex = new THREE.CanvasTexture(hcv); heroTex.magFilter = heroTex.minFil
 const hero = new THREE.Sprite(new THREE.SpriteMaterial({map: heroTex, transparent: true, alphaTest: .4, color: 0xddd0d8}));
 hero.scale.set(56 * .065, 40 * .065, 1); hero.position.set(1.4, 0, .95); hero.visible = false; room.add(hero);
 const rtd = {chars: null, img: {}, c: null, anim: 'idle', t0: 0};
-let face = 1; const keys = new Set();
+let face = 1, moveTo = null; const keys = new Set();
 const dustPool = [];
 for (let i = 0; i < 28; i++) { const p = sprite(`..dd..
 .dDDd.
@@ -438,15 +444,18 @@ function setFace(f) { if (f === face) return; face = f; if (rtd.c) hero.center.x
 function moveHero(dt) {
   updateDust(dt);
   if (!rtd.c || !hero.visible || state.close) return;
-  let dx = (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0), dz = (keys.has('KeyS') ? 1 : 0) - (keys.has('KeyW') ? 1 : 0);
-  const moving = dx || dz;
+  let dx = (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0), dz = (keys.has('KeyS') ? 1 : 0) - (keys.has('KeyW') ? 1 : 0), left = Infinity;
+  if (dx || dz) moveTo = null;
+  else if (moveTo) { const ex = moveTo.x - hero.position.x, ez = moveTo.z - hero.position.z; left = Math.hypot(ex, ez); if (left < .06) moveTo = null; else { dx = ex / left; dz = ez / left; } }
+  const moving = dx || dz, px0 = hero.position.x, pz0 = hero.position.z;
   if (moving) {
-    const n = Math.hypot(dx, dz), sp = 4.5 * dt / n;
+    const n = Math.hypot(dx, dz), sp = Math.min(4.5 * dt, left) / n;
     const blocked = (x, z) => Math.abs(x) < 1.15 && z > -.45 && z < 1.25;
     const nx = Math.max(-5.3, Math.min(5.3, hero.position.x + dx * sp)), nz = Math.max(-4.4, Math.min(4.6, hero.position.z + dz * sp));
     if (!blocked(nx, hero.position.z)) hero.position.x = nx;
     if (!blocked(hero.position.x, nz)) hero.position.z = nz;
-    if (dx) setFace(dx > 0 ? 1 : -1);
+    if (moveTo && hero.position.x === px0 && hero.position.z === pz0) moveTo = null;   // clicked target is behind the altar: stop where it blocks
+    if (Math.abs(dx) > .15) setFace(dx > 0 ? 1 : -1);
     if (!reduce) { hop += dt * 13; hopY = Math.abs(Math.sin(hop)) * .14; }
     dustT -= dt; if (dustT <= 0) { dustT = .07; puff(hero.position.x, hero.position.z, -dx / n, -dz / n); }
   } else { hop = 0; hopY *= .7; if (hopY < .002) hopY = 0; }
@@ -557,8 +566,8 @@ const wM = mat(woodTex([1, 1]));
 box(2.9, 2.0, .08, wM, [0, 1.7, -.22], shelf);
 for (const y of [.7, 1.68, 2.66]) box(2.9, .08, .5, wM, [0, y, 0], shelf);
 for (const x of [-1.45, -.48, .48, 1.45]) box(.08, 2.0, .5, wM, [x, 1.68, 0], shelf);
-[[SP.helmet, -.96, .74], [SP.ring, 0, .74], [SP.boots, .96, .74], [SP.sword, -.96, 1.72]].forEach(([d, x, y]) => {
-  const s = sprite(...d, d === SP.sword ? .05 : .065); s.position.set(x, y, .05); shelf.add(s);
+[[SP.helmet, -.96, .74, 'helmet'], [SP.ring, 0, .74, 'ring'], [SP.boots, .96, .74, 'boots'], [SP.sword, -.96, 1.72, 'melee']].forEach(([d, x, y, id]) => {
+  const s = sprite(...d, d === SP.sword ? .05 : .065); s.position.set(x, y, .05); shelf.add(s); useIcon(s, id, .7);
 });
 const setLine = box(.97, .03, .03, new THREE.MeshBasicMaterial({color: 0x6af0ff, toneMapped: false}), [-.48, 1.0, .2], shelf);
 candle(-W / 2 + .4, 2.7, .4, 2.5);
@@ -639,7 +648,7 @@ for (let i = 0; i < 16; i++) {
   const g = i % 3 ? new THREE.BoxGeometry(.12 + rnd() * .2, .06 + rnd() * .1, .1 + rnd() * .3) : new THREE.TetrahedronGeometry(.1 + rnd() * .12);
   const m = new THREE.Mesh(g, debM); m.position.set(-4.3 + (rnd() - .5) * 1.1, .05 + rnd() * .15, 3.0 + (rnd() - .5) * .9); m.rotation.set(rnd() * 3, rnd() * 3, rnd() * 3); m.castShadow = true; room.add(m);
 }
-const broken = sprite(...SP.helmet, .05, {tint: 0x958d9d}); broken.position.set(-4.1, .12, 3.2); room.add(broken);
+const broken = sprite(...SP.helmet, .05, {tint: 0x958d9d}); broken.position.set(-4.1, .12, 3.2); room.add(broken); useIcon(broken, 'helmet', .45);
 // scurrying rat: every few seconds it darts out of a wall hole, runs along the floor with short sniff stops, and vanishes
 const ratS = sprite(`........ee....
 .....bbbbbbb..
@@ -971,7 +980,7 @@ gGGGGg
 .gGGg.
 ..gg..`;
 const slotIn = (el, d) => { const s = document.createElement('div'); s.className = 'slot'; if (d) s.append(icon(...d, 44)); el.append(s); return s; };
-$('gItemI').append(icon(...SP.sword, 64, 128));
+{ const c = icon(...SP.sword, 64, 128); $('gItemI').append(c); loadIcon('melee', im => { const g = c.getContext('2d'); g.clearRect(0, 0, 64, 128); g.imageSmoothingEnabled = false; g.drawImage(im, 0, 32, 64, 64); }); }
 [SP.potion, SP.potion, SP.scroll].forEach(d => slotIn($('gConsS'), d));
 for (let i = 0; i < 20; i++) $('gSeals').append(document.createElement('i'));
 document.querySelectorAll('#gui [data-go]').forEach(b => b.addEventListener('click', () => select(b.dataset.go)));
@@ -1009,7 +1018,7 @@ function setMode(m) {
   zoom = zoomT = m === 'dio' ? ZMAX : 1; camera.clearViewOffset(); camera.fov = m === 'dio' ? 36 : 68; camera.updateProjectionMatrix();   // the diorama opens fully zoomed out
   yaw = pitch = 0;
   if (m === 'fp') lookTo.set(...ST.find(x => x.id === (state.sel || 'door')).look);
-  $('hint').textContent = m === 'dio' ? 'WASD: 캐릭터 이동 · E: 가까이 살펴보기 · 휠: 확대/축소 · 드래그: 살짝 돌려 보기 · 이름표 클릭: 설명' : '← → : 둘러보기 · ↑ 천장 · ↓ 제단 · 휠: 확대/축소 · 드래그: 고개 돌리기';
+  $('hint').textContent = m === 'dio' ? 'WASD·클릭: 캐릭터 이동 · E: 가까이 살펴보기 · 휠: 확대/축소 · 드래그: 살짝 돌려 보기 · 이름표 클릭: 설명' : '← → : 둘러보기 · ↑ 천장 · ↓ 제단 · 휠: 확대/축소 · 드래그: 고개 돌리기';
 }
 $('stage').addEventListener('input', e => { state.stage = +e.target.value; apply(); });
 $('risk').addEventListener('input', e => { state.risk = +e.target.value; apply(); });
@@ -1032,13 +1041,22 @@ view.addEventListener('wheel', e => {
 }, {passive: false});
 view.addEventListener('pointerdown', e => { if (e.target.closest('button,aside,#gui section')) return; drag = {x: e.clientX, y: e.clientY, yaw, pitch}; view.setPointerCapture(e.pointerId); });
 view.addEventListener('pointermove', e => { if (!drag) return; const k = state.mode === 'dio' ? .004 : .006; yaw = drag.yaw - (e.clientX - drag.x) * k; pitch = drag.pitch - (e.clientY - drag.y) * k; const lim = state.mode === 'dio' ? .35 : .9; yaw = Math.max(-lim, Math.min(lim, yaw)); pitch = Math.max(-.3, Math.min(.3, pitch)); });
-view.addEventListener('pointerup', () => drag = null);
+// left click / tap on the floor: the character walks there (a drag still turns the view)
+const clickRay = new THREE.Raycaster(), clickNdc = new THREE.Vector2(), floorPl = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), clickHit = new THREE.Vector3();
+view.addEventListener('pointerup', e => {
+  const d = drag; drag = null;
+  if (!d || e.button !== 0 || state.mode !== 'dio' || state.close || !rtd.c || !hero.visible || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6) return;
+  yaw = d.yaw; pitch = d.pitch;
+  const r = view.getBoundingClientRect(); clickNdc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+  clickRay.setFromCamera(clickNdc, camera);
+  if (clickRay.ray.intersectPlane(floorPl, clickHit)) moveTo = {x: Math.max(-5.3, Math.min(5.3, clickHit.x)), z: Math.max(-4.4, Math.min(4.6, clickHit.z))};
+});
 addEventListener('keydown', e => {
   if (!['KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(e.code) || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || state.mode !== 'dio') return;
   e.preventDefault(); if (state.close) closeUp(null); keys.add(e.code);
 });
 addEventListener('keyup', e => keys.delete(e.code));
-addEventListener('blur', () => keys.clear());
+addEventListener('blur', () => { keys.clear(); moveTo = null; });
 const ring = ['debris', 'shelf', 'mirror', 'relic', 'door', 'statue', 'bench'];
 addEventListener('keydown', e => {
   if (state.mode !== 'fp' || e.target.tagName === 'INPUT') return;
@@ -1101,7 +1119,7 @@ function cuFit() {  // free rects around the info panel and the bottom UI; the b
   }
 }
 function closeUp(id) {
-  if (id) { state.close = id; cuSt = CU[id]; keys.clear(); select(id); }
+  if (id) { state.close = id; cuSt = CU[id]; keys.clear(); moveTo = null; select(id); }
   else if (state.close) { state.close = null; $('info').hidden = true; state.sel = null; for (const k in tags) tags[k].setAttribute('aria-pressed', 'false'); showEnchant(); }
   view.classList.toggle('close', !!state.close);
   dockEnchant(state.close === 'altar');

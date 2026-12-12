@@ -8,6 +8,7 @@ steeper (PRICE_R), multipliers unchanged. v0.5b is sim_v05.py.
 v0.6b (designer, 2026-12-12): gold and G are one currency. G = 25% of the excess in gold; merchant prices are a % of the target of
 the stage the merchant appears on (x1.3 per visit kept), rounded to 2 significant digits; 공물/이자/scrap are in gold too.
 v0.6c (designer, 2026-12-12): gate bump capped at x GATE_MAX = 1.4 (stage 18 was x5.27 then x1.13; now x3.39 then x1.75, like gate 14).
+v0.7 (2026-12-12): hard-mode debuffs (docs/hard_mode_debuffs.md), the assistant's pick of 18 of the 25 drafted; bots with "hard" get them.
 
 Run:  python3 sim.py            (calibrate target curve, then validate with several bots)
 Every rule here is a draft from the design chat; assumptions not confirmed by the designer are marked ASSUMPTION.
@@ -88,6 +89,28 @@ REV = {
 }
 REV_GRADE_W = {"일반": 70, "희귀": 22, "저주": 8}
 
+# v0.7 hard-mode debuffs: name -> (category, strength). Assistant's pick of 18 of the 25 in docs/hard_mode_debuffs.md.
+# Left out: 달아오른 모루 (bots work one item at a time, so it would be a flat -5%p a turn), 빗나간 손길·잡음 (minor),
+# 저주받은 슬롯 (needs slot-clearing play the bots lack), 메마른 주머니·묽어진 주문 (touch every consumable), 잠긴 보관함.
+DEBUFFS = {
+    "떨리는 손": ("성공률", "약"), "무거운 공기": ("성공률", "중"), "세 번째 저주": ("성공률", "중"),
+    "금 간 모루": ("파괴", "약"), "갈라진 제단": ("파괴", "중"), "잠든 부적": ("파괴", "중"), "얇은 두루마리": ("파괴", "중"),
+    "연쇄 붕괴": ("파괴", "강"),
+    "흐린 문양": ("결과", "약"), "깎여 나가는 실패": ("결과", "중"), "낮은 출발": ("결과", "약"), "봉인된 슬롯": ("결과", "중"),
+    "인장세": ("횟수", "중"), "정해진 손길": ("횟수", "강"), "지친 금속": ("횟수", "중"),
+    "잠든 유물": ("유물", "강"),
+    "녹슨 자물쇠": ("보관", "약"), "부식": ("보관", "중"),
+}
+def pick_debuffs(stage, rng):
+    """draft rules: 1 a stage from stage 2, 2 from stage 11, one 강 at each gate, no two of one category.
+    ASSUMPTION: 강 debuffs appear only at gates, so the gates (not the target curve) carry the spikes."""
+    if stage < 2: return set()
+    out = [rng.choice(sorted(d for d, (_, k) in DEBUFFS.items() if k == "강"))] if stage in GATES else []
+    while len(out) < (2 if stage >= 11 else 1):
+        cats = {DEBUFFS[d][0] for d in out}
+        out.append(rng.choice(sorted(d for d, (c, k) in DEBUFFS.items() if k != "강" and c not in cats)))
+    return set(out)
+
 # ---------------------------------------------------------------- run state
 class Run:
     def __init__(self):
@@ -97,6 +120,7 @@ class Run:
         self.floor = []   # equipment bought from the merchant, handled with the next stage's 3 items
         self.alive, self.reached = True, 0
         self.log = Counter()  # stats: sets2, sets3, uniques, destroyed, items ...
+        self.deb, self.asleep = set(), None   # v0.7: this stage's hard-mode debuffs, the relic 잠든 유물 put to sleep
         self.grow = Counter(); self.mults = {}   # stage -> median item multiplier of what was tributed  # growing relics' counters, counted only while the relic is owned
 
 def storage_cap(r):
@@ -139,7 +163,9 @@ def set_mult(r, items):
 # ---------------------------------------------------------------- enchanting
 def enchant_item(r, it, stage, desire, bot, ctx, rng, force=0):
     """Bot works one item. Returns the item, or None if destroyed. The first `force` enchants happen whatever the risk."""
-    cap = tier_cap(stage) + r.rev["피의 계약"]
+    cap = tier_cap(stage) + r.rev["피의 계약"]; D = r.deb
+    if force and "녹슨 자물쇠" in D: it["p"] = min(1.0, it["p"] + .15)   # force = taken out of storage
+    it["p"] = min(1.0, it["p"] + ctx["chain"])                              # 연쇄 붕괴
     if r.cons["슬롯 확장 주문서"] and bot["shop"] and not force:
         r.cons["슬롯 확장 주문서"] -= 1; it["slots"] += 1
     blessed = False
@@ -155,28 +181,42 @@ def enchant_item(r, it, stage, desire, bot, ctx, rng, force=0):
                 if price < desire and r.cons["정화"]: r.cons["정화"] -= 1; it["p"] = 0; continue
                 if price < desire and r.cons["망각의 가루"]: r.cons["망각의 가루"] -= 1; it["p"] /= 2; continue
                 break
-        base_sr = max(.25, .90 - .02 * sum(opts.values()))
-        sr = min(.95, base_sr + .03 * r.rev["집중"] + .08 * ("축복의 성배" in r.relics) + .10 * r.rev["무모함"] + ctx["ember"])
+        if "정해진 손길" in D and ctx["count"] >= 12: break
+        if "인장세" in D and it["n"] >= 3:
+            fee = .01 * ctx["target"]
+            if r.G < fee: break
+            r.G -= fee
+        ctx["count"] += 1
+        base_sr = max(.10 if "무거운 공기" in D else .25, .90 - .02 * sum(opts.values()))
+        sr = min(.95, base_sr + .03 * r.rev["집중"] + .08 * ("축복의 성배" in r.relics) + .10 * r.rev["무모함"] + ctx["ember"]
+                 - .10 * ("떨리는 손" in D))
         if sr < .6 and r.cons["축복 주문서"] and price < desire and not blessed:
             r.cons["축복 주문서"] -= 1; blessed = True
         if blessed: sr = min(.95, sr + .25)
+        if "세 번째 저주" in D and (it["n"] + 1) % 3 == 0: sr = 0.0
         # destroy roll on every enchant
         safe = "견습생의 장갑" in r.relics and it["n"] < 3
         if not safe and rng.random() < it["p"]:
             if "수호의 부적" in r.relics and not ctx["guard_used"]: ctx["guard_used"] = True
-            elif r.cons["보호 두루마리"]: r.cons["보호 두루마리"] -= 1   # ASSUMPTION: scroll is spent only when it actually blocks
+            elif r.cons["보호 두루마리"]:
+                r.cons["보호 두루마리"] -= 1   # ASSUMPTION: scroll is spent only when it actually blocks
+                if "얇은 두루마리" in D and opts:
+                    o = max(opts, key=opts.get); opts[o] -= 2
+                    if opts[o] <= 0: del opts[o]
             else:
                 share = .10 * r.rev["고물 줍기"] + .10 * ("고물상의 저울" in r.relics)   # v0.5: 10% / 10%
                 r.G += share * price; r.log["destroyed"] += 1; r.grow["파멸의 성배"] += "파멸의 성배" in r.relics
                 if r.rev["잔불"]: ctx["ember"] = .15
+                if "연쇄 붕괴" in D: ctx["chain"] += .10
                 return None
         it["n"] += 1
+        if "지친 금속" in D and it["n"] >= 6: it["q"] *= .95
         no_acc = r.rev["첫 숨"] and it["n"] == 1
         k = (1.5 if "광기의 모루" in r.relics else 1)
         if rng.random() < sr:
             blessed = False
             if not no_acc:
-                inc = rng.uniform(2, 5) - .5 * r.rev["굳은 손"] - 1.5 * ("단련된 모루" in r.relics) + r.rev["피의 계약"]
+                inc = rng.uniform(*((4, 8) if "갈라진 제단" in D else (2, 5))) - .5 * r.rev["굳은 손"] - 1.5 * ("단련된 모루" in r.relics) + r.rev["피의 계약"]
                 it["p"] += max(.5, inc) * k / 100
             if not full:
                 pool = list(TYPES[it["type"]][1])
@@ -184,7 +224,7 @@ def enchant_item(r, it, stage, desire, bot, ctx, rng, force=0):
                 if r.rev["갈림길"]:
                     o2 = rng.choice(pool); w = lambda x: OPT[x][0] * TYPES[it["type"]][1][x]
                     o = max(o, o2, key=w)
-                t0 = tier_floor(stage) + (rng.random() < .25 * r.rev["선명한 문양"])
+                t0 = max(1, tier_floor(stage) - ("낮은 출발" in D)) + (rng.random() < .25 * r.rev["선명한 문양"])
                 opts[o] = min(cap, opts[o] + 1 if o in opts else t0)
             else:
                 cands = [o for o, t in opts.items() if t < cap]
@@ -196,7 +236,7 @@ def enchant_item(r, it, stage, desire, bot, ctx, rng, force=0):
                 elif rng.random() < .2 * r.rev["편애"]: o = aim()
                 else: o = rng.choice(cands)
                 d = r.rev["도약"] * 5
-                gain = rng.choices([1, 2, 3], [70 - d, 25 + d, 5])[0] + ("광기의 모루" in r.relics)
+                gain = rng.choices([1, 2, 3], [90 - d, 9 + d, 1] if "흐린 문양" in D else [70 - d, 25 + d, 5])[0] + ("광기의 모루" in r.relics)
                 if o: opts[o] = min(cap, opts[o] + gain)
             # special roll (set 5% / unique 0.2%) once the item has a T6+ option (T4+ with 이른 각성)
             if it["special"] is None and max(opts.values()) >= (4 if "이른 각성" in r.relics else 6):
@@ -213,14 +253,14 @@ def enchant_item(r, it, stage, desire, bot, ctx, rng, force=0):
                     it["special"] = ("set", sid); r.log["set_items"] += 1
         else:
             if not no_acc:
-                inc = rng.uniform(10, 20) - 2 * r.rev["침착"] + r.rev["피의 계약"]
+                inc = rng.uniform(*((15, 25) if "갈라진 제단" in D else (10, 20))) - 2 * r.rev["침착"] + r.rev["피의 계약"]
                 it["p"] += max(1, inc) * k / 100
             if opts:
                 if r.cons["안정의 물약"]: r.cons["안정의 물약"] -= 1
                 elif "고정핀" in r.relics and rng.random() < .3: pass
                 else:
                     o = min(opts, key=opts.get) if r.rev["희생양"] else rng.choice(list(opts))
-                    opts[o] -= 2 if r.rev["무모함"] else 1
+                    opts[o] -= 2 if r.rev["무모함"] or "깎여 나가는 실패" in D else 1
                     if opts[o] <= 0: del opts[o]
         it["p"] = min(it["p"], 1.0)
     if r.cons["대장장이의 망치"] and it["opts"] and value(r, it) < desire:
@@ -256,7 +296,7 @@ def apply_revelation(r, n, target, rng):
 
 def shop(r, stage, bot, rng, target):
     kinds = ["유물", "유물", "소모품", "장비"] + [rng.choice(("유물", "소모품", "장비")) for _ in range(2)]   # ASSUMPTION: random slots pick a kind uniformly
-    pool = [x for x in RELICS if x not in r.relics and (stage >= MULT_FROM or x not in MULT_RELICS)]
+    pool = [x for x in RELICS if x not in r.relics and x != r.asleep and (stage >= MULT_FROM or x not in MULT_RELICS)]
     w, slots = [GROW_W if x in GROW else 1 for x in pool], []
     for k in kinds:
         if k == "유물" and pool:   # weighted draw without replacement; a relic slot sells 1
@@ -283,7 +323,20 @@ def shop(r, stage, bot, rng, target):
         else: r.floor.append(copy.deepcopy(c["x"])); r.log["buy_equip"] += 1
 
 def play_stage(r, stage, base_target, bot, rng):
-    """Mutates r. Returns (cleared, tribute/target)."""
+    """Mutates r. Returns (cleared, tribute/target). v0.7: draws hard-mode debuffs first (bots don't adapt their picks to them)."""
+    r.deb = pick_debuffs(stage, rng) if bot.get("hard") else set()
+    if "부식" in r.deb:
+        for x in r.storage:
+            if x["opts"]:
+                o = max(x["opts"], key=x["opts"].get); x["opts"][o] -= 1
+                if x["opts"][o] <= 0: del x["opts"][o]
+    r.asleep = rng.choice(sorted(r.relics)) if "잠든 유물" in r.deb and r.relics else None
+    r.relics.discard(r.asleep)
+    try: return _play_stage(r, stage, base_target, bot, rng)
+    finally:
+        if r.asleep: r.relics.add(r.asleep); r.asleep = None
+
+def _play_stage(r, stage, base_target, bot, rng):
     r.stage = stage; target = base_target * r.tmult
     if BAND and stage > 1:   # resonance: stored set items keep pace with the rising floor
         up = tier_floor(stage) - tier_floor(stage - 1)
@@ -294,12 +347,15 @@ def play_stage(r, stage, base_target, bot, rng):
     target = base_target * r.tmult
     n_items = 3
     if r.hunger: r.hunger = False; target *= .65; n_items = 2
-    ctx = {"guard_used": False, "ember": 0.0, "target": target}
+    ctx = {"guard_used": "잠든 부적" in r.deb, "ember": 0.0, "target": target, "chain": 0.0, "count": 0}
     greed = bot["greed"]
     # rules 18-20: a stored item counts only if it is taken out and enchanted again this stage; that enchant can destroy it
     rework = lambda xs: [y for y in (enchant_item(r, x, stage, 0.0, bot, ctx, rng, force=1) for x in xs) if y]
     tribute, committed = [], 0.0
     hand = r.floor + [new_item(r, rng) for _ in range(n_items)]; r.floor = []   # the floor must be cleared: tribute or store
+    for it in hand:
+        if "금 간 모루" in r.deb: it["p"] = max(it["p"], .10)
+        if "봉인된 슬롯" in r.deb: it["slots"] = max(1, it["slots"] - 1)   # 3 base slots -> 2
     for i, it in enumerate(hand):
         r.log["items"] += 1
         desire = max(0.0, target * greed - committed) / (len(hand) - i)
@@ -376,6 +432,7 @@ def run_many(targets, bot, N, seed):
         for s in range(1, 21):
             ok, ratio = play_stage(r, s, targets[s - 1], bot, stage_rng(seed, i, s))
             if ok: ratios[s].append(ratio)
+            for d in r.deb: r.log["deb:" + d] += 1; r.log["debfail:" + d] += not ok
             if not ok: break
             if s in gshop: gshop[s].append(r.G)
             if s == 9: r.log["grow9"] = bool(GROW & r.relics)
@@ -448,6 +505,10 @@ def _selfcheck():
     it["opts"]["화염 피해"] = 3; assert abs(item_mult(r, it) - 1.8 * 1.5625 * 1.4 * 2.5) < 1e-9
     assert shop_price(15, 3, 0, 9430) == 1400 and shop_price(8, 18, 2, 2.63e9, .9) == 7.8e8 * 4 * .9   # 15% of 9,430 = 1,414 -> 1,400; 8% of 26.3억 x 1.3^5 = 7.81억 -> 7.8억, 3rd copy x4, 흥정 x.9
     assert (kr(59), kr(28172950), kr(2.8e8)) == ("59", "2,817만", "2.8억")
+    for st_ in range(1, 21):
+        ds = pick_debuffs(st_, random.Random(st_))
+        assert len(ds) == (0 if st_ < 2 else 2 if st_ >= 11 else 1) and len({DEBUFFS[d][0] for d in ds}) == len(ds)
+        assert any(DEBUFFS[d][1] == "강" for d in ds) == (st_ in GATES)
     a, b, c = quadfit([1, 2, 3, 4], [1 + 2 * x + 3 * x * x for x in (1, 2, 3, 4)]); assert max(abs(a - 1), abs(b - 2), abs(c - 3)) < 1e-6
 
 if __name__ == "__main__":
@@ -488,3 +549,17 @@ if __name__ == "__main__":
             if g: print(f"  9스테이지까지 성장 유물 {'있음' if has else '없음'}: {len(g)/len(at9):.0%}, 그중 20스테이지 클리어 {sum(r.reached >= 20 for r in g)/len(g):.0%}")
         print("  계시 TOP:", ", ".join(f"{k[4:]} {v/n:.2f}" for k, v in sorted(((k, v) for k, v in tot.items() if k.startswith("rev:")), key=lambda kv: -kv[1])[:10]))
         print("  유물 TOP:", ", ".join(f"{k[6:]} {v/n:.2f}" for k, v in sorted(((k, v) for k, v in tot.items() if k.startswith("relic:")), key=lambda kv: -kv[1])[:12]))
+    # v0.7: hard mode = the same targets plus debuffs (a separate hard target curve is not set yet)
+    print("\n# 하드 모드 (같은 목표액 + 디버프)")
+    for name, bot in list(BOTS.items())[:4]:
+        runs = run_many(targets, {**bot, "hard": True}, 4000, seed=99)[0]
+        surv = [sum(r.reached >= s for r in runs) / len(runs) for s in range(1, 21)]
+        clear = [surv[0]] + [surv[s] / surv[s - 1] if surv[s - 1] else 0 for s in range(1, 20)]
+        print(f"\n## {name} [하드]")
+        print("  생존(스테이지 끝까지):", " ".join(f"{s}:{surv[s-1]:.0%}" for s in (1, 3, 5, 7, 10, 15, 20)))
+        print("  스테이지별 통과율:", " ".join(f"{s}:{clear[s-1]:.0%}" for s in range(1, 21)))
+        if bot is not COMBO: continue
+        tot = Counter()
+        for r in runs: tot.update(r.log)
+        rows = sorted(((d, tot["deb:" + d], tot["debfail:" + d]) for d in DEBUFFS), key=lambda x: -(x[2] / x[1] if x[1] else 0))
+        print("  디버프별 그 스테이지 탈락률(만난 횟수):", ", ".join(f"{d} {f / n:.0%}({n})" for d, n, f in rows if n))

@@ -19,7 +19,7 @@
 |---|---|---|
 | `melee` | 근접 무기 | `/pixelbanana 16 a plain iron longsword with a leather-wrapped grip, diagonal at 45 degrees with the handle at the bottom-left and the tip at the top-right` |
 | `ranged` | 원거리 무기 | `/pixelbanana 16 a simple wooden shortbow with a taut string, diagonal at 45 degrees from bottom-left to top-right` |
-| `magic` | 마법 무기 | `/pixelbanana 16 a gnarled wooden staff topped with a glowing purple crystal, diagonal at 45 degrees with the crystal at the top-right` |
+| `magic` | 마법 무기 | `/pixelbanana 16 a gnarled wooden staff topped with a glowing blue crystal, diagonal at 45 degrees with the crystal at the top-right` |
 | `armor` | 갑옷 | `/pixelbanana 16 a steel breastplate body armor with shoulder guards, front view` |
 | `helmet` | 투구 | `/pixelbanana 16 an iron knight helmet with a narrow visor slit, front view` |
 | `boots` | 부츠 | `/pixelbanana 16 a pair of brown leather boots with iron toe caps, side view, toes pointing right` |

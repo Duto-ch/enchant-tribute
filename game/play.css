@@ -1,5 +1,5 @@
 /* playable build: game panels over the room (play.js). The prototype's demo panels give way to them. */
-#view.play #gCons,#view.play #info,#view.play #hint,#view.play #gState{display:none!important}
+#view.play #info,#view.play #hint,#view.play #gState{display:none!important}
 #play{position:absolute;left:12px;right:12px;top:calc(var(--top,64px) + 22px);bottom:12px;display:grid;grid-template-columns:minmax(0,270px) minmax(0,1fr) minmax(0,290px);gap:10px;pointer-events:none}
 .pcol{display:flex;flex-direction:column;gap:10px;min-height:0}
 .pcol>.gp{flex:0 1 auto;min-height:56px;overflow:hidden auto;scrollbar-width:thin;scrollbar-color:var(--hi) var(--wineD);padding:10px 12px}
@@ -62,6 +62,18 @@ button.chip{background:var(--wine);border:2px solid #000;box-shadow:inset 2px 2p
 .mAct{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
 @media(max-width:900px){#play{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;overflow:auto}.pmid{grid-column:1/-1;grid-row:2}}
 #view.play.modal #act{display:none!important}
+/* consumable slots under the room, back in the bottom centre; the stage confirm sits beside them */
+#view.play #gCons,#view.play.close #gCons{display:flex}
+#gCons{gap:10px;align-items:flex-end;pointer-events:auto}
+#gCons .slots{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:52px}
+#gCons .slot{position:relative}
+#gCons button.slot{padding:0;min-height:0;background:#0a0204}
+#gCons button.slot:hover:not(:disabled){box-shadow:inset 0 0 0 2px var(--hi),3px 3px 0 rgba(0,0,0,.6)}
+#gCons .slot img{width:44px;height:44px;image-rendering:pixelated}
+#gCons .slot b{position:absolute;right:4px;bottom:2px;line-height:1;color:var(--ink)}
+#pConfirm{min-height:52px;box-shadow:inset 2px 2px 0 var(--wineH),inset -2px -2px 0 var(--wineD),3px 3px 0 rgba(0,0,0,.6)}
+#pConfirm.short{background:#5a0a10}
+#pConfirm[hidden]{display:none}
 /* option rolls: top of the tier band gold, bottom dim (Diablo-style) */
 .rHi{color:#ffd86a}
 .rLo{color:var(--dim)}

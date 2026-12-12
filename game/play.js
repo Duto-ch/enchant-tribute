@@ -30,15 +30,13 @@ gui.insertAdjacentHTML('beforeend', `
     <section class="gp" id="pLog" aria-live="polite" aria-label="기록"></section>
     <section class="gp" id="pAltar" aria-label="제단"></section>
   </div>
-  <div class="pcol">
-    <section class="gp" id="pPile" aria-label="상납함"></section>
-    <section class="gp" id="pCons" aria-label="소모품"><h3>소모품</h3><div id="pConsL"></div></section>
-    <section class="gp" id="pRelic" aria-label="유물"><h3>유물</h3><div id="pRelicL"></div></section>
-    <section class="gp" id="pRev" aria-label="계시"><h3>계시</h3><div id="pRevL"></div></section>
-  </div>
+  <div class="pcol"></div>
 </div>
 <section class="gp" id="pModal" role="dialog" aria-modal="true" hidden></section>`);
-view.classList.add('play'); gui.append($('pAltar'));   // the altar panel only shows while the altar is called up
+view.classList.add('play'); gui.append($('pAltar'));
+$('gCons').insertAdjacentHTML('beforeend', '<button id="pConfirm" data-a="confirm">상납 확정</button>');
+const CICON = {};
+const consIcon = c => CICON[c] ||= room.icon(...room.SP[/물약|마나|가루|정화|촛불/.test(c) ? 'potion' : 'scroll'], 44, 44).toDataURL();   // the altar panel only shows while the altar is called up
 for (const id of ['stage', 'risk', 'hard', 'fall']) { const el = $(id), grp = el.closest('.grp'); (id === 'stage' || id === 'risk' ? grp : el).style.display = 'none'; }
 
 let g, intro = true, lastAltar = -1, overAt = 0;
@@ -70,8 +68,11 @@ function render() {
   }
   // tribute pile
   const pileOn = play || g.phase === 'over', total = pileOn ? g.total() : 0, target = play ? g.target : g.baseTarget * g.tmult, ok = total >= target;
+  const pc = $('pConfirm'); pc.hidden = !play; pc.disabled = !g.canConfirm(); pc.classList.toggle('short', play && !ok);
+  pc.textContent = !g.canConfirm() || ok ? '상납 확정' : g.forgive ? '확정 (미달 · 유예 사용)' : '확정 (미달!)';
+  pc.title = g.canConfirm() ? '' : '바닥과 제단을 비우면 확정할 수 있습니다';
   const groups = pileOn ? g.groups() : [];
-  $('pPile').innerHTML = `<h3>상납함 <small>${g.pile?.length || 0}개</small></h3>
+  const pileHtml = `<h3>상납함 <small>${g.pile?.length || 0}개</small></h3>
     <div class="ptot"><b class="${ok ? 'ok' : ''}">${G(total)}</b> / ${G(target)}</div>
     <div class="gMeter"><i style="width:${Math.min(100, total / target * 100)}%"></i></div>
     <button data-a="confirm" class="${play && !ok ? 'short' : ''}" ${g.canConfirm() ? '' : 'disabled'}>${!play ? '상납 확정' : !g.canConfirm() ? '바닥과 제단을 비우면 확정' : ok ? '상납 확정' : g.forgive ? '확정 (미달 · 유예 사용)' : '확정 (미달!)'}</button>
@@ -85,7 +86,7 @@ function render() {
     gi.querySelector('.gHead h3').innerHTML = it ? `${TYPE_NAME[it.type]} ${tag(it)}` : '부여 제단';
     $('gItemI').innerHTML = it ? img(it) : '';
     $('pASub').innerHTML = it ? `값 <b class="val">${G(g.value(it))}</b> · 성공률 <b>${pct(g.successRate(it))}</b>${it.blessed ? ' (축복)' : ''} · 부여 ${it.n}회 · 상한 T${cap}` : '';
-    const ol = it ? Object.entries(it.opts).map(([o, t]) => `<li><button data-a="sel" data-o="${esc(o)}" aria-pressed="${g.sel === o}">${optFull(it, o)}${t >= cap ? ' <small>최대</small>' : ''}${it.aim === o ? ' <small>◎ 지정</small>' : ''}</button></li>`) : [`<li>${play ? (g.floor.length ? '바닥의 장비를 F로 주워 와 올리거나 보관함에서 고르세요' : '바닥이 비었습니다 · 상납함에서 확정하세요') : '빈 제단'}</li>`];
+    const ol = it ? Object.entries(it.opts).map(([o, t]) => `<li><button data-a="sel" data-o="${esc(o)}" aria-pressed="${g.sel === o}">${optFull(it, o)}${t >= cap ? ' <small>최대</small>' : ''}${it.aim === o ? ' <small>◎ 지정</small>' : ''}</button></li>`) : [`<li>${play ? (g.floor.length ? '바닥의 장비를 F로 주워 와 올리거나 보관함에서 고르세요' : '바닥이 비었습니다 · 아래 상납 확정을 누르세요') : '빈 제단'}</li>`];
     if (it) for (let i = ol.length; i < it.slots; i++) ol.push('<li>빈 옵션 칸</li>');
     gi.querySelector('.gOpts').innerHTML = ol.join('');
     $('pANote').innerHTML = it?.mustEnchant ? '<p class="warn">보관함에서 꺼낸 아이템: 한 번 부여해야 상납할 수 있습니다.</p>' : '';
@@ -93,11 +94,15 @@ function render() {
   }
   // consumables, relics, revelations
   const cons = Object.entries(g.cons).filter(([, n]) => n > 0);
-  $('pConsL').innerHTML = cons.map(([c, n]) => CONS[c][0] === 'auto'
+  const cslots = cons.map(([c, n]) => { const tip = esc(`${c} ×${n} · ${CONS[c][1]}${CONS[c][0] === 'opt' ? ' · 옵션을 먼저 고르세요' : ''}`), inner = `<img src="${consIcon(c)}" alt=""><b>${n}</b>`;
+    return CONS[c][0] === 'auto' ? `<div class="slot" title="${tip}" role="img" aria-label="${tip}">${inner}</div>` : `<button class="slot" data-a="use" data-c="${esc(c)}" title="${tip}" aria-label="${tip}" ${g.canUse(c) ? '' : 'disabled'}>${inner}</button>`; });
+  while (cslots.length < 3) cslots.push('<div class="slot"></div>');
+  $('gConsS').innerHTML = cslots.join('');
+  void cons.map(([c, n]) => CONS[c][0] === 'auto'
     ? `<div class="chip" title="${esc(CONS[c][1])}">${esc(c)} ×${n}<small>${esc(CONS[c][1])}</small></div>`
     : `<button class="chip" data-a="use" data-c="${esc(c)}" ${g.canUse(c) ? '' : 'disabled'}>${esc(c)} ×${n}<small>${esc(CONS[c][1])}${CONS[c][0] === 'opt' ? ' · 옵션을 먼저 고르세요' : ''}</small></button>`).join('') || '<p class="dim">없음</p>';
-  $('pRelicL').innerHTML = [...g.relics].map(r => `<div class="chip ${GRADE[RELICS[r][0]]}">${esc(r)}<small>${esc(RELICS[r][1])}${r === '탐식의 석상' || r === '파멸의 성배' ? ` (${g.grow[r] || 0})` : ''}</small></div>`).join('') || '<p class="dim">없음 · 3스테이지마다 유령 상인</p>';
-  $('pRevL').innerHTML = Object.entries(g.rev).filter(([, n]) => n).map(([r, n]) => `<div class="chip ${GRADE[REV[r][0]]}">${esc(revName(r))} ×${n}<small>${esc(REV[r][3])}</small></div>`).join('') || '<p class="dim">없음 · 2스테이지부터</p>';
+  void [...g.relics].map(r => `<div class="chip ${GRADE[RELICS[r][0]]}">${esc(r)}<small>${esc(RELICS[r][1])}${r === '탐식의 석상' || r === '파멸의 성배' ? ` (${g.grow[r] || 0})` : ''}</small></div>`).join('') || '<p class="dim">없음 · 3스테이지마다 유령 상인</p>';
+  void Object.entries(g.rev).filter(([, n]) => n).map(([r, n]) => `<div class="chip ${GRADE[REV[r][0]]}">${esc(revName(r))} ×${n}<small>${esc(REV[r][3])}</small></div>`).join('') || '<p class="dim">없음 · 2스테이지부터</p>';
   $('pLog').innerHTML = g.log.slice(-4).map(l => `<p>${esc(l)}</p>`).join('');
   modal();
   // the room follows the game

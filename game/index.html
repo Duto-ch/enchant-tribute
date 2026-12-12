@@ -1251,7 +1251,7 @@ function frame(t) {
     mouth.material.emissiveIntensity = 2.5 + Math.sin(s * 2) * .8 + mouthFlash * 6;
     const cf = .82 + .18 * Math.sin(s * 3.1) * Math.sin(s * 1.7 + 1); cellL.intensity = 6 * cf; cellM.color.setScalar(.75 + .25 * cf);
   }
-  altarL.intensity = 5 + state.risk / 9; updatePlace(dt);
+  altarL.intensity = 5 + state.risk / 9; updatePlace(dt); updateFx(s);
   if (!reduce) vhs.uniforms.time.value = s;
   if (glitch.enabled && !reduce) glitch.uniforms.time.value = s;
   if (vhs.enabled && !reduce) {  // UI band follows the shader's tracking band (uv y = 1 - fract(t * .07))
@@ -1339,16 +1339,16 @@ const SPOTS = [[3.3, -2.2], [4.0, -1.8], [4.6, -2.2], [3.6, -1.3], [4.4, -1.3], 
 let mouthFlash = 0, carried = null;   // carried: id of the floor item the character holds
 function setFloor(list) {
   const want = new Set(list.map(x => x.id));
-  for (const [id, o] of floorItems) if (!want.has(id)) { room.remove(o.s); o.s.material.map?.dispose(); o.s.material.dispose(); floorItems.delete(id); if (carried === id) carried = null; }
+  for (const [id, o] of floorItems) if (!want.has(id)) { setItemFx(o.s, null); room.remove(o.s); o.s.material.map?.dispose(); o.s.material.dispose(); floorItems.delete(id); if (carried === id) carried = null; }
   let k = 0;
   for (const x of list) {
-    if (floorItems.has(x.id)) continue;
+    if (floorItems.has(x.id)) { setItemFx(floorItems.get(x.id).s, x.fx); continue; }
     const used = new Set([...floorItems.values()].map(o => o.spot));
     let spot = SPOTS.findIndex((_, i) => !used.has(i)); if (spot < 0) spot = floorItems.size % SPOTS.length;
     const s = new THREE.Sprite(new THREE.SpriteMaterial({map: new THREE.Texture(), transparent: true, alphaTest: .4, color: 0xddd0d8}));
     s.center.set(.5, .5); setTex(s, icon(...SP[CODE_SP[x.icon] || 'sword'], 64, 64), ITEM_SZ); loadIcon(x.icon, im => setTex(s, im, ITEM_SZ));
     const [fx, fz] = SPOTS[spot], o = {s, spot, x: fx + (Math.random() - .5) * .2, z: fz + (Math.random() - .5) * .2, d: .25 + k * .45, k: 0, b: 0, dir: Math.random() < .5 ? -1 : 1, launched: false, name: x.name || ''};
-    k++; room.add(s); floorItems.set(x.id, o);
+    k++; room.add(s); floorItems.set(x.id, o); setItemFx(s, x.fx);
     if (reduce) { o.k = 1; o.b = 1; o.launched = true; s.position.set(o.x, ITEM_SZ / 2, o.z); }
     else { s.visible = false; s.position.copy(THROW_FROM); }
   }
@@ -1378,6 +1378,75 @@ function showOnAltar(id) {   // id: an icon id (art/icons/<id>.png, code sprite 
   setTex(item, icon(...SP[CODE_SP[id]], 64, 64), 1);
   loadIcon(id, im => tok === altarTok && setTex(item, im, 1));
 }
+// ---------- item FX by enchant level (play.js fxOf): 1 halo, 2 twinkles, 3 rising motes, 4 element, 5 light pillar; each level keeps the ones below
+const FXT = (() => {
+  const t = (w, h, f) => { const x = ctex(w, h, f); x.wrapS = x.wrapT = THREE.ClampToEdgeWrapping; return x; };
+  const put = (g, x, y, a) => { g.fillStyle = `rgba(255,255,255,${a})`; g.fillRect(x, y, 1, 1); };
+  return {
+    glow: t(16, 16, g => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const d = Math.hypot(x - 7.5, y - 7.5); put(g, x, y, d < 2.5 ? .55 : d < 4.5 ? .35 : d < 6.5 ? .18 : d < 8 ? .08 : 0); } }),
+    star: t(7, 7, g => { for (let i = 0; i < 7; i++) { put(g, 3, i, 1); put(g, i, 3, 1); } put(g, 2, 2, .5); put(g, 4, 2, .5); put(g, 2, 4, .5); put(g, 4, 4, .5); }),
+    dot: t(2, 2, g => { g.fillStyle = '#fff'; g.fillRect(0, 0, 2, 2); }),
+    shard: t(5, 9, g => { for (let y = 0; y < 9; y++) { const w = 2 - Math.abs(y - 4) / 2 | 0; for (let x = 2 - w; x <= 2 + w; x++) put(g, x, y, x === 2 ? 1 : .6); } }),
+    ring: t(6, 6, g => { for (let y = 0; y < 6; y++) for (let x = 0; x < 6; x++) { const d = Math.hypot(x - 2.5, y - 2.5); put(g, x, y, d > 1.6 && d < 3 ? .9 : d < 1 ? .2 : 0); } put(g, 1, 1, 1); }),
+    beam: t(8, 32, g => { for (let y = 0; y < 32; y++) for (let x = 0; x < 8; x++) put(g, x, y, [.12, .25, .4, .55][y >> 3] * [.15, .35, .7, 1, 1, .7, .35, .15][x]); }),
+    flame: sprite(...SP.flame, 1).material.map,
+  };
+})();
+const fxMat = (tex, col) => new THREE.SpriteMaterial({map: tex, color: col, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false});
+function makeFx({lv, col, el}) {   // in item units: the item spans y -.5 .. .5; returns a group and its per-frame update
+  const g = new THREE.Group(), ups = [], c = new THREE.Color(col), pale = c.clone().lerp(new THREE.Color(1, 1, 1), .55), R = Math.random;
+  const sp = (tex, sx, sy = sx, color = c) => { const s = new THREE.Sprite(fxMat(tex, color)); s.scale.set(sx, sy, 1); g.add(s); return s; };
+  const halo = sp(FXT.glow, 1.1 + .15 * lv); halo.position.z = -.08;
+  ups.push(t => { halo.material.opacity = .4 + .05 * lv + .15 * Math.sin(t * 2.4); });
+  if (lv >= 2) for (let i = 0; i < 6; i++) {   // twinkles that move somewhere new each blink
+    const s = sp(FXT.star, .14, .14, pale), per = 1.1 + R() * .8, ph = i / 6; let n0 = null;
+    ups.push(t => { const u = t / per + ph, n = Math.floor(u); if (n !== n0) { n0 = n; s.position.set((R() - .5) * .95, (R() - .5) * 1.05, .05); } s.material.opacity = Math.round(Math.sin((u - n) * Math.PI) * 3) / 3; });
+  }
+  if (lv >= 3) for (let i = 0; i < 10; i++) {   // motes rising through the aura
+    const s = sp(FXT.dot, .045, .045, pale), x0 = (R() - .5) * .9, ph = R(), sp0 = .25 + R() * .2;
+    ups.push(t => { const u = (t * sp0 + ph) % 1; s.position.set(x0 + .06 * Math.sin(t * 2 + ph * 9), -.5 + 1.4 * u, .06); s.material.opacity = Math.ceil((1 - u) * 3) / 3; });
+  }
+  if (lv >= 4) {
+    if (el === '화염') for (let i = 0; i < 7; i++) {
+      const s = sp(FXT.flame, .16, .2, 0xffffff), ph = R() * 9; s.center.set(.5, 0); s.position.set(-.42 + i * .14, -.55, .07);
+      ups.push(t => { s.scale.y = .14 + .12 * Math.abs(Math.sin(t * 9 + ph) * Math.sin(t * 5.3 + ph)); });
+    } else if (el === '냉기') for (let i = 0; i < 5; i++) {
+      const s = sp(FXT.shard, .13, .23, pale), a0 = i / 5 * Math.PI * 2;
+      ups.push(t => { const a = t * 1.3 + a0; s.position.set(.62 * Math.cos(a), .12 * Math.sin(a * 2), .35 * Math.sin(a)); s.material.rotation = a; });
+    } else if (el === '번개') for (let i = 0; i < 3; i++) {   // chunky pixel bolts: a chain of squares along a jagged path, re-struck every few frames
+      const bits = Array.from({length: 9}, () => sp(FXT.dot, .055, .055, pale)); let next = -1;
+      ups.push(t => { if (t < next && t >= next - .2) return; next = t + .06 + R() * .06;
+        const a = R() * Math.PI * 2, y0 = (R() - .5) * .6, on = R() < .85; let x = 0, y = y0;
+        bits.forEach((b, k) => { x += .07 * Math.cos(a) + (R() - .5) * .07; y += .07 * Math.sin(a) * .7 + (R() - .5) * .07; b.position.set(x, y, .08); b.visible = on; }); });
+    } else if (el === '독') for (let i = 0; i < 6; i++) {
+      const s = sp(FXT.ring, .12, .12, pale), x0 = (R() - .5) * .8, ph = R(), top = .6 + R() * .3;
+      ups.push(t => { const u = (t * .45 + ph) % 1; s.position.set(x0 + .04 * Math.sin(t * 3 + ph * 7), -.5 + 1.1 * u, .07); s.scale.setScalar(.08 + .12 * u); s.material.opacity = u < top ? 1 : 0; });
+    } else for (let i = 0; i < 3; i++) {   // no element: arcane orbs with trails
+      const a0 = i / 3 * Math.PI * 2, tr = [0, 1, 2, 3].map(k => sp(k ? FXT.dot : FXT.glow, k ? .09 - k * .015 : .32, undefined, k ? pale : c));
+      ups.push(t => tr.forEach((s, k) => { const a = t * 2 + a0 - k * .18; s.position.set(.55 * Math.cos(a), .2 * Math.sin(a * 2), .3 * Math.sin(a)); }));
+    }
+  }
+  if (lv >= 5) {   // a pillar of light from the item's base and a glow pool under it
+    const beam = sp(FXT.beam, .7, 6, pale), pool = sp(FXT.glow, 2, .4); beam.center.set(.5, 0); beam.position.set(0, -.5, -.1); pool.position.set(0, -.5, -.1);
+    ups.push(t => { beam.material.opacity = .45 + .15 * Math.sin(t * 3); beam.scale.x = .6 + .1 * Math.sin(t * 5); pool.material.opacity = .6 + .3 * Math.sin(t * 3); });
+  }
+  return {g, upd: t => ups.forEach(u => u(t))};
+}
+const fxOn = new Map();   // item sprite -> {key, fx, cy}; cy: the sprite's middle above its position, in its heights
+function setItemFx(s, f, cy = 0) {
+  const key = f?.lv ? `${f.lv}|${f.col}|${f.el}` : '', cur = fxOn.get(s);
+  if ((cur?.key ?? '') === key) return;
+  if (cur) { room.remove(cur.fx.g); cur.fx.g.traverse(o => o.material?.dispose()); fxOn.delete(s); }   // textures and sprite geometry are shared
+  if (key) { const fx = makeFx(f); room.add(fx.g); fxOn.set(s, {key, fx, cy}); }
+}
+function updateFx(t) {
+  for (const [s, {fx, cy}] of fxOn) {
+    const k = s.scale.y; fx.g.visible = s.visible; fx.g.scale.setScalar(k);
+    fx.g.position.set(s.position.x, s.position.y + cy * k, s.position.z);
+    fx.upd(reduce ? .5 : t);
+  }
+}
+const setAltarFx = f => setItemFx(item, f, .5);
 // placing on the altar: the item arcs from the character's hands onto the altar, then the runes flare and dust puffs off the slab
 let placeA = null, placeFlash = 0;
 function updatePlace(dt) {
@@ -1417,7 +1486,7 @@ addEventListener('keydown', e => {
   if (e.code !== 'KeyF' || e.repeat || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
   if (!canF()) return; e.preventDefault(); doF();
 });
-window.room = {state, apply, showOnAltar, setFloor, kr, icon, SP, loadIcon, CODE_SP,
+window.room = {state, apply, showOnAltar, setAltarFx, setFloor, kr, icon, SP, loadIcon, CODE_SP,
   swing() { if (rtd.c) { rtd.anim = 'atk'; rtd.t0 = performance.now(); } },
   fall() { if (!state.fall) state.fall = performance.now(); }};
 dispatchEvent(new Event('room-ready'));

@@ -22,6 +22,12 @@ export function optText(it, o) {   // e.g. "공격력 +27 [25 ~ 28]"
 export const TYPE_NAME = {'근접': '근접 무기', '원거리': '원거리 무기', '마법': '마법 무기', '갑옷': '갑옷', '투구': '투구', '부츠': '부츠', '반지': '반지', '목걸이': '목걸이'};
 export const TYPE_ICON = {'근접': 'melee', '원거리': 'ranged', '마법': 'magic', '갑옷': 'armor', '투구': 'helmet', '부츠': 'boots', '반지': 'ring', '목걸이': 'necklace'};
 const ITEM_BASE = 1500, PRICE_R = 2.35, N_SETS = 5;
+// item names, Diablo-style: prefix of the priciest option + suffix of the second + type noun ("잔혹한 고래의 검")
+const optBase = (it, o) => OPT[o].c * TYPES[it.type][1][o] * PRICE_R ** (it.opts[o] - 1) * (.8 + .4 * rollPos(it, o));
+export function itemName(it) {
+  const [a, b] = Object.keys(it.opts).sort((x, y) => optBase(it, y) - optBase(it, x));
+  return [a && OPT[a].pre, b && OPT[b].suf + '의', DATA.types[it.type].noun].filter(Boolean).join(' ');
+}
 export const SET_NAME = ['Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ'];   // placeholder set names until the designer names them
 export const TARGETS = [3000, 4830, 9600, 19300, 39400, 66100, 171000, 362000, 779000, 1910000, 3750000, 8380000, 19000000, 61100000, 102000000, 239000000, 572000000, 1940000000, 3400000000, 10000000000];
 export const tierFloor = s => 1 + Math.floor(3 * (s - 1) / 4);
@@ -132,9 +138,9 @@ export class Game {
     return {id: nextId++, type: t, cat, opts: {}, slots: 3 + this.relics.has('확장의 룬') + this.relics.has('무기고 열쇠:' + cat), special: null, p: 0, n: 0, q: this.R.uni(.9, 1.1), roll: {}};
   }
   value(it) {
-    const pool = TYPES[it.type][1]; let s = 0;
+    let s = 0;
     for (const [o, t] of Object.entries(it.opts)) {
-      const {c, fam} = OPT[o]; let v = c * pool[o] * PRICE_R ** (t - 1) * (1 + .2 * count(this.rev, '계열:' + fam)) * (.8 + .4 * rollPos(it, o));
+      let v = optBase(it, o) * (1 + .2 * count(this.rev, '계열:' + OPT[o].fam));
       if (t >= 10 && this.relics.has('대마법사의 인장')) v *= 1.5;
       s += v;
     }
@@ -256,7 +262,7 @@ export class Game {
   canTribute() { return this.phase === 'play' && this.altar && !this.altar.mustEnchant; }
   tribute() {
     if (!this.canTribute()) return false;
-    this.pile.push(this.altar); this.say(`상납: ${TYPE_NAME[this.altar.type]} ${Math.round(this.value(this.altar))}G`); this.altar = null; return true;
+    this.pile.push(this.altar); this.say(`상납: ${itemName(this.altar)} ${Math.round(this.value(this.altar))}G`); this.altar = null; return true;
   }
   canStore() { return this.phase === 'play' && this.altar && this.storage.length < this.storageCap(); }
   store() {
@@ -270,7 +276,7 @@ export class Game {
   enchant() {
     if (!this.canEnchant()) return null;
     const it = this.altar, R = this.R, opts = it.opts, cap = this.cap(), full = Object.keys(opts).length >= it.slots;
-    const price = this.value(it), sr = this.successRate(it), name = TYPE_NAME[it.type];
+    const price = this.value(it), sr = this.successRate(it), name = itemName(it);
     delete it.mustEnchant;
     const safe = this.relics.has('견습생의 마법서') && it.n < 3;
     if (!safe && R() < it.p) {
@@ -418,7 +424,7 @@ export class Game {
     if (c.kind === '유물') this.relics.add(c.x);
     else if (c.kind === '소모품') { this.cons[c.x] = count(this.cons, c.x) + 1; }
     else this.carry.push({...structuredClone(c.x), id: nextId++});
-    this.say(`구매: ${c.kind === '장비' ? TYPE_NAME[c.x.type] : c.x}${p ? ` −${Math.round(p)}G` : ' (무료)'}`); return true;
+    this.say(`구매: ${c.kind === '장비' ? itemName(c.x) : c.x}${p ? ` −${Math.round(p)}G` : ' (무료)'}`); return true;
   }
   leaveShop() { if (this.phase === 'shop') { this.slots = null; this.startStage(this.stage + 1); } }
 }

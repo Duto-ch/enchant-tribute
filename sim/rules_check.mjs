@@ -1,7 +1,7 @@
 // Checks game/rules.js against the sim's _selfcheck numbers, then plays many games with a plain bot to catch errors.
 // Run: node sim/rules_check.mjs
 import assert from 'node:assert/strict';
-import {Game, shopPrice, tierFloor, tierCap, CONS, TYPES, OPT, optText} from '../game/rules.js';
+import {Game, shopPrice, tierFloor, tierCap, CONS, TYPES, OPT, optText, itemName} from '../game/rules.js';
 
 const g = new Game(1); g.stage = 1;
 const it = {type: '근접', cat: '무기', opts: {'공격력': 3}, slots: 3, special: null, p: 0, n: 0, q: 1};
@@ -16,6 +16,10 @@ g.setT(it, '공격력', 4); assert.ok(it.roll['공격력'] >= 0 && it.roll['공�
 g.setT(it, '공격력', 0); assert.ok(!('공격력' in it.opts) && !('공격력' in it.roll));
 it.opts = {'공격력': 3}; delete it.roll;
 assert.equal(Object.keys(OPT).length, 64);
+// names: prefix of the priciest option, suffix of the second, type noun
+assert.equal(itemName({type: '근접', opts: {}}), '검');
+assert.equal(itemName({type: '근접', opts: {'체력': 6}}), '강인한 검');
+assert.equal(itemName({type: '근접', opts: {'체력': 6, '공격력 증가': 8}}), '잔혹한 고래의 검');
 it.special = 'unique'; near(g.value(it), 5 * b);
 assert.equal(g.setMult([it, it]), 1.8);
 assert.deepEqual([tierFloor(1), tierCap(1), tierFloor(20), tierCap(20)], [1, 4, 15, 18]);

@@ -1,5 +1,5 @@
 // Playable build: game panels over the room. Rules live in rules.js; the room page exposes window.room.
-import {Game, TYPE_NAME, TYPE_ICON, SET_NAME, RELICS, REV, CONS, optText, rollPos} from './rules.js';
+import {Game, TYPE_NAME, TYPE_ICON, SET_NAME, RELICS, REV, CONS, OPT, optText, rollPos, itemName} from './rules.js';
 
 const start = () => {
 const room = window.room, S = room.state, $ = id => document.getElementById(id), view = $('view');
@@ -13,7 +13,18 @@ for (const id of Object.values(TYPE_ICON)) {
   ICON[id] = room.icon(...room.SP[room.CODE_SP[id]], 64, 64).toDataURL();
   room.loadIcon(id, im => { ICON[id] = im.src; render(); });
 }
-const img = it => `<img src="${ICON[TYPE_ICON[it.type]]}" alt="">`;
+// item FX: what the options add to the price, as a share of this stage's target, picks a level; each level adds an effect
+const FX_AT = [.1, .25, .5, 1, 2], FX_NAME = ['', '은은한 빛', '룬 반짝임', '마력 오라', '원소 폭주', '빛기둥'];
+const EL_COL = {'화염': '#ff7a2a', '냉기': '#8ad8ff', '번개': '#ffe45a', '독': '#7dff5a'};
+function fxOf(it) {
+  const t = g.phase === 'play' ? g.target : g.baseTarget * g.tmult, r = (g.value(it) - g.value({...it, opts: {}})) / t;
+  const lv = FX_AT.filter(x => r >= x).length, eo = Object.keys(it.opts).filter(o => OPT[o].el).sort((a, b) => it.opts[b] - it.opts[a])[0];
+  const el = lv >= 4 && eo ? OPT[eo].el : null;   // the element shows from level 4 (its own effect)
+  const col = it.special === 'unique' ? '#ffcf5a' : Array.isArray(it.special) ? '#5cff7a' : el ? EL_COL[el] : ['', '#7f9cff', '#7f9cff', '#ffe066', '#c07bff', '#ff9a3a'][lv];
+  return {lv, el, col};
+}
+const img = it => { const f = fxOf(it); return `<img src="${ICON[TYPE_ICON[it.type]]}" alt=""${f.lv ? ` class="fx${f.lv}" style="--fxc:${f.col}"` : ''}>`; };
+const nameOf = it => { const f = fxOf(it); return `<span class="iname"${f.lv ? ` style="color:${f.col}"` : ''}>${esc(itemName(it))}</span>`; };
 const tag = it => it.special === 'unique' ? '<em class="uq">고유</em>' : Array.isArray(it.special) ? `<em class="st">세트 ${SET_NAME[it.special[1]]}</em>` : '';
 const optsLine = it => Object.keys(it.opts).map(o => optText(it, o).replace(/ \[.*/, '')).join(' · ') || '옵션 없음';   // rows: value only
 // altar: value, its tier's [min ~ max] band, tier, and what the roll does to the option's price (x0.8 .. x1.2)
@@ -49,7 +60,7 @@ function render() {
   const play = g.phase === 'play', it = g.altar, called = S.sel === 'altar', pa = $('pAltar');
   pa.hidden = !called; if (!S.close) pa.style.left = pa.style.top = pa.style.bottom = '';
   // floor and storage
-  const row = (x, a) => `<button class="irow" data-a="${a}" data-id="${x.id}" ${play && !it ? '' : 'disabled'}>${img(x)}<span><b>${TYPE_NAME[x.type]}</b> ${tag(x)}<small>${esc(optsLine(x))}</small></span><i>${G(g.value(x))}</i></button>`;
+  const row = (x, a) => `<button class="irow" data-a="${a}" data-id="${x.id}" ${play && !it ? '' : 'disabled'}>${img(x)}<span><b>${nameOf(x)}</b> ${tag(x)}<small>${esc(optsLine(x))}</small></span><i>${G(g.value(x))}</i></button>`;
   $('pStoreN').textContent = `${g.storage.length} / ${g.storageCap()}`;
   $('pStoreL').innerHTML = g.storage.map(x => row(x, 'place')).join('') || '<p class="dim">비었다 · 세트 문장 아이템을 모아 두는 곳</p>';
   // altar
@@ -60,7 +71,7 @@ function render() {
     for (let i = opts.length; i < it.slots; i++) opts.push('<li class="empty">빈 칸</li>');
     const mustNote = (it.mustEnchant ? '<p class="warn">보관함에서 꺼낸 아이템: 한 번 부여해야 상납할 수 있습니다.</p>' : '');
     $('pAltar').innerHTML = `
-      <div class="ahead">${img(it)}<div><h3>${TYPE_NAME[it.type]} ${tag(it)}</h3><div class="dim">값 <b class="val">${G(g.value(it))}</b> · 품질 ${pct(it.q)}</div></div></div>
+      <div class="ahead">${img(it)}<div><h3>${nameOf(it)} <small>${TYPE_NAME[it.type]}</small> ${tag(it)}</h3><div class="dim">값 <b class="val">${G(g.value(it))}</b> · 품질 ${pct(it.q)}</div></div></div>
       <ul class="aopts">${opts.join('')}</ul>
       <div class="astat"><span>성공률 <b>${pct(sr)}</b>${it.blessed ? ' (축복)' : ''}</span><span>파괴 확률 <b style="color:${riskCol(it.p)}">${safe ? '0% (마법서)' : pct(it.p)}</b></span><span>부여 ${it.n}회</span><span>티어 상한 T${cap}</span></div>
       ${mustNote}
@@ -76,14 +87,14 @@ function render() {
     <div class="ptot"><b class="${ok ? 'ok' : ''}">${G(total)}</b> / ${G(target)}</div>
     <div class="gMeter"><i style="width:${Math.min(100, total / target * 100)}%"></i></div>
     <button data-a="confirm" class="${play && !ok ? 'short' : ''}" ${g.canConfirm() ? '' : 'disabled'}>${!play ? '상납 확정' : !g.canConfirm() ? '바닥과 제단을 비우면 확정' : ok ? '상납 확정' : g.forgive ? '확정 (미달 · 유예 사용)' : '확정 (미달!)'}</button>
-    <ul class="plist">${groups.map(gr => `<li>${gr.length > 1 ? `<small>세트 ${SET_NAME[gr[0].special[1]]} ×${g.setMult(gr).toFixed(1)}</small>` : ''}${gr.map(x => `<span>${TYPE_NAME[x.type]} ${G(g.value(x))}</span>`).join('')}</li>`).join('')}</ul>
+    <ul class="plist">${groups.map(gr => `<li>${gr.length > 1 ? `<small>세트 ${SET_NAME[gr[0].special[1]]} ×${g.setMult(gr).toFixed(1)}</small>` : ''}${gr.map(x => `<span>${nameOf(x)} ${G(g.value(x))}</span>`).join('')}</li>`).join('')}</ul>
     ${g.pile?.length >= 3 && g.rev['의식'] ? `<p class="dim">의식 +${10 * g.rev['의식']}%</p>` : ''}
 `;
   // altar panel: the room's own enchant panel (#gItem), shown while the altar is called up
   {
     const gi = $('gItem'), cap = g.cap();
     if (!$('pASub')) { gi.querySelector('.gHead .gSub').insertAdjacentHTML('afterend', '<div class="gSub" id="pASub"></div>'); gi.querySelector('.gAct').insertAdjacentHTML('beforebegin', '<div id="pANote"></div>'); }
-    gi.querySelector('.gHead h3').innerHTML = it ? `${TYPE_NAME[it.type]} ${tag(it)}` : '부여 제단';
+    gi.querySelector('.gHead h3').innerHTML = it ? `${nameOf(it)} <small>${TYPE_NAME[it.type]}</small> ${tag(it)}` : '부여 제단';
     $('gItemI').innerHTML = it ? img(it) : '';
     $('pASub').innerHTML = it ? `값 <b class="val">${G(g.value(it))}</b> · 성공률 <b>${pct(g.successRate(it))}</b>${it.blessed ? ' (축복)' : ''} · 부여 ${it.n}회 · 상한 T${cap}` : '';
     const ol = it ? Object.entries(it.opts).map(([o, t]) => `<li><button data-a="sel" data-o="${esc(o)}" aria-pressed="${g.sel === o}">${optFull(it, o)}${t >= cap ? ' <small>최대</small>' : ''}${it.aim === o ? ' <small>◎ 지정</small>' : ''}</button></li>`) : [`<li>${play ? (g.floor.length ? '바닥의 장비를 F로 주워 와 올리거나 보관함에서 고르세요' : '바닥이 비었습니다 · 아래 상납 확정을 누르세요') : '빈 제단'}</li>`];
@@ -110,9 +121,10 @@ function render() {
   S.risk = it ? Math.min(80, Math.round(it.p * 100)) : 0;
   room.apply();
   if (it) $('gRisk').textContent = g.relics.has('견습생의 마법서') && it.n < 3 ? '0% (마법서)' : pct(it.p);
-  room.setFloor?.(!intro && play ? g.floor.map(x => ({id: x.id, icon: TYPE_ICON[x.type], name: TYPE_NAME[x.type]})) : []);
+  room.setFloor?.(!intro && play ? g.floor.map(x => ({id: x.id, icon: TYPE_ICON[x.type], name: itemName(x), fx: fxOf(x)})) : []);
   const aid = it ? it.id : 0;
   if (aid !== lastAltar) { lastAltar = aid; room.showOnAltar(it ? TYPE_ICON[it.type] : null); }
+  room.setAltarFx?.(it ? fxOf(it) : null);
 }
 const revName = r => r.startsWith('부위:') ? `부위: ${TYPE_NAME[r.slice(3)]}` : r.startsWith('계열:') ? `계열: ${r.slice(3)}` : r;
 const riskCol = p => p < .3 ? '#7dff9a' : p < .6 ? '#ffd23a' : '#ff5050';
@@ -133,7 +145,7 @@ function modal() {
     <div class="mAct"><button data-a="skip">건너뛰기 (+${G(.05 * g.baseTarget * g.tmult)})</button><button data-a="reroll" ${!g.rerolled && g.G >= .05 * g.baseTarget * g.tmult ? '' : 'disabled'}>다시 굴리기 (−${G(.05 * g.baseTarget * g.tmult)}, 스테이지당 1회)</button></div>`;
   else if (g.phase === 'shop') h = `<h2>유령 상인 <small>보유 ${G(g.G)}${g.freeRelic ? ` · 유물 무료 ${g.freeRelic}회` : ''}</small></h2>
     <div class="cards">${g.slots.map((c, i) => { const p = g.price(c), out = c.n >= c.max;
-      const body = c.kind === '유물' ? `<b>${esc(c.x)}</b><span>${esc(RELICS[c.x][1])}</span>` : c.kind === '소모품' ? `<b>${esc(c.x)}</b><span>${esc(CONS[c.x][1])}</span>` : `<b>${img(c.x)}${TYPE_NAME[c.x.type]}</b><span>${esc(optsLine(c.x))} · 다음 스테이지 바닥에 놓인다</span>`;
+      const body = c.kind === '유물' ? `<b>${esc(c.x)}</b><span>${esc(RELICS[c.x][1])}</span>` : c.kind === '소모품' ? `<b>${esc(c.x)}</b><span>${esc(CONS[c.x][1])}</span>` : `<b>${img(c.x)}${nameOf(c.x)}</b><span>${esc(optsLine(c.x))} · 다음 스테이지 바닥에 놓인다</span>`;
       return `<button class="card ${c.kind === '유물' ? GRADE[RELICS[c.x][0]] : ''}" data-a="buy" data-i="${i}" ${!out && g.G >= p ? '' : 'disabled'}><small>${c.kind}${c.kind === '유물' ? ' · ' + RELICS[c.x][0] : ''}</small>${body}<small>${out ? '다 팔림' : (p ? G(p) : '무료')} · ${c.n}/${c.max}</small></button>`; }).join('')}</div>
     <div class="mAct"><button data-a="leave">떠나기 → 스테이지 ${g.stage + 1}</button></div>`;
   else if (g.phase === 'over' && overAt && performance.now() - overAt > 2600) h = `<h2 class="bad">가시 천장이 떨어졌습니다</h2><p>스테이지 ${g.stage} · 목표 ${G(g.target)} · 바친 합계 ${G(g.total())}. 풀린 봉인 ${g.stage - 1} / 20.</p><div class="mAct"><button data-a="again">다시 하기</button></div>`;
@@ -148,7 +160,12 @@ const ACT = {
   begin() { intro = false; },
   place: d => g.place(+d.id),
   sel: d => { g.sel = g.sel === d.o ? null : d.o; },
-  enchant() { if (S.sel !== 'altar') return; room.swing(); g.enchant(); },
+  enchant() {
+    if (S.sel !== 'altar') return;
+    const lv = fxOf(g.altar).lv; room.swing(); g.enchant();
+    const it = g.altar, f = it && fxOf(it);
+    if (f && f.lv > lv) g.say(`${itemName(it)}: ${FX_NAME[f.lv]}!`);   // a new FX level is announced
+  },
   tribute: () => g.tribute(), store: () => g.store(),
   use: d => g.use(d.c),
   confirm() { if (g.confirm() === 'fail') { overAt = performance.now(); room.fall(); setTimeout(render, 2700); } },

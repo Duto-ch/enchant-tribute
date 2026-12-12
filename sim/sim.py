@@ -7,6 +7,7 @@ v0.6 (designer's plan B, 2026-12-12): stage 1 target 3000, stage 20 = 100억. It
 steeper (PRICE_R), multipliers unchanged. v0.5b is sim_v05.py.
 v0.6b (designer, 2026-12-12): gold and G are one currency. G = 25% of the excess in gold; merchant prices are a % of the target of
 the stage the merchant appears on (x1.3 per visit kept), rounded to 2 significant digits; 공물/이자/scrap are in gold too.
+v0.6c (designer, 2026-12-12): gate bump capped at x GATE_MAX = 1.4 (stage 18 was x5.27 then x1.13; now x3.39 then x1.75, like gate 14).
 
 Run:  python3 sim.py            (calibrate target curve, then validate with several bots)
 Every rule here is a draft from the design chat; assumptions not confirmed by the designer are marked ASSUMPTION.
@@ -393,6 +394,7 @@ GATES = {6: .85, 10: .80, 14: .75, 18: .70}   # decision 9: stages where the tie
 # decisions 10-A / 12-B: stage 1 stays easy, the rest is harder than v0.3 (combo bot pass rate per stage; ASSUMPTION values)
 STAGE1 = 3000   # decision 10-A: stage 1 stays easy; v0.6: the designer's 3000G start (was 42)
 STAGE20 = 10 ** 10   # v0.6: the designer's final target, 100억 (PRICE_R is tuned so the fitted curve ends near it by itself)
+GATE_MAX = 1.4   # v0.6c: deepest gate bump above the smooth curve (was uncapped, x2.2 at stage 18)
 GOALS = [.98] + [.95] * 4 + [GATES.get(s, .91) for s in range(6, 21)]
 
 def quadfit(xs, ys):
@@ -412,7 +414,8 @@ def smooth(targets, bot, goal, N=2000, seed=7):
     f = lambda x: a + b * x + c * x * x
     gx = sorted(GATES); gr = [math.log(targets[x - 1]) - f(x) for x in gx]; mx, mr = sum(gx) / len(gx), sum(gr) / len(gr)
     beta = sum((x - mx) * (y - mr) for x, y in zip(gx, gr)) / sum((x - mx) ** 2 for x in gx)
-    bump = lambda x: mr + beta * (x - mx)   # gate 6 shallow, gate 18 deep (calibrated heights rise ~x0.9 -> x1.9)
+    # gate 6 shallow, gate 18 deep (calibrated heights rise ~x0.9 -> x1.9); v0.6c: capped at x GATE_MAX so 17->18 doesn't jump x5.3 and 18->19 crawl x1.13
+    bump = lambda x: min(mr + beta * (x - mx), math.log(GATE_MAX))
     shape = [math.exp(f(x) + (bump(x) if x in GATES else 0)) for x in range(1, 21)]
     for i in range(2, 20): shape[i] = max(shape[i], shape[i - 1] * 1.1)   # a target never drops after a deep gate (v0.5: 19 fell below 18)
     curve = lambda k: [STAGE1] + [t * k for t in shape[1:19]] + [STAGE20]

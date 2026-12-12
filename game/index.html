@@ -199,8 +199,8 @@ import {VerticalTiltShiftShader} from 'three/addons/shaders/VerticalTiltShiftSha
 {
 const $ = id => document.getElementById(id);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-// stage targets from balance sim v0.6b (draft): gold and G are one currency, merchant prices a % of the stage target; stage 1 pinned at 3,000 and stage 20 at 100억, option tier curve x2.35 per tier, gate spikes at 6/10/14/18
-const TARGETS = [3000,4780,9500,19100,39000,65400,169000,358000,771000,1890000,3710000,8290000,18800000,67600000,100000000,237000000,566000000,2980000000,3360000000,10000000000];
+// stage targets from balance sim v0.6c (draft): as v0.6b (gold = G, merchant prices a % of the stage target, 3,000 -> 100억, tier curve x2.35), gate bumps at 6/10/14/18 capped at x1.4
+const TARGETS = [3000,4830,9600,19300,39400,66100,171000,362000,779000,1910000,3750000,8380000,19000000,61100000,102000000,239000000,572000000,1940000000,3400000000,10000000000];
 const kr = n => { for (const [u, d] of [['경', 1e16], ['조', 1e12], ['억', 1e8], ['만', 1e4]]) if (n >= d) return (n >= 100 * d ? Math.round(n / d).toLocaleString('ko-KR') : +(n / d).toPrecision(3)) + u; return n.toLocaleString('ko-KR'); };
 const floorT = s => 1 + Math.floor(3 * (s - 1) / 4);
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;

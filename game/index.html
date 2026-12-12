@@ -960,18 +960,23 @@ function warp(w, h) {
   im.setAttribute('href', url); im.setAttributeNS('http://www.w3.org/1999/xlink', 'href', url);
   $('crtDisp').setAttribute('scale', S);
 }
-let px = 2;
+let px = 2;   // screen (device) pixels per game pixel, always a whole number so every game pixel is the same size
 function resize() {
-  const w = view.clientWidth, h = view.clientHeight;
-  px = Math.max(2, Math.round(w / 440));
-  renderer.setPixelRatio(1 / px); renderer.setSize(w, h, false);
-  composer.setPixelRatio(1 / px); composer.setSize(w, h);
-  tiltH.uniforms.h.value = 1.1 / (w / px); tiltV.uniforms.v.value = 1.1 / (h / px);
-  vhs.uniforms.res.value.set(w / px, h / px);
-  camera.aspect = w / h; camera.updateProjectionMatrix();
+  const w = view.clientWidth, h = view.clientHeight, dpr = devicePixelRatio || 1;
+  px = Math.max(2, Math.floor(w * dpr / 440));   // floor: a bigger window never makes the room coarser (it stays 440+ game pixels wide)
+  const bw = Math.ceil(w * dpr / px), bh = Math.ceil(h * dpr / px);   // the buffer covers the view; #view clips the last part-pixel
+  renderer.setPixelRatio(1); renderer.setSize(bw, bh, false);
+  Object.assign(renderer.domElement.style, {width: bw * px / dpr + 'px', height: bh * px / dpr + 'px'});
+  composer.setPixelRatio(1); composer.setSize(bw, bh);
+  tiltH.uniforms.h.value = 1.1 / bw; tiltV.uniforms.v.value = 1.1 / bh;
+  vhs.uniforms.res.value.set(bw, bh);
+  camera.aspect = bw / bh; camera.updateProjectionMatrix();
   warp(w, h);
 }
 const ro = new ResizeObserver(resize); ro.observe(view);
+// moving the window to a screen with another scaling (or browser zoom) changes devicePixelRatio without resizing the view
+const watchDpr = () => matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener('change', () => { resize(); watchDpr(); }, {once: true});
+watchDpr();
 const topRO = new ResizeObserver(() => view.style.setProperty('--top', $('top').offsetHeight + 'px')); topRO.observe($('top'));
 // tape noise for the UI layer (the 3D gets its own in the VHS shader)
 const vhsEl = $('vhs'), vhsBands = [], trk = {on: true, y: 0, gap: 0};   // tracking band: one sweep, then a random pause

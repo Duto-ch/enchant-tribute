@@ -923,16 +923,21 @@ glitch.enabled = false; composer.addPass(glitch);
 composer.addPass(vhs); vhs.enabled = false;   // starts with CRT only; the VHS button turns it on
 let vhsOn = false;   // the VHS button's state; a glitching item (destroy chance 60%+) also runs the VHS layer, so the glitch looks as designed
 // CRT look: curved glass, dark rounded edges, soft phosphor glow (fine RGB grille is the #crt overlay)
+// It is the last step and draws at full screen resolution: each screen pixel takes its game pixel whole (nearest), so the curve bends
+// square pixels smoothly instead of resampling the small picture (which smeared and stair-stepped it). With CRT off it only scales up.
 const crt = new ShaderPass({
-  uniforms: {tDiffuse: {value: null}},
+  uniforms: {tDiffuse: {value: null}, res: {value: new THREE.Vector2(1, 1)}, crop: {value: new THREE.Vector2(1, 1)}, on: {value: 1}},
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-  fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 res, crop; uniform float on; varying vec2 vUv;
     vec2 curve(vec2 uv){ uv = uv * 2.0 - 1.0; vec2 o = abs(uv.yx) / vec2(4.0, 3.2); uv += uv * o * o; return uv * .5 + .5; }
+    vec3 px(vec2 uv){ return texture2D(tDiffuse, (floor(uv * crop * res) + .5) / res).rgb; }   // crop: the part of the buffer the screen shows
     void main(){
+      if (on < .5) { gl_FragColor = vec4(px(vUv), 1.0); return; }
       vec2 uv = curve(vUv);
       uv = clamp(uv, .001, .999);
-      vec3 c = texture2D(tDiffuse, uv).rgb;
-      vec3 glow = (texture2D(tDiffuse, uv + vec2(.003, 0.)).rgb + texture2D(tDiffuse, uv - vec2(.003, 0.)).rgb + texture2D(tDiffuse, uv + vec2(0., .004)).rgb + texture2D(tDiffuse, uv - vec2(0., .004)).rgb) * .25;
+      vec3 c = px(uv);
+      vec2 q = uv * crop;
+      vec3 glow = (texture2D(tDiffuse, q + vec2(.003, 0.)).rgb + texture2D(tDiffuse, q - vec2(.003, 0.)).rgb + texture2D(tDiffuse, q + vec2(0., .004)).rgb + texture2D(tDiffuse, q - vec2(0., .004)).rgb) * .25;
       c += max(glow - .5, 0.0) * .18;
       float v = 16.0 * uv.x * uv.y * (1.0 - uv.x) * (1.0 - uv.y);
       c *= .72 + .34 * pow(v, .25);
@@ -940,7 +945,7 @@ const crt = new ShaderPass({
       gl_FragColor = vec4(c, 1.0);
     }`
 });
-composer.addPass(crt);
+composer.renderToScreen = false; crt.renderToScreen = true;   // the composer stops in its own buffer; crt then draws it to the canvas
 
 // displacement map matching the CRT shader's curve(): X += X*(Y/4)^2, Y += Y*(X/3.2)^2
 function warp(w, h) {
@@ -964,10 +969,10 @@ let px = 2;   // screen (device) pixels per game pixel, always a whole number so
 function resize() {
   const w = view.clientWidth, h = view.clientHeight, dpr = devicePixelRatio || 1;
   px = Math.max(2, Math.floor(Math.min(w * dpr / 440, h * dpr / 248)));   // at least 440 x 248 game pixels (16:9), so wide, short windows keep their height; floor: a bigger window never gets coarser
-  const bw = Math.ceil(w * dpr / px), bh = Math.ceil(h * dpr / px);   // the buffer covers the view; #view clips the last part-pixel
-  renderer.setPixelRatio(1); renderer.setSize(bw, bh, false);
-  Object.assign(renderer.domElement.style, {width: bw * px / dpr + 'px', height: bh * px / dpr + 'px'});
-  composer.setPixelRatio(1); composer.setSize(bw, bh);
+  const bw = Math.ceil(w * dpr / px), bh = Math.ceil(h * dpr / px);   // the buffer covers the view; crt leaves out the last part-pixel
+  renderer.setPixelRatio(dpr); renderer.setSize(w, h, false);   // the canvas is at screen resolution; only the last step (crt) draws at it
+  composer.setPixelRatio(1); composer.setSize(bw, bh);   // the scene and its effects render at game resolution
+  crt.uniforms.res.value.set(bw, bh); crt.uniforms.crop.value.set(w * dpr / px / bw, h * dpr / px / bh);
   tiltH.uniforms.h.value = 1.1 / bw; tiltV.uniforms.v.value = 1.1 / bh;
   vhs.uniforms.res.value.set(bw, bh);
   camera.aspect = bw / bh; camera.updateProjectionMatrix();
@@ -1307,7 +1312,7 @@ function frame(t) {
   }
   if (state.mode === 'dio') { v.set(hero.position.x, 1.1, hero.position.z).project(camera); const fr = Math.max(.2, Math.min(.6, (v.y + 1) / 2)); tiltH.uniforms.r.value = tiltV.uniforms.r.value = fr + (cuOff[2] - fr) * cuE; }
   if (shake) camera.position.add(new THREE.Vector3((Math.random() - .5) * shake, (Math.random() - .5) * shake, 0));
-  composer.render();
+  composer.render(); crt.uniforms.on.value = crt.enabled ? 1 : 0; crt.render(renderer, null, composer.readBuffer);
   // interact prompt
   {
     const act = $('act');

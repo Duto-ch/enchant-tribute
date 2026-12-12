@@ -70,9 +70,9 @@ def reduce_colors(im, n):
 def make_icon(src):
     fig, n = reduce_colors(load(src), COLORS)
     if fig.width > SIZE or fig.height > SIZE:
-        raise SystemExit(f'{src}: 그림 {fig.width}x{fig.height} — 16칸보다 크다. "/pixelbanana 16 ..." 으로 다시 그릴 것')
+        raise SystemExit(f'{src}: 그림 {fig.width}x{fig.height} — 16칸보다 크다. "/pixelbanana 14 ..." 로 다시 그릴 것')
     if fig.width > MAX_FIG or fig.height > MAX_FIG:
-        print(f'⚠️ 그림 {fig.width}x{fig.height} — {MAX_FIG}x{MAX_FIG} 보다 크다. 둘레 1칸이 비지 않아 슬롯 테두리에 붙어 보일 수 있다')
+        print(f'⚠️ 그림 {fig.width}x{fig.height} — {MAX_FIG}x{MAX_FIG} 보다 크다. 둘레 1칸이 비지 않아 슬롯 테두리에 붙어 보인다. "/pixelbanana 14 ..." 로 그리면 맞는다')
     ic = Image.new('RGBA', (SIZE, SIZE), (0, 0, 0, 0))
     ic.alpha_composite(fig, ((SIZE - fig.width) // 2, (SIZE - fig.height) // 2))
     return ic, fig.size, n

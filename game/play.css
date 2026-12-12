@@ -1,5 +1,5 @@
 /* playable build: game panels over the room (play.js). The prototype's demo panels give way to them. */
-#view.play #gBar,#view.play #info,#view.play #hint,#view.play #gState{display:none!important}
+#view.play #gCons,#view.play #info,#view.play #hint,#view.play #gState{display:none!important}
 #play{position:absolute;left:12px;right:12px;top:calc(var(--top,64px) + 22px);bottom:12px;display:grid;grid-template-columns:minmax(0,270px) minmax(0,1fr) minmax(0,290px);gap:10px;pointer-events:none}
 .pcol{display:flex;flex-direction:column;gap:10px;min-height:0}
 .pcol>.gp{flex:0 1 auto;min-height:56px;overflow:hidden auto;scrollbar-width:thin;scrollbar-color:var(--hi) var(--wineD);padding:10px 12px}
@@ -11,7 +11,11 @@
 #pLog{width:min(460px,100%);padding:6px 12px;color:var(--dim);background:rgba(30,6,13,.75)}
 #pLog:empty{display:none}
 #pLog p:last-child{color:var(--ink)}
-#pAltar{width:min(460px,100%);max-height:100%;overflow:hidden auto}
+#pAltar{position:absolute;z-index:3;left:50%;bottom:72px;transform:translateX(-50%);width:min(460px,calc(100% - 24px));max-height:calc(100% - var(--top,64px) - 110px);overflow:hidden auto}
+#view.play #pAltar{display:none!important}
+#gItemI img{width:72%;height:auto;aspect-ratio:1;image-rendering:pixelated;object-fit:contain}
+#gItem .gOpts li:has(>button){padding:0;background:none;border:0;box-shadow:none}
+#gItem .gOpts li>button{width:100%;min-height:36px;padding:2px 6px}
 .irow{display:grid;grid-template-columns:36px 1fr auto;gap:8px;align-items:center;width:100%;text-align:left;margin-bottom:6px;padding:4px 8px;min-height:48px}
 .irow img,.ahead img,.card b img{width:32px;height:32px;image-rendering:pixelated;object-fit:contain}
 .irow small{display:block;color:var(--dim);line-height:1.25}

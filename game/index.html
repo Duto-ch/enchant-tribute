@@ -12,8 +12,9 @@
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 b,h1,h2,h3{font-weight:400}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--f);-webkit-font-smoothing:none;overflow:hidden;display:grid;grid-template-rows:minmax(0,1fr) auto}
-#view{position:relative;overflow:hidden;background:#000}
+body{margin:0;background:#000;color:var(--ink);font:16px/1.5 var(--f);-webkit-font-smoothing:none;overflow:hidden;display:grid;grid-template-rows:minmax(0,1fr) auto}
+#view{position:relative;overflow:hidden;background:#000;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+nav{-webkit-user-select:none;user-select:none}
 #view,#view button,#view .tag{cursor:var(--hand,pointer)}
 /* mouse: the gauntlet is drawn inside the tube (under the scanlines and noise, bent and shaken with the UI) instead of by the system */
 #view.soft,#view.soft *{cursor:none}
@@ -180,7 +181,6 @@ output{font:16px/1.2 var(--f);min-width:3.2em;color:var(--hi)}
   <div class="grp"><span>파괴 확률</span><input id="risk" type="range" min="0" max="80" value="10" aria-label="쌓인 파괴 확률"><output id="riskO">10%</output></div>
   <div class="grp"><button id="hard" aria-pressed="false">하드 모드</button><button id="tags" aria-pressed="false">이름표</button><button id="fall">천장 낙하 시연</button><button id="vhsB" aria-pressed="false">VHS</button><button id="crtB" aria-pressed="true">CRT</button><button id="guiB" aria-pressed="true">게임 UI</button></div>
   <div class="grp"><span>캐릭터 (RTD)</span><select id="char" disabled aria-label="RTD 캐릭터 고르기"><option>불러오는 중…</option></select></div>
-  <div class="grp" id="looksWrap"><span>바라보기</span><div id="looks"></div></div>
 </nav>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="crtWarp" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB" x="0" y="0" width="100" height="100"><feImage id="crtMap" result="m" preserveAspectRatio="none" x="0" y="0" width="100" height="100"/><feDisplacementMap id="crtDisp" in="SourceGraphic" in2="m" xChannelSelector="R" yChannelSelector="G" scale="0"/></filter></svg>
@@ -439,7 +439,7 @@ function puff(x, z, bx, bz) {
   const d = dustPool.find(o => o.life <= 0); if (!d) return;
   d.max = d.life = .5 + Math.random() * .25; d.p.visible = true;
   d.p.position.set(x + bx * .3 + (Math.random() - .5) * .2, .02, z + bz * .3 + (Math.random() - .5) * .12);
-  d.vx = bx * .7 + (Math.random() - .5) * .3; d.vz = bz * .7; d.vy = .5 + Math.random() * .4;
+  d.vx = bx * .7 + (Math.random() - .5) * .3; d.vz = bz * .7; d.vy = .5 + Math.random() * .4; return d;
 }
 function setFace(f) { if (f === face) return; face = f; if (rtd.c) hero.center.x = f < 0 ? rtd.c.pv[0] / 56 : 1 - rtd.c.pv[0] / 56; }
 function moveHero(dt) {
@@ -954,14 +954,12 @@ const tags = {};
 ST.forEach(s => {
   const b = document.createElement('button'); b.className = 'tag'; b.textContent = s.name; b.setAttribute('aria-pressed', 'false');
   b.addEventListener('click', () => select(s.id)); $('labels').append(b); tags[s.id] = b;
-  const lb = document.createElement('button'); lb.textContent = s.name; lb.dataset.id = s.id;
-  lb.addEventListener('click', () => select(s.id)); $('looks').append(lb);
 });
 function select(id) {
   const s = ST.find(x => x.id === id); state.sel = id;
   $('infoT').textContent = s.name; $('infoP').textContent = s.info; $('info').hidden = false;
   for (const k in tags) tags[k].setAttribute('aria-pressed', String(k === id));
-  showEnchant();
+  showEnchant(); dispatchEvent(new Event('room-sel'));
   if (state.mode === 'fp') lookTo.set(...s.look);
   if (id === 'altar' && rtd.c) { rtd.anim = 'atk'; rtd.t0 = performance.now(); }  // enchanting = the character's attack swing
 }
@@ -985,7 +983,7 @@ const slotIn = (el, d) => { const s = document.createElement('div'); s.className
 [SP.potion, SP.potion, SP.scroll].forEach(d => slotIn($('gConsS'), d));
 for (let i = 0; i < 20; i++) $('gSeals').append(document.createElement('i'));
 document.querySelectorAll('#gui [data-go]').forEach(b => b.addEventListener('click', () => select(b.dataset.go)));
-$('infoClose').addEventListener('click', () => { if (state.close) return closeUp(null); $('info').hidden = true; state.sel = null; for (const k in tags) tags[k].setAttribute('aria-pressed', 'false'); showEnchant(); });
+$('infoClose').addEventListener('click', () => { if (state.close) return closeUp(null); $('info').hidden = true; state.sel = null; for (const k in tags) tags[k].setAttribute('aria-pressed', 'false'); showEnchant(); dispatchEvent(new Event('room-sel')); });
 
 // ---------- state & controls
 const state = {mode: 'dio', stage: 1, risk: 10, hard: false, tags: false, sel: null, fall: 0};
@@ -1021,7 +1019,7 @@ function setMode(m) {
   zoom = zoomT = m === 'dio' ? ZMAX : 1; camera.clearViewOffset(); camera.fov = m === 'dio' ? 36 : 68; camera.updateProjectionMatrix();   // the diorama opens fully zoomed out
   yaw = pitch = 0;
   if (m === 'fp') lookTo.set(...ST.find(x => x.id === (state.sel || 'door')).look);
-  $('hint').textContent = m === 'dio' ? 'WASD·클릭: 캐릭터 이동 · E: 가까이 살펴보기 · 휠: 확대/축소 · 드래그: 살짝 돌려 보기 · 이름표 클릭: 설명' : '← → : 둘러보기 · ↑ 천장 · ↓ 제단 · 휠: 확대/축소 · 드래그: 고개 돌리기';
+  $('hint').textContent = m === 'dio' ? 'WASD·클릭: 캐릭터 이동 · F: 장비 줍기/올려놓기 · E: 가까이 살펴보기 · 휠: 확대/축소 · 드래그: 살짝 돌려 보기 · 이름표 클릭: 설명' : '← → : 둘러보기 · ↑ 천장 · ↓ 제단 · 휠: 확대/축소 · 드래그: 고개 돌리기';
 }
 $('stage').addEventListener('input', e => { state.stage = +e.target.value; apply(); });
 $('risk').addEventListener('input', e => { state.risk = +e.target.value; apply(); });
@@ -1123,7 +1121,7 @@ function cuFit() {  // free rects around the info panel and the bottom UI; the b
 }
 function closeUp(id) {
   if (id) { state.close = id; cuSt = CU[id]; keys.clear(); moveTo = null; select(id); }
-  else if (state.close) { state.close = null; $('info').hidden = true; state.sel = null; for (const k in tags) tags[k].setAttribute('aria-pressed', 'false'); showEnchant(); }
+  else if (state.close) { state.close = null; $('info').hidden = true; state.sel = null; for (const k in tags) tags[k].setAttribute('aria-pressed', 'false'); showEnchant(); dispatchEvent(new Event('room-sel')); }
   view.classList.toggle('close', !!state.close);
   dockEnchant(state.close === 'altar');
 }
@@ -1136,8 +1134,8 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyE') { e.preventDefault(); closeUp(state.close ? null : state.near); }
   else if (e.code === 'Escape' && state.close) closeUp(null);
 });
-$('act').addEventListener('click', () => closeUp(state.close ? null : state.near));
-let actTxt = '', uiKey = '';
+$('act').addEventListener('click', () => actF ? doF() : closeUp(state.close ? null : state.near));
+let actTxt = '', uiKey = '', actF = false;
 function fitUI() {  // keep the info panel off the bottom UI on any screen shape: bar beside the panel if it fits there, else the panel stops above it and scrolls
   const W = view.clientWidth, vr = view.getBoundingClientRect(), il = W - 12 - Math.min(340, W - 24);
   const kids = [...$('gBar').children].filter(e => e.offsetParent), cw = kids.reduce((s, e) => s + e.offsetWidth + 10, -10);
@@ -1160,7 +1158,7 @@ function frame(t) {
   requestAnimationFrame(frame);
   if (document.hidden) { lastT = t; return; }
   const dt = Math.min(.05, (t - lastT) / 1000); lastT = t;
-  moveHero(dt); updateRat(dt); updateDrips(dt);
+  moveHero(dt); updateRat(dt); updateDrips(dt); updateThrows(dt);
   const s = t / 1000;
   // ceiling: follow stage, or fall
   let target = ceilY(state.stage), shake = 0;
@@ -1181,10 +1179,10 @@ function frame(t) {
     shineTex.offset.x = (s * .08) % 1; shine.material.opacity = .26 + .08 * Math.sin(s * 1.3);
     relics.forEach((g, i) => g.material.color.setScalar(.8 + .2 * Math.sin(s * 2 + i)));
     setLine.material.color.setHSL(.52, 1, .55 + .15 * Math.sin(s * 3));
-    mouth.material.emissiveIntensity = 2.5 + Math.sin(s * 2) * .8;
+    mouth.material.emissiveIntensity = 2.5 + Math.sin(s * 2) * .8 + mouthFlash * 6;
     const cf = .82 + .18 * Math.sin(s * 3.1) * Math.sin(s * 1.7 + 1); cellL.intensity = 6 * cf; cellM.color.setScalar(.75 + .25 * cf);
   }
-  altarL.intensity = 5 + state.risk / 9;
+  altarL.intensity = 5 + state.risk / 9; updatePlace(dt);
   if (!reduce) vhs.uniforms.time.value = s;
   if (glitch.enabled && !reduce) glitch.uniforms.time.value = s;
   if (vhs.enabled && !reduce) {  // UI band follows the shader's tracking band (uv y = 1 - fract(t * .07))
@@ -1230,9 +1228,10 @@ function frame(t) {
       for (const id in CU) { const c = CU[id], d = Math.hypot(hero.position.x - c.near[0], hero.position.z - c.near[1]); if (d < c.r && d < bd) { bd = d; best = id; } }
       state.near = cuK < .05 ? best : null;
     } else if (!state.close) state.near = null;
+    const ft = state.close ? '' : fText(state.near); actF = !!ft;
     if (state.close) { act.hidden = false; act.classList.add('back'); setAct('E 돌아가기'); }
-    else if (state.near) {
-      act.hidden = false; act.classList.remove('back'); setAct('E 살펴보기 · ' + ST.find(x => x.id === state.near).name);
+    else if (ft || state.near) {
+      act.hidden = false; act.classList.remove('back'); setAct(ft || 'E 살펴보기 · ' + ST.find(x => x.id === state.near).name);
       v.set(hero.position.x, 2.5, hero.position.z).project(camera);
       act.style.left = ((v.x + 1) / 2 * view.clientWidth) + 'px'; act.style.top = ((1 - v.y) / 2 * view.clientHeight) + 'px';
     } else act.hidden = true;
@@ -1265,13 +1264,91 @@ function frame(t) {
 resize(); apply(); setMode('dio'); requestAnimationFrame(frame);
 // hooks for the playable build (play.js): the room shows the game's state
 const CODE_SP = {melee: 'sword', ranged: 'sword', magic: 'sword', armor: 'helmet', helmet: 'helmet', boots: 'boots', ring: 'ring', necklace: 'ring'};
+// floor items: each new one is tossed out of the tribute window's slot and lands on the floor in front of it
+const floorItems = new Map(), THROW_FROM = new THREE.Vector3(4.1, 1.2, -4.25), ITEM_SZ = .55;
+const SPOTS = [[3.3, -2.2], [4.0, -1.8], [4.6, -2.2], [3.6, -1.3], [4.4, -1.3], [3.0, -1.6], [4.9, -1.6], [3.9, -.8]];
+let mouthFlash = 0, carried = null;   // carried: id of the floor item the character holds
+function setFloor(list) {
+  const want = new Set(list.map(x => x.id));
+  for (const [id, o] of floorItems) if (!want.has(id)) { room.remove(o.s); o.s.material.map?.dispose(); o.s.material.dispose(); floorItems.delete(id); if (carried === id) carried = null; }
+  let k = 0;
+  for (const x of list) {
+    if (floorItems.has(x.id)) continue;
+    const used = new Set([...floorItems.values()].map(o => o.spot));
+    let spot = SPOTS.findIndex((_, i) => !used.has(i)); if (spot < 0) spot = floorItems.size % SPOTS.length;
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({map: new THREE.Texture(), transparent: true, alphaTest: .4, color: 0xddd0d8}));
+    s.center.set(.5, .5); setTex(s, icon(...SP[CODE_SP[x.icon] || 'sword'], 64, 64), ITEM_SZ); loadIcon(x.icon, im => setTex(s, im, ITEM_SZ));
+    const [fx, fz] = SPOTS[spot], o = {s, spot, x: fx + (Math.random() - .5) * .2, z: fz + (Math.random() - .5) * .2, d: .25 + k * .45, k: 0, b: 0, dir: Math.random() < .5 ? -1 : 1, launched: false, name: x.name || ''};
+    k++; room.add(s); floorItems.set(x.id, o);
+    if (reduce) { o.k = 1; o.b = 1; o.launched = true; s.position.set(o.x, ITEM_SZ / 2, o.z); }
+    else { s.visible = false; s.position.copy(THROW_FROM); }
+  }
+}
+function updateThrows(dt) {
+  mouthFlash = Math.max(0, mouthFlash - dt * 2.5);
+  for (const [id, o] of floorItems) {
+    if (id === carried) { o.s.visible = hero.visible; o.s.material.rotation = 0; o.s.position.set(hero.position.x, hero.position.y + 1.9, hero.position.z + .05); continue; }
+    if (o.b >= 1) continue;
+    if (o.d > 0) { o.d -= dt; continue; }
+    if (!o.launched) { o.launched = true; o.s.visible = true; mouthFlash = 1; }
+    const s = o.s, A = THROW_FROM, y0 = ITEM_SZ / 2;
+    if (o.k < 1) {
+      o.k = Math.min(1, o.k + dt / .75); const k = o.k;
+      s.position.set(A.x + (o.x - A.x) * k, A.y + (y0 - A.y) * k + 4 * 1.3 * k * (1 - k), A.z + (o.z - A.z) * k);
+      s.material.rotation = o.dir * (1 - k) * Math.PI * 3;
+      if (k >= 1) for (let i = 0; i < 4; i++) { const a = i / 4 * 6.28; puff(o.x, o.z, Math.cos(a), Math.sin(a)); }
+    } else {
+      o.b = Math.min(1, o.b + dt / .3);
+      s.position.y = y0 + .15 * Math.sin(Math.PI * o.b); s.material.rotation = 0;
+    }
+  }
+}
 let altarTok = 0;
 function showOnAltar(id) {   // id: an icon id (art/icons/<id>.png, code sprite while it is missing) or null for an empty altar
   const tok = ++altarTok; item.visible = !!id; if (!id) return;
   setTex(item, icon(...SP[CODE_SP[id]], 64, 64), 1);
   loadIcon(id, im => tok === altarTok && setTex(item, im, 1));
 }
-window.room = {state, apply, showOnAltar, kr, icon, SP, loadIcon, CODE_SP,
+// placing on the altar: the item arcs from the character's hands onto the altar, then the runes flare and dust puffs off the slab
+let placeA = null, placeFlash = 0;
+function updatePlace(dt) {
+  if (placeA) {
+    placeA.k = Math.min(1, placeA.k + dt / .5); const k = placeA.k, f = placeA.from;
+    item.position.set(f.x * (1 - k), f.y + (1.15 - f.y) * k + 1.3 * k * (1 - k), f.z + (.4 - f.z) * k);
+    item.material.rotation = -placeA.dir * (1 - k) * Math.PI * 2;
+    if (k >= 1) {
+      placeA = null; item.position.set(0, 1.15, .4); item.material.rotation = 0; placeFlash = 1;
+      for (let i = 0; i < 8; i++) { const a = i / 8 * 6.28, d = puff(Math.cos(a) * .55, .4 + Math.sin(a) * .45, Math.cos(a), Math.sin(a)); if (d) d.p.position.y = 1.04; }
+    }
+  }
+  if (placeFlash > 0) {
+    placeFlash = Math.max(0, placeFlash - dt * 1.8);
+    altarL.intensity += placeFlash * 30; rune.scale.setScalar(1 + placeFlash * .4);
+  }
+}
+// F: pick up a landed floor item, carry it, and put it on the altar (or drop it where you stand)
+function nearItem() { let best = null, bd = .9; for (const [id, o] of floorItems) { if (o.b < 1 || id === carried) continue; const d = Math.hypot(hero.position.x - o.x, hero.position.z - o.z); if (d < bd) { bd = d; best = id; } } return best; }
+const nearAltar = () => Math.hypot(hero.position.x, hero.position.z - .4) < 1.9;
+const canF = () => state.mode === 'dio' && !state.close && rtd.c && hero.visible;
+function fText(near) {
+  if (!canF()) return '';
+  if (carried != null) return nearAltar() ? 'F 올려놓기 · 부여 제단' : near ? '' : 'F 내려놓기';
+  const id = nearItem(); return id != null ? 'F 줍기 · ' + floorItems.get(id).name : '';
+}
+function doF() {
+  if (!canF()) return;
+  if (carried != null) {
+    const o = floorItems.get(carried); if (!o) { carried = null; return; }
+    if (nearAltar()) { const from = o.s.position.clone(); if (window.room.onPlace?.(carried) && !reduce) placeA = {from, k: 0, dir: face}; return; }   // the game takes it; setFloor then removes the sprite
+    o.x = hero.position.x; o.z = hero.position.z; o.s.position.set(o.x, ITEM_SZ / 2, o.z); carried = null; return;
+  }
+  const id = nearItem(); if (id != null) carried = id;
+}
+addEventListener('keydown', e => {
+  if (e.code !== 'KeyF' || e.repeat || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+  if (!canF()) return; e.preventDefault(); doF();
+});
+window.room = {state, apply, showOnAltar, setFloor, kr, icon, SP, loadIcon, CODE_SP,
   swing() { if (rtd.c) { rtd.anim = 'atk'; rtd.t0 = performance.now(); } },
   fall() { if (!state.fall) state.fall = performance.now(); }};
 dispatchEvent(new Event('room-ready'));

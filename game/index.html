@@ -421,7 +421,7 @@ const heroTex = new THREE.CanvasTexture(hcv); heroTex.magFilter = heroTex.minFil
 const hero = new THREE.Sprite(new THREE.SpriteMaterial({map: heroTex, transparent: true, alphaTest: .4, color: 0xddd0d8}));
 hero.scale.set(56 * .065, 40 * .065, 1); hero.position.set(1.4, 0, .95); hero.visible = false; room.add(hero);
 const rtd = {chars: null, img: {}, c: null, anim: 'idle', t0: 0};
-let face = 1, moveTo = null; const keys = new Set();
+let face = 1, moveTo = null, path = []; const keys = new Set();
 const dustPool = [];
 for (let i = 0; i < 28; i++) { const p = sprite(`..dd..
 .dDDd.
@@ -442,20 +442,86 @@ function puff(x, z, bx, bz) {
   d.vx = bx * .7 + (Math.random() - .5) * .3; d.vz = bz * .7; d.vy = .5 + Math.random() * .4; return d;
 }
 function setFace(f) { if (f === face) return; face = f; if (rtd.c) hero.center.x = f < 0 ? rtd.c.pv[0] / 56 : 1 - rtd.c.pv[0] / 56; }
+// collision: footprints of the big furniture on the floor, grown by the character's radius (.25). rects [x0, z0, x1, z1], circles [x, z, r]
+const BLOCK_R = [
+  [-1.15, -.45, 1.15, 1.25],                       // altar
+  [2.85, -5, 5.35, -3.67],                          // tribute window
+  [2.44, -4.2, 3.56, -3.09], [4.72, -4.2, 5.78, -3.02], [4.5, -3.3, 5.4, -2.4],   // crates
+  [-4.8, -5, -2.0, -4.12],                          // relic cabinet
+  [-6, -2.5, -5.2, .9],                             // storage shelf
+  [4.45, -.35, 6, 2.15],                            // workbench
+  [4.98, 2.9, 6, 4.25],                             // lying barrel
+];
+const BLOCK_C = [[4.15, 1.25, .58], [5.35, 2.5, .63], [4.65, 2.75, .55], [5.4, -.7, .61]];   // chair, standing barrels
+const MX0 = -5.3, MX1 = 5.3, MZ0 = -4.4, MZ1 = 4.6;
+const blocked = (x, z) => BLOCK_R.some(([a, b, c, d]) => x > a && x < c && z > b && z < d) || BLOCK_C.some(([cx, cz, r]) => (x - cx) ** 2 + (z - cz) ** 2 < r * r);
+// click-to-move: A* on a .2 grid around the furniture, then the path is pulled straight where the way is clear
+const GS = .2, GX = Math.round((MX1 - MX0) / GS) + 1, GZ = Math.round((MZ1 - MZ0) / GS) + 1, GN = GX * GZ;
+const gx = k => MX0 + (k % GX) * GS, gz = k => MZ0 + ((k / GX) | 0) * GS;
+let freeG = null;
+const free = k => (freeG ||= Uint8Array.from({length: GN}, (_, i) => blocked(gx(i), gz(i)) ? 0 : 1))[k];
+const cellOf = (x, z) => Math.max(0, Math.min(GZ - 1, Math.round((z - MZ0) / GS))) * GX + Math.max(0, Math.min(GX - 1, Math.round((x - MX0) / GS)));
+function nearestFree(k) {
+  if (free(k)) return k;
+  const seen = new Uint8Array(GN), q = [k]; seen[k] = 1;
+  for (let i = 0; i < q.length; i++) {
+    const c = q[i], cx = c % GX;
+    for (const [n, ok] of [[c - 1, cx > 0], [c + 1, cx < GX - 1], [c - GX, c >= GX], [c + GX, c < GN - GX]]) {
+      if (!ok || seen[n]) continue; if (free(n)) return n; seen[n] = 1; q.push(n);
+    }
+  }
+  return -1;
+}
+const clearLine = (ax, az, bx, bz) => { const n = Math.ceil(Math.hypot(bx - ax, bz - az) / .05); for (let i = 1; i <= n; i++) if (blocked(ax + (bx - ax) * i / n, az + (bz - az) * i / n)) return false; return true; };
+function findPath(x, z, tx, tz) {
+  if (blocked(tx, tz)) { const k = nearestFree(cellOf(tx, tz)); if (k < 0) return null; tx = gx(k); tz = gz(k); }
+  if (clearLine(x, z, tx, tz)) return [{x: tx, z: tz}];
+  const s = nearestFree(cellOf(x, z)), t = nearestFree(cellOf(tx, tz)); if (s < 0 || t < 0) return null;
+  const g = new Float32Array(GN).fill(Infinity), f = new Float32Array(GN).fill(Infinity), from = new Int32Array(GN).fill(-1), done = new Uint8Array(GN), h = [];
+  const est = k => { const ax = Math.abs(gx(k) - gx(t)), az = Math.abs(gz(k) - gz(t)); return Math.max(ax, az) + .414 * Math.min(ax, az); };
+  const push = k => { let i = h.push(k) - 1; while (i) { const p = (i - 1) >> 1; if (f[h[p]] <= f[h[i]]) break; [h[p], h[i]] = [h[i], h[p]]; i = p; } };
+  const pop = () => { const top = h[0], last = h.pop(); if (h.length) { h[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < h.length && f[h[l]] < f[h[m]]) m = l; if (r < h.length && f[h[r]] < f[h[m]]) m = r; if (m === i) break; [h[m], h[i]] = [h[i], h[m]]; i = m; } } return top; };
+  g[s] = 0; f[s] = est(s); push(s);
+  while (h.length) {
+    const c = pop(); if (done[c]) continue; done[c] = 1; if (c === t) break;
+    const cx = c % GX, cz = (c / GX) | 0;
+    for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+      if (!dx && !dz) continue;
+      const nx = cx + dx, nz = cz + dz; if (nx < 0 || nz < 0 || nx >= GX || nz >= GZ) continue;
+      const n = nz * GX + nx; if (!free(n) || done[n]) continue;
+      if (dx && dz && (!free(cz * GX + nx) || !free(nz * GX + cx))) continue;   // no cutting corners
+      const ng = g[c] + (dx && dz ? 1.414 : 1) * GS;
+      if (ng < g[n]) { g[n] = ng; f[n] = ng + est(n); from[n] = c; push(n); }
+    }
+  }
+  if (!done[t]) return null;
+  const pts = []; for (let k = t; k !== s && k >= 0; k = from[k]) pts.unshift({x: gx(k), z: gz(k)});
+  pts.unshift({x: gx(s), z: gz(s)});
+  pts[pts.length - 1] = {x: tx, z: tz};
+  const out = []; let px = x, pz = z, i = 0;
+  while (i < pts.length) {   // string pulling: jump to the farthest point still in a clear line
+    let j = pts.length - 1; while (j > i && !clearLine(px, pz, pts[j].x, pts[j].z)) j--;
+    out.push(pts[j]); px = pts[j].x; pz = pts[j].z; i = j + 1;
+  }
+  return out;
+}
 function moveHero(dt) {
   updateDust(dt);
   if (!rtd.c || !hero.visible || state.close) return;
   let dx = (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0), dz = (keys.has('KeyS') ? 1 : 0) - (keys.has('KeyW') ? 1 : 0), left = Infinity;
-  if (dx || dz) moveTo = null;
-  else if (moveTo) { const ex = moveTo.x - hero.position.x, ez = moveTo.z - hero.position.z; left = Math.hypot(ex, ez); if (left < .06) moveTo = null; else { dx = ex / left; dz = ez / left; } }
+  if (dx || dz) { moveTo = null; path = []; }
+  else if (moveTo) {
+    let ex, ez;
+    for (;;) { ex = moveTo.x - hero.position.x; ez = moveTo.z - hero.position.z; left = Math.hypot(ex, ez); if (left >= .06 || !path.length) break; moveTo = path.shift(); }
+    if (left < .06) moveTo = null; else { dx = ex / left; dz = ez / left; }
+  }
   const moving = dx || dz, px0 = hero.position.x, pz0 = hero.position.z;
   if (moving) {
     const n = Math.hypot(dx, dz), sp = Math.min(4.5 * dt, left) / n;
-    const blocked = (x, z) => Math.abs(x) < 1.15 && z > -.45 && z < 1.25;
     const nx = Math.max(-5.3, Math.min(5.3, hero.position.x + dx * sp)), nz = Math.max(-4.4, Math.min(4.6, hero.position.z + dz * sp));
     if (!blocked(nx, hero.position.z)) hero.position.x = nx;
     if (!blocked(hero.position.x, nz)) hero.position.z = nz;
-    if (moveTo && hero.position.x === px0 && hero.position.z === pz0) moveTo = null;   // clicked target is behind the altar: stop where it blocks
+    if (moveTo && hero.position.x === px0 && hero.position.z === pz0) { moveTo = null; path = []; }   // fully stuck: give up instead of walking on the spot
     if (Math.abs(dx) > .15) setFace(dx > 0 ? 1 : -1);
     if (!reduce) { hop += dt * 13; hopY = Math.abs(Math.sin(hop)) * .14; }
     dustT -= dt; if (dustT <= 0) { dustT = .07; puff(hero.position.x, hero.position.z, -dx / n, -dz / n); }
@@ -1050,7 +1116,10 @@ view.addEventListener('pointerup', e => {
   yaw = d.yaw; pitch = d.pitch;
   const r = view.getBoundingClientRect(); clickNdc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
   clickRay.setFromCamera(clickNdc, camera);
-  if (clickRay.ray.intersectPlane(floorPl, clickHit)) moveTo = {x: Math.max(-5.3, Math.min(5.3, clickHit.x)), z: Math.max(-4.4, Math.min(4.6, clickHit.z))};
+  if (clickRay.ray.intersectPlane(floorPl, clickHit)) {
+    path = findPath(hero.position.x, hero.position.z, Math.max(-5.3, Math.min(5.3, clickHit.x)), Math.max(-4.4, Math.min(4.6, clickHit.z))) || [];
+    moveTo = path.shift() || null;
+  }
 });
 addEventListener('keydown', e => {
   if (!['KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(e.code) || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || state.mode !== 'dio') return;

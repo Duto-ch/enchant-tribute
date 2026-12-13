@@ -263,16 +263,27 @@ export class Game {
     else return false;
     this.sel = null; return true;
   }
-  canTribute() { return this.phase === 'play' && this.altar && !this.altar.mustEnchant; }
-  tribute() {
-    if (!this.canTribute()) return false;
-    this.pile.push(this.altar); this.say(`상납: ${itemName(this.altar)} ${Math.round(this.value(this.altar))}G`); this.altar = null; return true;
+  lift() {   // altar -> floor: the character takes the item back up to carry it to the shelf or the tribute window
+    if (this.phase !== 'play' || !this.altar) return null;
+    const it = this.altar; this.altar = null; this.sel = null; this.floor.push(it); return it.id;
   }
-  canStore() { return this.phase === 'play' && this.altar && this.storage.length < this.storageCap(); }
-  store() {
-    if (!this.canStore()) return false;
-    delete this.altar.mustEnchant; delete this.altar.aim; delete this.altar.blessed;
-    this.storage.push(this.altar); this.altar = null; return true;
+  take(id) {   // storage -> floor, in the character's hands; it must be enchanted once before it can be tributed
+    const i = this.phase === 'play' ? this.storage.findIndex(x => x.id === id) : -1;
+    if (i < 0) return false;
+    const it = this.storage.splice(i, 1)[0]; it.mustEnchant = true; this.floor.push(it); return true;
+  }
+  held(id) { return id == null ? this.altar : this.floor.find(x => x.id === id); }   // no id: the altar's item; else a carried floor item
+  unhold(it) { if (it === this.altar) this.altar = null; else this.floor.splice(this.floor.indexOf(it), 1); }
+  canTribute(id) { const it = this.held(id); return this.phase === 'play' && !!it && !it.mustEnchant; }
+  tribute(id) {
+    if (!this.canTribute(id)) return false;
+    const it = this.held(id); this.pile.push(it); this.say(`상납: ${itemName(it)} ${Math.round(this.value(it))}G`); this.unhold(it); return true;
+  }
+  canStore(id) { return this.phase === 'play' && !!this.held(id) && this.storage.length < this.storageCap(); }
+  store(id) {
+    if (!this.canStore(id)) return false;
+    const it = this.held(id); delete it.mustEnchant; delete it.aim; delete it.blessed;
+    this.storage.push(it); this.unhold(it); return true;
   }
   canEnchant() { return this.phase === 'play' && this.altar && !this.maxed(this.altar); }
 

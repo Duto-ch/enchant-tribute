@@ -1214,7 +1214,7 @@ function cuFit() {  // free rects around the info panel and the bottom UI; the b
   const vr = view.getBoundingClientRect(), W = vr.width, H = vr.height;
   const rel = el => { const r = el.getBoundingClientRect(); return {l: r.left - vr.left, t: r.top - vr.top, w: r.width, b: r.bottom - vr.top}; };
   const top = el => el.hidden || !el.offsetParent ? H : rel(el).t;
-  const ir = rel($('info')), gi = $('gItem').hidden ? null : rel($('gItem'));
+  const bp = [$('gItem'), $('pStation')].find(el => el && !el.hidden), ir = rel($('info')), gi = bp ? rel(bp) : null;   // pStation: play.js's shelf / tribute window panel
   let x1 = W, y0 = 0;
   if (ir.w < W * .6) x1 = ir.l - 8; else y0 = ir.b + 8;   // panel on the right, or across the top on a phone
   const rects = [[x1, y0, Math.min(top($('hint')), top($('act')), gi ? gi.t : H) - 8]];   // [right edge, top, bottom], left edge 0
@@ -1332,7 +1332,7 @@ function frame(t) {
     camera.position.copy(dioAt).add(v); baseAt.copy(dioAt); camera.position.x += panX; baseAt.x += panX;
     cuK += ((state.close ? 1 : 0) - cuK) * (reduce ? 1 : Math.min(1, dt * 4.5)); if (Math.abs(cuK - (state.close ? 1 : 0)) < .002) cuK = state.close ? 1 : 0;
     cuE = cuK * cuK * (3 - 2 * cuK);
-    if (state.close) { const k = `${state.close}|${state.stage}|${view.clientWidth}|${view.clientHeight}|${$('info').offsetTop}|${$('info').offsetHeight}|${$('gItem').hidden}|${$('act').className}|${$('hint').offsetHeight}`; if (k !== cuKey) { cuKey = k; cuFit(); } }
+    if (state.close) { const k = `${state.close}|${state.stage}|${view.clientWidth}|${view.clientHeight}|${$('info').offsetTop}|${$('info').offsetHeight}|${$('gItem').hidden}|${$('pStation')?.offsetHeight}|${$('act').className}|${$('hint').offsetHeight}`; if (k !== cuKey) { cuKey = k; cuFit(); } }
     if (cuE > 0 && cuSt) { camera.position.lerp(cuPos, cuE); baseAt.lerp(cuAt, cuE); }
     camera.lookAt(baseAt);
     const ox = cuOff[0] * cuE, oy = cuOff[1] * cuE;   // slide the picture so the station sits in the free rect
@@ -1358,7 +1358,8 @@ function frame(t) {
     const ft = state.close ? '' : fText(state.near); actF = !!ft;
     if (state.close) { act.hidden = false; act.classList.add('back'); setAct('E 돌아가기'); }
     else if (ft || state.near) {
-      act.hidden = false; act.classList.remove('back'); setAct(ft || 'E 살펴보기 · ' + ST.find(x => x.id === state.near).name);
+      const verb = carried != null && {shelf: 'E 보관 · ', statue: 'E 상납 · '}[state.near] || 'E 살펴보기 · ';   // carrying: the shelf and the tribute window take it
+      act.hidden = false; act.classList.remove('back'); setAct(ft || verb + ST.find(x => x.id === state.near).name);
       v.set(hero.position.x, 2.5, hero.position.z).project(camera);
       act.style.left = ((v.x + 1) / 2 * view.clientWidth) + 'px'; act.style.top = ((1 - v.y) / 2 * view.clientHeight) + 'px';
     } else act.hidden = true;
@@ -1531,7 +1532,11 @@ const canF = () => state.mode === 'dio' && !state.close && rtd.c && hero.visible
 function fText(near) {
   if (!canF()) return '';
   if (carried != null) return nearAltar() ? 'Space 올려놓기 · 부여 제단' : near ? '' : 'Space 내려놓기';
-  const id = nearItem(); return id != null ? 'Space 줍기 · ' + floorItems.get(id).name : '';
+  const id = nearItem(); return id != null ? 'Space 줍기 · ' + floorItems.get(id).name : nearAltar() && item.visible ? 'Space 들기 · 제단 위 장비' : '';
+}
+function hold(id) {   // put a floor item the game just made (lifted off the altar, taken off the shelf) straight into the character's hands
+  const o = floorItems.get(id); if (!o) return;
+  carried = id; Object.assign(o, {d: 0, k: 1, b: 1, launched: true}); o.s.visible = true;
 }
 function doF() {
   if (!canF()) return;
@@ -1541,6 +1546,7 @@ function doF() {
     o.x = hero.position.x; o.z = hero.position.z; o.s.position.set(o.x, ITEM_SZ / 2, o.z); carried = null; return;
   }
   const id = nearItem(); if (id != null) carried = id;
+  else if (nearAltar() && item.visible) hold(window.room.onLift?.());
 }
 addEventListener('keydown', e => {
   if (e.code !== 'Space' || e.repeat || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
@@ -1561,7 +1567,7 @@ function setShelf(list) {   // list: [{icon, set}] in storage order; same-set ne
 }
 const setRelics = n => relics.forEach((g, i) => { g.visible = i < n; });
 const setBench = kinds => benchItems.forEach((o, i) => { o.potion.visible = kinds[i] === 'potion'; o.scroll.visible = kinds[i] === 'scroll'; });
-window.room = {state, apply, showOnAltar, setAltarFx, setFloor, setShelf, setRelics, setBench, dropFromAltar: id => dropIds.add(id), kr, icon, SP, loadIcon, CODE_SP,
+window.room = {state, apply, showOnAltar, setAltarFx, setFloor, setShelf, setRelics, setBench, dropFromAltar: id => dropIds.add(id), kr, icon, SP, loadIcon, CODE_SP, hold, held: () => carried,
   swing() { if (rtd.c) { rtd.anim = 'atk'; rtd.t0 = performance.now(); } },
   fall() { if (!state.fall) state.fall = performance.now(); }};
 dispatchEvent(new Event('room-ready'));

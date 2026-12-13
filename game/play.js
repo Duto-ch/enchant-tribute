@@ -34,9 +34,7 @@ const optFull = (it, o) => { const r = rollPos(it, o); return `<span class="${r 
 const gui = $('gui');
 gui.insertAdjacentHTML('beforeend', `
 <div id="play">
-  <div class="pcol">
-    <section class="gp" id="pStore" aria-label="보관함"><h3>보관함 <small id="pStoreN"></small></h3><div id="pStoreL"></div></section>
-  </div>
+  <div class="pcol"></div>
   <div class="pmid">
     <section class="gp" id="pLog" aria-live="polite" aria-label="기록"></section>
     <section class="gp" id="pAltar" aria-label="제단"></section>
@@ -45,7 +43,8 @@ gui.insertAdjacentHTML('beforeend', `
 </div>
 <section class="gp" id="pModal" role="dialog" aria-modal="true" hidden></section>`);
 view.classList.add('play'); gui.append($('pAltar'));
-$('gCons').insertAdjacentHTML('beforeend', '<button id="pConfirm" data-a="confirm">상납 확정</button>');
+// station panel: the shelf's and the tribute window's UI, shown only in their close-ups (walk there, E)
+$('gBar').insertAdjacentHTML('beforeend', '<section class="gp" id="pStation" aria-live="polite" hidden></section>');
 const CICON = {};
 const consIcon = c => CICON[c] ||= room.icon(...room.SP[/물약|마나|가루|정화|촛불/.test(c) ? 'potion' : 'scroll'], 44, 44).toDataURL();   // the altar panel only shows while the altar is called up
 for (const id of ['stage', 'risk', 'hard', 'fall']) { const el = $(id), grp = el.closest('.grp'); (id === 'stage' || id === 'risk' ? grp : el).style.display = 'none'; }
@@ -77,6 +76,7 @@ function dissolveOut(el, tok) {
   };
   step();
 }
+room.onLift = () => { const id = g.lift(); render(); return id; };   // Space at the altar: take its item back up
 room.onPlace = id => { const prev = g.altar, ok = g.place(id); if (ok && prev) room.dropFromAltar?.(prev.id); render(); return ok; };   // a replaced altar item falls off in front   // F at the altar with a carried floor item
 const newGame = () => { runN++; g = window.game = new Game(); intro = true; overAt = 0; render(); };   // window.game: for poking at the rules from the console
 
@@ -85,12 +85,12 @@ function render() {
   if (!g) return;
   const play = g.phase === 'play', it = g.altar, called = S.sel === 'altar', pa = $('pAltar');
   pa.hidden = !called; if (!S.close) pa.style.left = pa.style.top = pa.style.bottom = '';
-  // floor and storage
-  const row = (x, a) => `<button class="irow" data-a="${a}" data-id="${x.id}" ${play && !it ? '' : 'disabled'}>${img(x)}<span><b>${nameOf(x)}</b> ${tag(x)}<small>${esc(optsLine(x))}</small></span><i>${G(g.value(x))}</i></button>`;
-  $('pStoreN').textContent = `${g.storage.length} / ${g.storageCap()}`;
-  $('pStoreL').innerHTML = g.storage.map(x => row(x, 'place')).join('') || '<p class="dim">비었다 · 세트 문장 아이템을 모아 두는 곳</p>';
+  // the item in the character's hands (a floor item), and storage rows: picking one takes it out into empty hands
+  const hi = g.floor.find(x => x.id === room.held?.()), held = hi ? hi.id : null;   // the game's word wins: a just-stored item can still be in the room's hands until setFloor below
+  const row = (x, a) => `<button class="irow" data-a="${a}" data-id="${x.id}" ${play && held == null ? '' : 'disabled'}>${img(x)}<span><b>${nameOf(x)}</b> ${tag(x)}<small>${esc(optsLine(x))}</small></span><i>${G(g.value(x))}</i></button>`;
+  const hand = (a, ok, no) => hi ? `<button class="irow" data-a="${a}" ${ok ? '' : 'disabled'}>${img(hi)}<span><b>${ok ? a === 'store' ? '보관하기' : '상납하기' : no}</b> ${nameOf(hi)}</span><i>${G(g.value(hi))}</i></button>` : '';
   // altar
-  if (!it) $('pAltar').innerHTML = `<h3>부여 제단</h3><p class="dim">${play ? (g.floor.length ? '바닥의 장비를 스페이스바로 주워 와 제단 앞에서 다시 스페이스바로 올리거나, 보관함에서 고르세요.' : '바닥이 비었습니다. 오른쪽 상납함에서 상납을 확정하세요.') : ''}</p>`;
+  if (!it) $('pAltar').innerHTML = `<h3>부여 제단</h3><p class="dim">${play ? (g.floor.length ? '바닥의 장비를 스페이스바로 주워 와 제단 앞에서 다시 스페이스바로 올리세요. 보관 선반에서 꺼내 올 수도 있습니다.' : '바닥이 비었습니다. 상납 창구에서 상납을 확정하세요.') : ''}</p>`;
   else {
     const cap = g.cap(), sr = g.successRate(it), safe = g.relics.has('견습생의 마법서') && it.n < 3;
     const opts = Object.entries(it.opts).map(([o, t]) => `<li><button data-a="sel" data-o="${esc(o)}" aria-pressed="${g.sel === o}">${optFull(it, o)}${t >= cap ? ' <small>최대</small>' : ''}${it.aim === o ? ' <small>◎ 지정</small>' : ''}</button></li>`);
@@ -105,9 +105,6 @@ function render() {
   }
   // tribute pile
   const pileOn = play || g.phase === 'over', total = pileOn ? g.total() : 0, target = play ? g.target : g.baseTarget * g.tmult, ok = total >= target;
-  const pc = $('pConfirm'); pc.hidden = !play; pc.disabled = !g.canConfirm(); pc.classList.toggle('short', play && !ok);
-  pc.textContent = !g.canConfirm() || ok ? '상납 확정' : g.forgive ? '확정 (미달 · 유예 사용)' : '확정 (미달!)';
-  pc.title = g.canConfirm() ? '' : '바닥과 제단을 비우면 확정할 수 있습니다';
   const groups = pileOn ? g.groups() : [];
   const pileHtml = `<h3>상납함 <small>${g.pile?.length || 0}개</small></h3>
     <div class="ptot"><b class="${ok ? 'ok' : ''}">${G(total)}</b> / ${G(target)}</div>
@@ -116,6 +113,14 @@ function render() {
     <ul class="plist">${groups.map(gr => `<li>${gr.length > 1 ? `<small>세트 ${SET_NAME[gr[0].special[1]]} ×${g.setMult(gr).toFixed(1)}</small>` : ''}${gr.map(x => `<span>${nameOf(x)} ${G(g.value(x))}</span>`).join('')}</li>`).join('')}</ul>
     ${g.pile?.length >= 3 && g.rev['의식'] ? `<p class="dim">의식 +${10 * g.rev['의식']}%</p>` : ''}
 `;
+  {
+    const st = $('pStation'), at = play ? S.close : null;
+    st.hidden = at !== 'shelf' && at !== 'statue';
+    if (at === 'shelf') st.innerHTML = `<h3>보관 선반 <small>${g.storage.length} / ${g.storageCap()}</small></h3>${hand('store', g.canStore(held), '선반이 가득 찼다')}
+      ${g.storage.map(x => row(x, 'take')).join('') || '<p class="dim">비었다 · 세트 문장 아이템을 모아 두는 곳</p>'}
+      ${g.storage.length ? `<p class="dim">${hi ? '손이 비어야 꺼낼 수 있습니다' : '고르면 손에 들고 나옵니다 · 한 번 부여해야 상납할 수 있습니다'}</p>` : ''}`;
+    else if (at === 'statue') st.innerHTML = hand('tribute', g.canTribute(held), '한 번 부여해야 상납할 수 있다') + pileHtml;
+  }
   // altar panel: the room's own enchant panel (#gItem), shown while the altar is called up
   {
     const gi = $('gItem'), cap = g.cap();
@@ -123,11 +128,11 @@ function render() {
     gi.querySelector('.gHead h3').innerHTML = it ? `${nameOf(it)} <small>${TYPE_NAME[it.type]}</small> ${tag(it)}` : '부여 제단';
     $('gItemI').innerHTML = it ? img(it) : '';
     $('pASub').innerHTML = it ? `값 <b class="val">${G(g.value(it))}</b> · 성공률 <b>${pct(g.successRate(it))}</b>${it.blessed ? ' (축복)' : ''} · 부여 ${it.n}회 · 상한 T${cap}` : '';
-    const ol = it ? Object.entries(it.opts).map(([o, t]) => `<li><button data-a="sel" data-o="${esc(o)}" aria-pressed="${g.sel === o}">${optFull(it, o)}${t >= cap ? ' <small>최대</small>' : ''}${it.aim === o ? ' <small>◎ 지정</small>' : ''}</button></li>`) : [`<li>${play ? (g.floor.length ? '바닥의 장비를 스페이스바로 주워 와 올리거나 보관함에서 고르세요' : '바닥이 비었습니다 · 아래 상납 확정을 누르세요') : '빈 제단'}</li>`];
+    const ol = it ? Object.entries(it.opts).map(([o, t]) => `<li><button data-a="sel" data-o="${esc(o)}" aria-pressed="${g.sel === o}">${optFull(it, o)}${t >= cap ? ' <small>최대</small>' : ''}${it.aim === o ? ' <small>◎ 지정</small>' : ''}</button></li>`) : [`<li>${play ? (g.floor.length ? '바닥의 장비를 스페이스바로 주워 와 올리세요 · 보관 선반에서 꺼내 와도 됩니다' : '바닥이 비었습니다 · 상납 창구에서 상납을 확정하세요') : '빈 제단'}</li>`];
     if (it) for (let i = ol.length; i < it.slots; i++) ol.push('<li>빈 옵션 칸</li>');
     gi.querySelector('.gOpts').innerHTML = ol.join('');
-    $('pANote').innerHTML = it?.mustEnchant ? '<p class="warn">보관함에서 꺼낸 아이템: 한 번 부여해야 상납할 수 있습니다.</p>' : '';
-    gi.querySelector('.gAct').innerHTML = `<button data-a="enchant" ${it && g.canEnchant() && called ? '' : 'disabled'}>${it && g.maxed(it) ? '더 오를 수 없음' : '부여'}</button><button data-a="tribute" ${g.canTribute() ? '' : 'disabled'}>상납</button><button data-a="store" ${g.canStore() ? '' : 'disabled'}>보관</button>`;
+    $('pANote').innerHTML = it?.mustEnchant ? '<p class="warn">보관함에서 꺼낸 아이템: 한 번 부여해야 상납할 수 있습니다.</p>' : it ? '<p class="dim">다 되면 제단 앞에서 스페이스바로 다시 들어 상납 창구나 보관 선반으로 가져가세요.</p>' : '';
+    gi.querySelector('.gAct').innerHTML = `<button data-a="enchant" ${it && g.canEnchant() && called ? '' : 'disabled'}>${it && g.maxed(it) ? '더 오를 수 없음' : '부여'}</button>`;
   }
   // consumables, relics, revelations
   const cons = Object.entries(g.cons).filter(([, n]) => n > 0);
@@ -166,7 +171,7 @@ function modal() {
     <ul class="help">
       <li>스테이지마다 바닥에 장비 3개가 떨어집니다. 하나씩 <b>스페이스바</b>로 주워 제단까지 가져가 다시 <b>스페이스바</b>로 올린 뒤 마법을 부여하면 옵션이 붙고 티어가 올라 값이 오릅니다.</li>
       <li>부여할 때마다 <b>파괴 확률</b>이 쌓입니다(성공하면 조금, 실패하면 많이). 실패하면 옵션 하나의 티어가 내려갑니다. 부서진 아이템은 사라집니다.</li>
-      <li>다 된 아이템은 <b>상납</b>하거나 <b>보관</b>합니다. 바닥과 제단을 비운 뒤 상납을 확정하세요. 합계가 목표액에 못 미치면 가시 천장이 떨어집니다.</li>
+      <li>다 된 아이템은 제단에서 다시 <b>스페이스바</b>로 들어 <b>상납 창구</b>나 <b>보관 선반</b>으로 가져가 <b>E</b>로 창을 열어 상납하거나 보관합니다. 바닥과 제단을 비운 뒤 상납 창구에서 상납을 확정하세요. 합계가 목표액에 못 미치면 가시 천장이 떨어집니다.</li>
       <li>목표액을 넘긴 만큼의 25%가 G로 들어옵니다. 3스테이지마다 <b>유령 상인</b>에게서 유물·소모품·장비를 삽니다.</li>
       <li>2스테이지부터 스테이지 시작 때 <b>계시</b> 하나를 고릅니다. 같은 <b>세트 문장</b>의 다른 부위를 함께 상납하면 배수가 붙습니다.</li>
       <li>봉인 20개를 모두 풀면 해방입니다.</li>
@@ -189,7 +194,7 @@ function modal() {
 // ---------- actions
 const ACT = {
   begin() { intro = false; },
-  place: d => g.place(+d.id),
+  take(d) { if (room.held() != null || !g.take(+d.id)) return; render(); room.hold(+d.id); },   // render first: the hold needs the new floor sprite
   sel: d => { g.sel = g.sel === d.o ? null : d.o; },
   enchant() {
     if (S.sel !== 'altar') return;
@@ -197,7 +202,7 @@ const ACT = {
     const it = g.altar, f = it && fxOf(it);
     if (f && f.lv > lv) g.say(`${itemName(it)}: ${FX_NAME[f.lv]}!`);   // a new FX level is announced
   },
-  tribute: () => g.tribute(), store: () => g.store(),
+  tribute: () => g.tribute(room.held()), store: () => g.store(room.held()),
   use: d => g.use(d.c),
   confirm() { if (g.confirm() === 'fail') { overAt = performance.now(); room.fall(); setTimeout(render, 2700); } },
   rev: d => g.chooseRev(d.n), skip: () => g.chooseRev(null), reroll: () => g.reroll(),

@@ -41,10 +41,11 @@ em.uq{color:#ffc04a}
 .plist{list-style:none;margin:8px 0;padding:0;display:grid;gap:4px}
 .plist li{display:flex;flex-wrap:wrap;gap:2px 10px;background:#12030a;border:1px solid var(--line);padding:2px 6px}
 .plist small{color:#8ae0ff;flex-basis:100%}
-#pPile{flex-shrink:0}
-#pPile>button{width:100%;margin-top:6px}
+#pStation{width:340px;padding:10px 12px;max-height:100%;overflow:hidden auto;scrollbar-width:thin}
+#pStation[hidden]{display:none}
+#pStation>button{width:100%;margin-top:6px}
 .plist{max-height:150px;overflow:hidden auto;scrollbar-width:thin}
-#pPile>button.short{background:#5a0a10}
+#pStation>button.short{background:#5a0a10}
 .chip{display:block;width:100%;text-align:left;margin-bottom:6px;padding:4px 8px;min-height:0;background:#12030a;border:1px solid var(--line);box-shadow:none}
 button.chip{background:var(--wine);border:2px solid #000;box-shadow:inset 2px 2px 0 var(--wineH),inset -2px -2px 0 var(--wineD)}
 .chip small{display:block;color:var(--dim);line-height:1.25}
@@ -62,14 +63,14 @@ button.chip{background:var(--wine);border:2px solid #000;box-shadow:inset 2px 2p
 .card span{color:var(--ink);flex:1}
 .card small{color:var(--dim)}
 .mAct{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
-/* narrow game screen (small window or portrait): one column under the top bar, the stage notice first, so the bottom stays free for the consumable slots; with an item on the altar its panel takes the storage panel's place and the slots go under it */
-@container (max-width:900px){#play{grid-template-columns:minmax(0,1fr);grid-template-rows:none;align-content:start;overflow:auto}.pmid{grid-row:1}#play>.pcol{max-width:300px}#gCons{order:1}#view:has(#gBar>#gItem:not([hidden])) #pStore{display:none}}
+/* narrow game screen (small window or portrait): one column under the top bar, the stage notice first, so the bottom stays free for the consumable slots */
+@container (max-width:900px){#play{grid-template-columns:minmax(0,1fr);grid-template-rows:none;align-content:start;overflow:auto}.pmid{grid-row:1}#play>.pcol{max-width:300px}#gCons{order:1}#pStation{width:min(340px,100%)}}
 #view.play.modal #act{display:none!important}
 /* the opening tutorial dims the room behind it */
 #view.intro #gui::before{content:"";position:absolute;inset:0;z-index:2;background:rgba(0,0,0,.5);pointer-events:none;animation:dimIn .4s ease-out}
 @keyframes dimIn{from{opacity:0}}
 @media(prefers-reduced-motion:reduce){#view.intro #gui::before{animation:none}}
-/* consumable slots under the room, back in the bottom centre; the stage confirm sits beside them */
+/* consumable slots under the room, back in the bottom centre */
 #view.play #gCons,#view.play.close #gCons{display:flex}
 #gCons{gap:10px;align-items:flex-end;pointer-events:auto}
 #gCons .slots{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:52px}
@@ -78,9 +79,6 @@ button.chip{background:var(--wine);border:2px solid #000;box-shadow:inset 2px 2p
 #gCons button.slot:hover:not(:disabled){box-shadow:inset 0 0 0 2px var(--hi),3px 3px 0 rgba(0,0,0,.6)}
 #gCons .slot img{width:44px;height:44px;image-rendering:pixelated}
 #gCons .slot b{position:absolute;right:4px;bottom:2px;line-height:1;color:var(--ink)}
-#pConfirm{min-height:52px;box-shadow:inset 2px 2px 0 var(--wineH),inset -2px -2px 0 var(--wineD),3px 3px 0 rgba(0,0,0,.6)}
-#pConfirm.short{background:#5a0a10}
-#pConfirm[hidden]{display:none}
 /* option rolls: top of the tier band gold, bottom dim (Diablo-style) */
 .rHi{color:#ffd86a}
 .rLo{color:var(--dim)}

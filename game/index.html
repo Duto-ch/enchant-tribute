@@ -83,6 +83,10 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);w
 #act{position:absolute;z-index:3;transform:translate(-50%,-100%);font:16px/1.2 var(--f);color:var(--hi);background:var(--win);border:2px solid #000;border-radius:0;box-shadow:inset 0 0 0 2px var(--hi),3px 3px 0 rgba(0,0,0,.6),var(--ab,0 0 #0000);padding:4px 10px;min-height:32px;white-space:nowrap}
 #act[hidden]{display:none}
 #act kbd{font:inherit;color:#fff}
+#act span{display:block}
+#act span+span{margin-top:6px}
+#act:has(span+span){background:none;border:0;box-shadow:none;padding:0;min-height:0}
+#act:has(span+span) span{background:var(--win);border:2px solid #000;box-shadow:inset 0 0 0 2px var(--hi),3px 3px 0 rgba(0,0,0,.6),var(--ab,0 0 #0000);padding:4px 10px;min-height:32px}
 #act.back{left:50%!important;top:auto!important;bottom:16px;transform:translateX(-50%);min-height:44px;padding:6px 16px}
 #view.close #labels,#view.close #top,#view.close #gCons,#view.close #hint{display:none}
 #view.close #gBar{bottom:72px}
@@ -1259,7 +1263,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyE') { e.preventDefault(); closeUp(state.close ? null : state.near); }
   else if (e.code === 'Escape' && state.close) closeUp(null);
 });
-$('act').addEventListener('click', () => actF ? doF() : closeUp(state.close ? null : state.near));
+$('act').addEventListener('click', e => { const k = e.target.closest('[data-k]')?.dataset.k; (k ? k === 'Space' : actF) ? doF() : closeUp(state.close ? null : state.near); });   // two prompts: the clicked line picks the key
 let actTxt = '', uiKey = '', actF = false;
 function fitUI() {  // keep the info panel off the bottom UI on any screen shape: bar beside the panel if it fits there, else the panel stops above it and scrolls
   const W = view.clientWidth, vr = view.getBoundingClientRect(), il = W - 12 - Math.min(340, W - 24);
@@ -1274,7 +1278,7 @@ function fitUI() {  // keep the info panel off the bottom UI on any screen shape
   const k = `${$('hint').offsetHeight}|${barR}|${Math.round(bot)}`;
   if (k !== uiKey) { uiKey = k; view.style.setProperty('--hint', $('hint').offsetHeight + 'px'); view.style.setProperty('--barR', barR + 'px'); view.style.setProperty('--bot', Math.round(bot) + 8 + 'px'); }
 }
-const setAct = t => { if (t !== actTxt) { actTxt = t; const [k, ...r] = t.split(' '), kb = document.createElement('kbd'); kb.textContent = k; $('act').replaceChildren(kb, ' ' + r.join(' ')); } };
+const setAct = t => { const ls = [].concat(t), key = ls.join('\n'); if (key !== actTxt) { actTxt = key; $('act').replaceChildren(...ls.map(l => { const [k, ...r] = l.split(' '), s = document.createElement('span'), kb = document.createElement('kbd'); s.dataset.k = k; kb.textContent = k; s.append(kb, ' ' + r.join(' ')); return s; })); } };   // one line per prompt (Space and E can both apply)
 
 // ---------- loop
 const v = new THREE.Vector3(), dioPos = new THREE.Vector3(0, 3.7, 11.5), dioAt = new THREE.Vector3(0, 2.3, -1);
@@ -1359,7 +1363,7 @@ function frame(t) {
     if (state.close) { act.hidden = false; act.classList.add('back'); setAct('E 돌아가기'); }
     else if (ft || state.near) {
       const verb = carried != null && {shelf: 'E 보관 · ', statue: 'E 상납 · '}[state.near] || 'E 살펴보기 · ';   // carrying: the shelf and the tribute window take it
-      act.hidden = false; act.classList.remove('back'); setAct(ft || verb + ST.find(x => x.id === state.near).name);
+      act.hidden = false; act.classList.remove('back'); setAct([ft, state.near && verb + ST.find(x => x.id === state.near).name].filter(Boolean));
       v.set(hero.position.x, 2.5, hero.position.z).project(camera);
       act.style.left = ((v.x + 1) / 2 * view.clientWidth) + 'px'; act.style.top = ((1 - v.y) / 2 * view.clientHeight) + 'px';
     } else act.hidden = true;

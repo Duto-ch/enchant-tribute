@@ -526,14 +526,17 @@ function lightHero() {
 }
 // the character's dots stay square: each frame the sprite is sized so one dot is a whole number of game pixels at the hero's depth
 // (2 in the normal view, more when zoomed in); left to perspective it was ~1.7, so dots came out 1 or 2 pixels wide
-const _hv = new THREE.Vector3();
+const _hv = new THREE.Vector3(); let heroK = 0;
 function snapHero() {
   if (!hero.visible) return;
   camera.updateMatrixWorld();
   const ppuAt = (x, y, z) => camera.projectionMatrix.elements[5] / -_hv.set(x, y, z).applyMatrix4(camera.matrixWorldInverse).z * BASE[1] / 2;   // game pixels per world unit at a point
   const ppu = ppuAt(hero.position.x, hero.position.y, hero.position.z);
-  const m = Math.max(1, Math.round(.065 * ppuAt(0, 0, .4)));   // dot size taken at the altar, so the hero keeps one size anywhere in the room
-  hero.scale.set(56 * m / ppu, 40 * m / ppu, 1);
+  const a = .065 * ppuAt(0, 0, .4);   // dot size taken at the altar, so the hero keeps one size anywhere in the room
+  if (!heroK && Math.abs(zoom - ZMAX) < 1e-3 && !cuE) heroK = Math.max(1, Math.round(a)) / a;   // square dots in the opening view
+  const m = a * (heroK || 1);   // zooming scales the hero smoothly with the room instead of jumping a whole dot at a time
+  const d = Math.sqrt(ppu / ppuAt(0, 0, .4));   // half the room's perspective: a little smaller toward the back, a little larger toward the front, never as much as the furniture
+  hero.scale.set(56 * m * d / ppu, 40 * m * d / ppu, 1);
 }
 function moveHero(dt) {
   updateDust(dt);
@@ -1324,6 +1327,8 @@ function frame(t) {
     // slide sideways with the character, never so far that the view edge passes a side wall at the room's front
     const tw = Math.tan(camera.fov * Math.PI / 360) * camera.aspect / camera.zoom, L = Math.max(0, W / 2 - tw * Math.max(.5, 13.3 * zoom - 6.4));
     panX += ((hero.visible ? Math.max(-L, Math.min(L, hero.position.x)) : 0) - panX) * (reduce ? 1 : Math.min(1, dt * 5));
+    
+    
     camera.position.copy(dioAt).add(v); baseAt.copy(dioAt); camera.position.x += panX; baseAt.x += panX;
     cuK += ((state.close ? 1 : 0) - cuK) * (reduce ? 1 : Math.min(1, dt * 4.5)); if (Math.abs(cuK - (state.close ? 1 : 0)) < .002) cuK = state.close ? 1 : 0;
     cuE = cuK * cuK * (3 - 2 * cuK);

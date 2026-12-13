@@ -181,7 +181,7 @@ function modal() {
     <div class="mAct"><button data-a="leave">떠나기 → 스테이지 ${g.stage + 1}</button></div>`;
   else if (g.phase === 'over' && overAt && performance.now() - overAt > 2600) h = `<h2 class="bad">가시 천장이 떨어졌습니다</h2><p>스테이지 ${g.stage} · 목표 ${G(g.target)} · 바친 합계 ${G(g.total())}. 풀린 봉인 ${g.stage - 1} / 20.</p><div class="mAct"><button data-a="again">다시 하기</button></div>`;
   else if (g.phase === 'win') h = `<h2>해방!</h2><p>봉인 20개가 모두 풀렸습니다. 남은 G ${G(g.G)}.</p><div class="mAct"><button data-a="again">다시 하기</button></div>`;
-  const was = !m.hidden; m.hidden = !h; view.classList.toggle('modal', !!h);
+  const was = !m.hidden; m.hidden = !h; view.classList.toggle('modal', !!h); view.classList.toggle('intro', !!h && intro);
   if (h && m.dataset.h !== h) { m.innerHTML = h; m.dataset.h = h; if (!was) m.querySelector('button:not([disabled])')?.focus(); }
   if (!h) { m.dataset.h = ''; m.replaceChildren(); }
 }

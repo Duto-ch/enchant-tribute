@@ -101,6 +101,49 @@ img.fx5{filter:drop-shadow(0 0 6px var(--fxc)) drop-shadow(0 0 3px #fff);animati
 @keyframes fxPulse{50%{filter:drop-shadow(0 0 8px var(--fxc)) drop-shadow(0 0 2px #fff)}}
 @media(prefers-reduced-motion:reduce){img.fx3,img.fx4,img.fx5{animation:none}}
 .iname{font-weight:inherit}
+/* smallest portrait screen: the whole UI shrinks so the room shows as much as it can */
+@container (max-width:360px){
+#view.port #top{left:6px;right:6px;top:6px}
+#view.port #hud{gap:3px}
+#view.port .hs{padding:2px 6px;gap:0 6px}
+#view.port .hs>span{font-size:12px}
+#view.port .hs>b{font-size:14px}
+#view.port .hs>:nth-child(n+3){margin-bottom:2px}
+#view.port #gSeals i{height:9px}
+#view.port #gui,#view.port #gui button,#view.port .tag,#view.port #act,#view.port #hint{font-size:12px}
+#view.port #gui button{min-height:30px;padding:3px 8px}
+#view.port .gp{padding:6px 8px}
+#view.port .gp h3{font-size:12px;margin-bottom:4px;padding-bottom:3px}
+#view.port #gui > #gItem{width:min(210px,calc(100% - 16px));max-height:calc(100% - 52px)}
+#view.port .gHead{gap:4px;margin-bottom:4px}
+#view.port .gOpts{gap:2px;margin-bottom:4px}
+#view.port .gOpts li{padding:1px 6px}
+#view.port #gItem .gOpts li>button{min-height:26px;padding:1px 6px}
+#view.port.close #gBar{bottom:48px}
+#view.port #gCons .slots{grid-auto-columns:38px;gap:4px}
+#view.port #gCons .slot{width:38px;height:38px}
+#view.port #gCons .slot img{width:30px;height:30px}
+#view.port .tag{padding:2px 6px;min-height:0}
+#view.port #act,#view.port #act:has(span+span) span{padding:2px 6px;min-height:0}
+#view.port #act span+span{margin-top:3px}
+#view.port #act.back{min-height:30px;padding:3px 10px;bottom:8px}
+#view.port #hint{padding:2px 6px;bottom:6px}
+#view.port #play{left:6px;right:6px;gap:6px}
+#view.port #pLog{padding:4px 8px}
+#view.port .irow{min-height:34px;grid-template-columns:24px 1fr auto;gap:6px;padding:2px 6px;margin-bottom:4px}
+#view.port .irow img{width:24px;height:24px}
+#view.port .ptot{font-size:14px}
+#view.port #pModal h2{font-size:18px;margin-bottom:6px}
+#view.port #pModal:not(.bare){padding:8px 10px}
+#view.port .cards{gap:6px;margin-bottom:8px}
+#view.port .card{padding:6px 8px;min-height:0}
+#view.port .card b{font-size:14px}
+#view.port .help{gap:3px;padding-left:16px;margin-bottom:8px}
+#view.port #info{padding:8px 10px}
+#view.port #info h2{font-size:18px}
+#view.port #info p{font-size:12px}
+#view.port #over{font-size:24px}
+}
 /* portrait screen (a tall window, #view.port): the panels re-flow for a tall, narrow screen */
 #view.port #hud{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
 #view.port #hud>.hs:first-child{grid-column:1/-1}

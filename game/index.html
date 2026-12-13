@@ -90,6 +90,12 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);w
 #act.back{left:50%!important;top:auto!important;bottom:16px;transform:translateX(-50%);min-height:44px;padding:6px 16px}
 #view.close #labels,#view.close #top,#view.close #gCons,#view.close #hint{display:none}
 #view.close #gBar{bottom:72px}
+/* touch screens: the move pad in the bottom-left corner (pixel rings drawn in JS) */
+#pad{position:absolute;z-index:3;left:10px;bottom:10px;width:clamp(72px,30cqmin,120px);aspect-ratio:1;display:none;touch-action:none;background:var(--padB) 0 0/100% 100% no-repeat;image-rendering:pixelated}
+#pad i{position:absolute;left:30%;top:30%;width:40%;height:40%;background:var(--padK) 0 0/100% 100% no-repeat;image-rendering:pixelated;pointer-events:none}
+#view.touch #pad{display:block}
+#view.close #pad,#view.modal #pad{display:none}
+#view.touch:not(.close) #gBar{justify-content:flex-end}   /* the consumable slots move right, out of the pad's corner */
 #gui > #gItem{position:absolute;width:260px;transform:translateX(-50%);display:flex;flex-direction:column;background:none;border:0;box-shadow:none;padding:0;max-height:calc(100% - 72px);overflow:hidden auto}
 #gui > #gItem[hidden],#gui > #gItem::after,#gui > #gItem .slot.big,#gui > #gItem h3{display:none}
 #gui > #gItem .gOpts{order:-1}
@@ -179,6 +185,7 @@ output{font:16px/1.2 var(--f);min-width:3.2em;color:var(--hi)}
   </div>
   <div id="hint">불러오는 중…</div>
   <button id="act" hidden></button>
+  <div id="pad" aria-hidden="true"><i></i></div>
   <i id="cur" aria-hidden="true" hidden></i>
   </div>
   <div id="vhs" aria-hidden="true" hidden><i></i></div>
@@ -202,6 +209,7 @@ import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import {OutlinePass} from 'three/addons/postprocessing/OutlinePass.js';
 import {HorizontalTiltShiftShader} from 'three/addons/shaders/HorizontalTiltShiftShader.js';
 import {VerticalTiltShiftShader} from 'three/addons/shaders/VerticalTiltShiftShader.js';
 {
@@ -400,8 +408,7 @@ function candle(x, y, z, power = 5) {
 
 // altar (enchanting)
 const stoneM = mat(stoneTex([2, 2]));
-box(1.7, .9, 1.2, stoneM, [0, .45, .4]);
-box(1.9, .12, 1.4, stoneM, [0, .96, .4]);
+const altarM = [box(1.7, .9, 1.2, stoneM, [0, .45, .4]), box(1.9, .12, 1.4, stoneM, [0, .96, .4])];
 const runeM = new THREE.MeshBasicMaterial({map: runeTex, transparent: true, color: 0x58ff8a, depthWrite: false, toneMapped: false});
 const rune = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), runeM); rune.rotation.x = -Math.PI / 2; rune.position.set(0, 1.03, .4); room.add(rune);
 const item = sprite(...SP.sword, .075, {tint: 0xbdbdbd}); item.position.set(0, 1.15, .4); room.add(item); useIcon(item, 'melee', 1);
@@ -547,7 +554,8 @@ function moveHero(dt) {
   if (hero.visible) lightHero();
   if (!rtd.c || !hero.visible || state.close) return;
   let dx = (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0), dz = (keys.has('KeyS') ? 1 : 0) - (keys.has('KeyW') ? 1 : 0), left = Infinity;
-  if (dx || dz) { moveTo = null; path = []; }
+  if (padV) { dx += padV.x; dz += padV.y; }
+  if (dx || dz) { moveTo = null; path = []; goal = null; }
   else if (moveTo) {
     let ex, ez;
     for (;;) { ex = moveTo.x - hero.position.x; ez = moveTo.z - hero.position.z; left = Math.hypot(ex, ez); if (left >= .06 || !path.length) break; moveTo = path.shift(); }
@@ -555,7 +563,7 @@ function moveHero(dt) {
   }
   const moving = dx || dz, px0 = hero.position.x, pz0 = hero.position.z;
   if (moving) {
-    const n = Math.hypot(dx, dz), sp = Math.min(6.5 * dt, left) / n;
+    const n = Math.hypot(dx, dz), sp = Math.min(6.5 * dt * Math.min(1, n), left) / n;   // the touch pad walks slower when pushed less
     const nx = Math.max(-5.3, Math.min(5.3, hero.position.x + dx * sp)), nz = Math.max(-4.4, Math.min(4.6, hero.position.z + dz * sp));
     if (!blocked(nx, hero.position.z)) hero.position.x = nx;
     if (!blocked(hero.position.x, nz)) hero.position.z = nz;
@@ -564,6 +572,7 @@ function moveHero(dt) {
     if (!reduce) { hop += dt * 13; hopY = Math.abs(Math.sin(hop)) * .14; }
     dustT -= dt; if (dustT <= 0) { dustT = .07; puff(hero.position.x, hero.position.z, -dx / n, -dz / n); }
   } else { hop = 0; hopY *= .7; if (hopY < .002) hopY = 0; }
+  if (goal && !reach() && !moveTo) goal = null;   // walked as far as the path goes without reaching it
   hero.position.y = hopY;
   if (rtd.c.walk && rtd.anim !== 'atk') { const want = moving ? 'walk' : 'idle'; if (rtd.anim !== want) { rtd.anim = want; rtd.t0 = performance.now(); } }
 }
@@ -753,9 +762,10 @@ candle(W / 2 - .8, .95, .75, 4.2);
 // debris pile
 const debM = new THREE.MeshStandardMaterial({color: 0x585060, roughness: 1});
 const debL = new THREE.PointLight(0xffc890, 1.0, 3, 2); debL.position.set(-4.3, 1.1, 3.1); room.add(debL);
+const debris = [];
 for (let i = 0; i < 16; i++) {
   const g = i % 3 ? new THREE.BoxGeometry(.12 + rnd() * .2, .06 + rnd() * .1, .1 + rnd() * .3) : new THREE.TetrahedronGeometry(.1 + rnd() * .12);
-  const m = new THREE.Mesh(g, debM); m.position.set(-4.3 + (rnd() - .5) * 1.1, .05 + rnd() * .15, 3.0 + (rnd() - .5) * .9); m.rotation.set(rnd() * 3, rnd() * 3, rnd() * 3); m.castShadow = true; room.add(m);
+  const m = new THREE.Mesh(g, debM); m.position.set(-4.3 + (rnd() - .5) * 1.1, .05 + rnd() * .15, 3.0 + (rnd() - .5) * .9); m.rotation.set(rnd() * 3, rnd() * 3, rnd() * 3); m.castShadow = true; room.add(m); debris.push(m);
 }
 const broken = sprite(...SP.helmet, .05, {tint: 0x958d9d}); broken.position.set(-4.1, .12, 3.2); room.add(broken); useIcon(broken, 'helmet', .45);
 // scurrying rat: every few seconds it darts out of a wall hole, runs along the floor with short sniff stops, and vanishes
@@ -901,6 +911,7 @@ pool.rotation.x = -Math.PI / 2; pool.position.y = .014; pool.visible = false; po
 function startFall(pre = 0) {   // returns how long the whole sequence takes, in ms
   if (state.fall) return 0;
   if (state.close) closeUp(null);
+  goal = moveTo = null; path = [];   // a walk toward a station stops where the ceiling catches it
   zoomT = ZMAX; fallFrom = null; state.fall = performance.now() + pre * 1000;   // the camera pulls back to the whole room first
   return (pre + FALL_END) * 1000;
 }
@@ -946,7 +957,12 @@ const revive = () => { dead = null; pool.visible = false; for (const o of gush) 
 // ---------- post-processing
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .45, .45, .74); composer.addPass(bloom);
+// station under the pointer: a 1-game-pixel outline at full game resolution (it draws nothing while nothing is selected)
+const outline = new OutlinePass(new THREE.Vector2(256, 256), scene, camera);
+outline.downSampleRatio = 1; outline.edgeThickness = .01; outline.edgeStrength = 3; outline.edgeGlow = 0;   // no blur: a crisp pixel line
+outline.visibleEdgeColor.set(0xffe0a0); outline.hiddenEdgeColor.set(0xffe0a0); composer.addPass(outline);   // same colour behind things: sprite quads (the hero) would otherwise dim it
+renderer.shadowMap.autoUpdate = false;   // shadows render once a frame (frame() asks), not again in the outline's extra scene renders
+const bloom =new UnrealBloomPass(new THREE.Vector2(256, 256), .45, .45, .74); composer.addPass(bloom);
 const tiltH = new ShaderPass(HorizontalTiltShiftShader), tiltV = new ShaderPass(VerticalTiltShiftShader);
 tiltH.uniforms.r.value = tiltV.uniforms.r.value = .38;
 composer.addPass(tiltH); composer.addPass(tiltV); composer.addPass(new OutputPass());
@@ -1196,7 +1212,7 @@ function setMode(m) {
   zoom = zoomT = m === 'dio' ? ZMAX : 1; camera.clearViewOffset(); camera.fov = m === 'dio' ? 36 : 68; camera.updateProjectionMatrix();   // the diorama opens fully zoomed out
   yaw = pitch = 0;
   if (m === 'fp') lookTo.set(...ST.find(x => x.id === (state.sel || 'door')).look);
-  $('hint').textContent = m === 'dio' ? 'WASD·클릭: 캐릭터 이동 · F: 장비 줍기/올려놓기 · E: 가까이 살펴보기 · 휠: 확대/축소 · 우클릭 드래그: 살짝 돌려 보기 · 이름표 클릭: 설명' : '← → : 둘러보기 · ↑ 천장 · ↓ 제단 · 휠: 확대/축소 · 우클릭 드래그: 고개 돌리기';
+  $('hint').textContent = m === 'dio' ? 'WASD·클릭: 캐릭터 이동 · 장소 클릭: 걸어가서 살펴보기 · F: 장비 줍기/올려놓기 · E: 가까이 살펴보기 · 휠: 확대/축소 · 우클릭 드래그: 살짝 돌려 보기 · 이름표 클릭: 설명' : '← → : 둘러보기 · ↑ 천장 · ↓ 제단 · 휠: 확대/축소 · 우클릭 드래그: 고개 돌리기';
 }
 $('stage').addEventListener('input', e => { state.stage = +e.target.value; apply(); });
 $('risk').addEventListener('input', e => { state.risk = +e.target.value; apply(); });
@@ -1220,13 +1236,40 @@ view.addEventListener('wheel', e => {
 view.addEventListener('contextmenu', e => { if (!e.target.closest('input,select,textarea')) e.preventDefault(); });
 view.addEventListener('pointerdown', e => { if (e.target.closest('button,aside,#gui section') || (e.button !== 0 && e.button !== 2)) return; drag = {x: e.clientX, y: e.clientY, yaw, pitch, rot: e.button === 2}; view.setPointerCapture(e.pointerId); });   // only a right-button drag turns the view
 view.addEventListener('pointermove', e => { if (!drag || !drag.rot) return; const k = state.mode === 'dio' ? .004 : .006; yaw = drag.yaw - (e.clientX - drag.x) * k; pitch = drag.pitch + (e.clientY - drag.y) * k; const lim = state.mode === 'dio' ? .35 : .9; yaw = Math.max(-lim, Math.min(lim, yaw)); pitch = Math.max(-.3, Math.min(.3, pitch)); });
-// left click / tap on the floor: the character walks there (a drag still turns the view)
+// stations under the pointer: the mouse outlines the one it is over; a click (a tap on touch screens, which flashes the outline)
+// walks the character there and opens it, as E does
+const PICK = {altar: [...altarM, item], door: [door], statue: [statue], shelf: [shelf], relic: [cab], mirror: [mirror, ghost], bench: [bench], debris: [...debris, broken]};
+const NONE = [];
+let hoverXY = null, flashId = null, flashT = 0, goal = null;
+const canGo = () => state.mode === 'dio' && !state.close && cuK < .05 && !!rtd.c && hero.visible && !dead && !view.classList.contains('modal');
+const shown = o => { for (; o; o = o.parent) if (!o.visible) return false; return true; };   // the raycaster also hits hidden objects
+function stationAt(x, y) {
+  const r = view.getBoundingClientRect(); clickNdc.set((x - r.left) / r.width * 2 - 1, -(y - r.top) / r.height * 2 + 1);
+  clickRay.setFromCamera(clickNdc, camera);
+  let best = null, bd = Infinity;
+  for (const id in PICK) { const h = clickRay.intersectObjects(PICK[id], true).find(h => shown(h.object)); if (h && h.distance < bd) { bd = h.distance; best = id; } }
+  return best;
+}
+function reach() {  // close enough to the station the player clicked: open it
+  const c = CU[goal]; if (Math.hypot(hero.position.x - c.near[0], hero.position.z - c.near[1]) >= c.r * .8) return false;
+  const id = goal; goal = null; moveTo = null; path = []; closeUp(id); return true;
+}
+function goStation(id) {
+  goal = id; if (reach()) return;
+  path = findPath(hero.position.x, hero.position.z, ...CU[id].near) || []; moveTo = path.shift() || null;
+  if (!moveTo) goal = null;
+}
+view.addEventListener('pointermove', e => { hoverXY = e.pointerType === 'mouse' && !e.target.closest('button,aside,#gui section,#pad') ? {x: e.clientX, y: e.clientY} : null; });
+view.addEventListener('pointerleave', () => { hoverXY = null; });
+// left click on the floor: the character walks there (on touch screens the pad moves it instead)
 const clickRay = new THREE.Raycaster(), clickNdc = new THREE.Vector2(), floorPl = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), clickHit = new THREE.Vector3();
 view.addEventListener('pointerup', e => {
   const d = drag; drag = null;
-  if (!d || d.rot || e.button !== 0 || state.mode !== 'dio' || state.close || !rtd.c || !hero.visible || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6) return;
-  const r = view.getBoundingClientRect(); clickNdc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
-  clickRay.setFromCamera(clickNdc, camera);
+  if (!d || d.rot || e.button !== 0 || !canGo() || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6) return;
+  const st = stationAt(e.clientX, e.clientY), touch = e.pointerType !== 'mouse';
+  if (st) { if (touch) { flashId = st; flashT = performance.now() + 350; } return goStation(st); }
+  if (touch) return;
+  goal = null;
   if (clickRay.ray.intersectPlane(floorPl, clickHit)) {
     path = findPath(hero.position.x, hero.position.z, Math.max(-5.3, Math.min(5.3, clickHit.x)), Math.max(-4.4, Math.min(4.6, clickHit.z))) || [];
     moveTo = path.shift() || null;
@@ -1237,7 +1280,27 @@ addEventListener('keydown', e => {
   e.preventDefault(); if (state.close) closeUp(null); keys.add(e.code);
 });
 addEventListener('keyup', e => keys.delete(e.code));
-addEventListener('blur', () => { keys.clear(); moveTo = null; });
+addEventListener('blur', () => { keys.clear(); moveTo = null; goal = null; });
+// touch pad: shown once the screen is touched (or on a touch-first device), hidden again when the mouse is used
+const pad = $('pad'), knob = pad.firstElementChild; let padV = null;
+const pixRing = (n, rings, fill) => { const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'), m = n / 2;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const d = m - Math.hypot(x + .5 - m, y + .5 - m); if (d > 0) { g.fillStyle = rings[Math.floor(d)] ?? fill; g.fillRect(x, y, 1, 1); } }
+  return `url(${c.toDataURL()})`; };
+view.style.setProperty('--padB', pixRing(30, ['#000', '#ff6f8c', '#000'], 'rgba(30,6,13,.55)'));
+view.style.setProperty('--padK', pixRing(12, ['#000', '#ff6f8c'], '#6e1226'));
+const setTouch = on => view.classList.toggle('touch', on);
+setTouch(matchMedia('(pointer: coarse)').matches);
+view.addEventListener('pointerdown', e => setTouch(e.pointerType === 'touch'), true);
+function padMove(e) {
+  const r = pad.getBoundingClientRect(), R = r.width / 2; let x = (e.clientX - r.left - R) / R, y = (e.clientY - r.top - R) / R;
+  const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; }
+  const k = m < .2 ? 0 : Math.min(1, (m - .2) / .6) / m;   // dead zone in the middle, full speed from 80% out
+  padV = {x: x * k, y: y * k}; knob.style.transform = `translate(${x * R * .6}px,${y * R * .6}px)`;
+}
+const padEnd = () => { padV = null; knob.style.transform = ''; };
+pad.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); pad.setPointerCapture(e.pointerId); padMove(e); });
+pad.addEventListener('pointermove', e => { if (pad.hasPointerCapture(e.pointerId)) padMove(e); });
+pad.addEventListener('pointerup', padEnd); pad.addEventListener('pointercancel', padEnd); pad.addEventListener('lostpointercapture', padEnd);
 const ring = ['debris', 'shelf', 'mirror', 'relic', 'door', 'statue', 'bench'];
 addEventListener('keydown', e => {
   if (state.mode !== 'fp' || e.target.tagName === 'INPUT') return;
@@ -1300,7 +1363,7 @@ function cuFit() {  // free rects around the info panel and the bottom UI; the b
   }
 }
 function closeUp(id) {
-  if (id) { state.close = id; cuSt = CU[id]; keys.clear(); moveTo = null; select(id); }
+  if (id) { state.close = id; cuSt = CU[id]; keys.clear(); moveTo = goal = null; path = []; select(id); }
   else if (state.close) { state.close = null; $('info').hidden = true; state.sel = null; for (const k in tags) tags[k].setAttribute('aria-pressed', 'false'); showEnchant(); dispatchEvent(new Event('room-sel')); }
   view.classList.toggle('close', !!state.close);
   dockEnchant(state.close === 'altar');
@@ -1407,6 +1470,8 @@ function frame(t) {
   }
   if (state.mode === 'dio') { v.set(hero.position.x, 1.1, hero.position.z).project(camera); const fr = Math.max(.2, Math.min(.6, (v.y + 1) / 2)); tiltH.uniforms.r.value = tiltV.uniforms.r.value = fr + (cuOff[2] - fr) * cuE; }
   if (shake) camera.position.add(new THREE.Vector3((Math.random() - .5) * shake, (Math.random() - .5) * shake, 0));
+  const ol = flashT > performance.now() ? flashId : hoverXY && canGo() ? stationAt(hoverXY.x, hoverXY.y) : null;
+  outline.selectedObjects = ol ? PICK[ol] : NONE; renderer.shadowMap.needsUpdate = true;
   snapHero(); composer.render(); crt.uniforms.on.value = crt.enabled ? 1 : 0; crt.render(renderer, null, composer.readBuffer);
   // interact prompt
   {

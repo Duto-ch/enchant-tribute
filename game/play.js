@@ -172,13 +172,14 @@ function modal() {
       <li>스테이지마다 바닥에 장비 3개가 떨어집니다. 하나씩 <b>스페이스바</b>로 주워 제단까지 가져가 다시 <b>스페이스바</b>로 올린 뒤 마법을 부여하면 옵션이 붙고 티어가 올라 값이 오릅니다.</li>
       <li>부여할 때마다 <b>파괴 확률</b>이 쌓입니다(성공하면 조금, 실패하면 많이). 실패하면 옵션 하나의 티어가 내려갑니다. 부서진 아이템은 사라집니다.</li>
       <li>다 된 아이템은 제단에서 다시 <b>스페이스바</b>로 들어 <b>상납 창구</b>나 <b>보관 선반</b>으로 가져가 <b>E</b>로 창을 열어 상납하거나 보관합니다. 바닥과 제단을 비운 뒤 상납 창구에서 상납을 확정하세요. 합계가 목표액에 못 미치면 가시 천장이 떨어집니다.</li>
+      <li>이동은 <b>WASD</b>나 바닥 클릭, 터치 화면에서는 왼쪽 아래 <b>패드</b>입니다. 제단·창구·선반 같은 장소에 마우스를 올리면 테두리가 빛나고, 누르면 그곳까지 걸어가 창을 엽니다.</li>
       <li>목표액을 넘긴 만큼의 25%가 G로 들어옵니다. 3스테이지마다 <b>유령 상인</b>에게서 유물·소모품·장비를 삽니다.</li>
       <li>2스테이지부터 스테이지 시작 때 <b>계시</b> 하나를 고릅니다. 같은 <b>세트 문장</b>의 다른 부위를 함께 상납하면 배수가 붙습니다.</li>
       <li>봉인 20개를 모두 풀면 해방입니다.</li>
     </ul><div class="mAct"><button data-a="begin">시작</button></div>`;
   else if (g.phase === 'rev') h = `<h2>계시 <small>스테이지 ${g.stage} · 상납 창구가 셋 중 하나를 내린다</small></h2>
     <div class="cards">${g.offers.map(n => `<button class="card ${GRADE[REV[n][0]]}" data-a="rev" data-n="${esc(n)}"><small>${REV[n][0]}</small><b>${esc(revName(n))}</b><span>${esc(REV[n][3])}</span><small>보유 ${g.rev[n] || 0}${REV[n][2] < 99 ? ' / ' + REV[n][2] : ''}</small></button>`).join('')}</div>
-    <div class="mAct"><button data-a="skip">건너뛰기 (+${G(.05 * g.baseTarget * g.tmult)})</button><button data-a="reroll" ${!g.rerolled && g.G >= .05 * g.baseTarget * g.tmult ? '' : 'disabled'}>다시 굴리기 (−${G(.05 * g.baseTarget * g.tmult)}, 스테이지당 1회)</button></div>`;
+    <div class="mAct"><button data-a="reroll" ${!g.rerolled && g.G >= .05 * g.baseTarget * g.tmult ? '' : 'disabled'}>다시 굴리기 (−${G(.05 * g.baseTarget * g.tmult)}, 스테이지당 1회)</button><button data-a="skip">건너뛰기 (+${G(.05 * g.baseTarget * g.tmult)})</button></div>`;
   else if (g.phase === 'shop') h = `<h2>유령 상인 <small>보유 ${G(g.G)}${g.freeRelic ? ` · 유물 무료 ${g.freeRelic}회` : ''}</small></h2>
     <div class="cards">${g.slots.map((c, i) => { const p = g.price(c), out = c.n >= c.max;
       const body = c.kind === '유물' ? `<b>${esc(c.x)}</b><span>${esc(RELICS[c.x][1])}</span>` : c.kind === '소모품' ? `<b>${esc(c.x)}</b><span>${esc(CONS[c.x][1])}</span>` : `<b>${img(c.x)}${nameOf(c.x)}</b><span>${esc(optsLine(c.x))} · 다음 스테이지 바닥에 놓인다</span>`;

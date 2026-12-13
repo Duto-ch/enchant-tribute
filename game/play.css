@@ -71,7 +71,7 @@ button.chip{background:var(--wine);border:2px solid #000;box-shadow:inset 2px 2p
 #pModal.bare .card{box-shadow:inset 2px 2px 0 var(--wineH),inset -2px -2px 0 var(--wineD),4px 4px 0 rgba(0,0,0,.6),var(--ab,0 0 #0000)}
 #pModal.bare .card>small,#pModal.bare .card>b{align-self:center;text-align:center}
 #pModal.bare .card>span{align-self:stretch}
-#pModal.bare .mAct{justify-content:center}
+#pModal.bare .mAct{flex-direction:column;align-items:center}
 /* game over: only the score and the retry button, centred */
 #pModal.end{width:min(380px,calc(100% - 24px));text-align:center}
 #pModal.end .score{display:grid;gap:4px;margin-bottom:14px;font-size:20px}

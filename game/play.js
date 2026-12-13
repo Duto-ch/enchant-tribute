@@ -90,7 +90,7 @@ function render() {
   $('pStoreN').textContent = `${g.storage.length} / ${g.storageCap()}`;
   $('pStoreL').innerHTML = g.storage.map(x => row(x, 'place')).join('') || '<p class="dim">비었다 · 세트 문장 아이템을 모아 두는 곳</p>';
   // altar
-  if (!it) $('pAltar').innerHTML = `<h3>부여 제단</h3><p class="dim">${play ? (g.floor.length ? '바닥의 장비를 F로 주워 와 제단 앞에서 다시 F로 올리거나, 보관함에서 고르세요.' : '바닥이 비었습니다. 오른쪽 상납함에서 상납을 확정하세요.') : ''}</p>`;
+  if (!it) $('pAltar').innerHTML = `<h3>부여 제단</h3><p class="dim">${play ? (g.floor.length ? '바닥의 장비를 스페이스바로 주워 와 제단 앞에서 다시 스페이스바로 올리거나, 보관함에서 고르세요.' : '바닥이 비었습니다. 오른쪽 상납함에서 상납을 확정하세요.') : ''}</p>`;
   else {
     const cap = g.cap(), sr = g.successRate(it), safe = g.relics.has('견습생의 마법서') && it.n < 3;
     const opts = Object.entries(it.opts).map(([o, t]) => `<li><button data-a="sel" data-o="${esc(o)}" aria-pressed="${g.sel === o}">${optFull(it, o)}${t >= cap ? ' <small>최대</small>' : ''}${it.aim === o ? ' <small>◎ 지정</small>' : ''}</button></li>`);
@@ -123,7 +123,7 @@ function render() {
     gi.querySelector('.gHead h3').innerHTML = it ? `${nameOf(it)} <small>${TYPE_NAME[it.type]}</small> ${tag(it)}` : '부여 제단';
     $('gItemI').innerHTML = it ? img(it) : '';
     $('pASub').innerHTML = it ? `값 <b class="val">${G(g.value(it))}</b> · 성공률 <b>${pct(g.successRate(it))}</b>${it.blessed ? ' (축복)' : ''} · 부여 ${it.n}회 · 상한 T${cap}` : '';
-    const ol = it ? Object.entries(it.opts).map(([o, t]) => `<li><button data-a="sel" data-o="${esc(o)}" aria-pressed="${g.sel === o}">${optFull(it, o)}${t >= cap ? ' <small>최대</small>' : ''}${it.aim === o ? ' <small>◎ 지정</small>' : ''}</button></li>`) : [`<li>${play ? (g.floor.length ? '바닥의 장비를 F로 주워 와 올리거나 보관함에서 고르세요' : '바닥이 비었습니다 · 아래 상납 확정을 누르세요') : '빈 제단'}</li>`];
+    const ol = it ? Object.entries(it.opts).map(([o, t]) => `<li><button data-a="sel" data-o="${esc(o)}" aria-pressed="${g.sel === o}">${optFull(it, o)}${t >= cap ? ' <small>최대</small>' : ''}${it.aim === o ? ' <small>◎ 지정</small>' : ''}</button></li>`) : [`<li>${play ? (g.floor.length ? '바닥의 장비를 스페이스바로 주워 와 올리거나 보관함에서 고르세요' : '바닥이 비었습니다 · 아래 상납 확정을 누르세요') : '빈 제단'}</li>`];
     if (it) for (let i = ol.length; i < it.slots; i++) ol.push('<li>빈 옵션 칸</li>');
     gi.querySelector('.gOpts').innerHTML = ol.join('');
     $('pANote').innerHTML = it?.mustEnchant ? '<p class="warn">보관함에서 꺼낸 아이템: 한 번 부여해야 상납할 수 있습니다.</p>' : '';
@@ -164,7 +164,7 @@ function modal() {
   const m = $('pModal'); let h = '';
   if (intro) h = `<h2>갇힌 방</h2>
     <ul class="help">
-      <li>스테이지마다 바닥에 장비 3개가 떨어집니다. 하나씩 <b>F</b>로 주워 제단까지 가져가 다시 <b>F</b>로 올린 뒤 마법을 부여하면 옵션이 붙고 티어가 올라 값이 오릅니다.</li>
+      <li>스테이지마다 바닥에 장비 3개가 떨어집니다. 하나씩 <b>스페이스바</b>로 주워 제단까지 가져가 다시 <b>스페이스바</b>로 올린 뒤 마법을 부여하면 옵션이 붙고 티어가 올라 값이 오릅니다.</li>
       <li>부여할 때마다 <b>파괴 확률</b>이 쌓입니다(성공하면 조금, 실패하면 많이). 실패하면 옵션 하나의 티어가 내려갑니다. 부서진 아이템은 사라집니다.</li>
       <li>다 된 아이템은 <b>상납</b>하거나 <b>보관</b>합니다. 바닥과 제단을 비운 뒤 상납을 확정하세요. 합계가 목표액에 못 미치면 가시 천장이 떨어집니다.</li>
       <li>목표액을 넘긴 만큼의 25%가 G로 들어옵니다. 3스테이지마다 <b>유령 상인</b>에게서 유물·소모품·장비를 삽니다.</li>

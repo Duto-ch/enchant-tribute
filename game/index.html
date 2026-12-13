@@ -1073,6 +1073,8 @@ function warp(w, h) {
 // pixel is px x px screen pixels at any window size; the frame around it is black. 279 rows fill a 1080p browser window at x3 and a
 // 1600-high one at x5. A tall window gets the portrait screen when that shows it bigger: same pixel density, so it sees a narrower,
 // taller slice of the room (more ceiling and floor) and pans sideways with the character.
+// Touch screens (phones, tablets) fill the whole screen instead: that design screen fits at a fractional scale and the game resolution
+// grows along the longer side, so a few pixel rows or columns come out one screen pixel wider.
 const LAND = [496, 279], PORT = [279, 496], frameEl = $('frame');
 let BASE = LAND, px = 2;
 function resize() {
@@ -1080,7 +1082,9 @@ function resize() {
   const k = b => Math.max(1, Math.floor(Math.min(fw / b[0], fh / b[1]))), kl = k(LAND), kp = k(PORT);
   BASE = kp > kl || (kp === kl && fh > fw) ? PORT : LAND; px = Math.max(kl, kp);
   view.classList.toggle('port', BASE === PORT);
-  const W = BASE[0] * px, H = BASE[1] * px, w = W / dpr, h = H / dpr;   // W x H screen pixels = w x h CSS px
+  let W = BASE[0] * px, H = BASE[1] * px;
+  if (matchMedia('(pointer: coarse)').matches) { px = Math.min(fw / BASE[0], fh / BASE[1]); BASE = [Math.round(fw / px), Math.round(fh / px)]; W = fw; H = fh; }
+  const w = W / dpr, h = H / dpr;   // W x H screen pixels = w x h CSS px
   Object.assign(view.style, {width: w + 'px', height: h + 'px', left: Math.round((fw - W) / 2) / dpr + 'px', top: Math.round((fh - H) / 2) / dpr + 'px'});   // on whole screen pixels
   renderer.setPixelRatio(1); renderer.setSize(W, H, false);   // the canvas is at screen resolution; only the last step (crt) draws at it
   composer.setPixelRatio(1); composer.setSize(...BASE);   // the scene and its effects render at game resolution
@@ -1465,14 +1469,14 @@ function frame(t) {
   if (state.mode === 'dio') {
     v.copy(dioPos).sub(dioAt).multiplyScalar(zoom).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw); v.y += pitch * 8;
     // slide sideways with the character, never so far that the view edge passes a side wall at the room's front
-    const tw = Math.tan(camera.fov * Math.PI / 360) * camera.aspect / camera.zoom, L = Math.max(0, W / 2 - tw * Math.max(.5, 13.3 * zoom - 6.4));
+    const tw = Math.tan(camera.fov * Math.PI / 360) * camera.aspect / camera.zoom, L = Math.max(1.5, W / 2 - tw * Math.max(.5, 13.3 * zoom - 6.4));   // at least a little side follow, even at the widest view
     const pk = reduce ? 1 : Math.min(1, dt * 5);
     panX += ((hero.visible ? Math.max(-L, Math.min(L, hero.position.x)) : 0) - panX) * pk;
     // zoomed in, the view also follows the character toward the front and back (none at the widest view, which shows the whole room):
     // the look point slides to the character, never so far forward that the bottom of the view passes the room's front edge
     const fz = hero.visible ? Math.max(0, Math.min(1, (ZMAX - zoom) / (ZMAX - ZMIN))) : 0, ty = dioAt.y + (1 - dioAt.y) * fz;
-    const hv = Math.atan(Math.tan(camera.fov * Math.PI / 360) / camera.zoom), cz = D / 2 - v.z + (ty + v.y) / Math.tan(Math.atan2(v.y, v.z) + hv);
-    panY += (ty - dioAt.y - panY) * pk; panZ += ((Math.min(hero.position.z, cz) - dioAt.z) * fz - panZ) * pk;
+    const hv = camera.fov * Math.PI / 360, cz = D / 2 - v.z + (ty + v.y) / Math.tan(Math.atan2(v.y, v.z) + hv);
+    panY += (ty - dioAt.y - panY) * pk; panZ += ((Math.min(hero.position.z, cz) - dioAt.z) * (hero.visible ? 1 : 0) - panZ) * pk;   // front/back follow at every zoom; only the look height still eases with zoom
     camera.position.copy(dioAt).add(v); baseAt.copy(dioAt).add(_pan.set(panX, panY, panZ)); camera.position.add(_pan);
     cuK += ((state.close ? 1 : 0) - cuK) * (reduce ? 1 : Math.min(1, dt * 4.5)); if (Math.abs(cuK - (state.close ? 1 : 0)) < .002) cuK = state.close ? 1 : 0;
     cuE = cuK * cuK * (3 - 2 * cuK);

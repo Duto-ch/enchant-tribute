@@ -78,7 +78,7 @@ function dissolveOut(el, tok) {
 }
 room.onLift = () => { const id = g.lift(); render(); return id; };   // Space at the altar: take its item back up
 room.onPlace = id => { const prev = g.altar, ok = g.place(id); if (ok && prev) room.dropFromAltar?.(prev.id); render(); return ok; };   // a replaced altar item falls off in front   // F at the altar with a carried floor item
-const newGame = () => { runN++; g = window.game = new Game(); intro = true; overAt = 0; render(); };   // window.game: for poking at the rules from the console
+const newGame = () => { room.revive?.(); runN++; g = window.game = new Game(); intro = true; overAt = 0; render(); };   // window.game: for poking at the rules from the console
 
 // ---------- render
 function render() {
@@ -184,7 +184,7 @@ function modal() {
       const body = c.kind === '유물' ? `<b>${esc(c.x)}</b><span>${esc(RELICS[c.x][1])}</span>` : c.kind === '소모품' ? `<b>${esc(c.x)}</b><span>${esc(CONS[c.x][1])}</span>` : `<b>${img(c.x)}${nameOf(c.x)}</b><span>${esc(optsLine(c.x))} · 다음 스테이지 바닥에 놓인다</span>`;
       return `<button class="card ${c.kind === '유물' ? GRADE[RELICS[c.x][0]] : ''}" data-a="buy" data-i="${i}" ${!out && g.G >= p ? '' : 'disabled'}><small>${c.kind}${c.kind === '유물' ? ' · ' + RELICS[c.x][0] : ''}</small>${body}<small>${out ? '다 팔림' : (p ? G(p) : '무료')} · ${c.n}/${c.max}</small></button>`; }).join('')}</div>
     <div class="mAct"><button data-a="leave">떠나기 → 스테이지 ${g.stage + 1}</button></div>`;
-  else if (g.phase === 'over' && overAt && performance.now() - overAt > 2600) h = `<h2 class="bad">가시 천장이 떨어졌습니다</h2><p>스테이지 ${g.stage} · 목표 ${G(g.target)} · 바친 합계 ${G(g.total())}. 풀린 봉인 ${g.stage - 1} / 20.</p><div class="mAct"><button data-a="again">다시 하기</button></div>`;
+  else if (g.phase === 'over' && overAt && performance.now() >= overAt) h = `<h2 class="bad">가시 천장이 떨어졌습니다</h2><p>스테이지 ${g.stage} · 목표 ${G(g.target)} · 바친 합계 ${G(g.total())}. 풀린 봉인 ${g.stage - 1} / 20.</p><div class="mAct"><button data-a="again">다시 하기</button></div>`;
   else if (g.phase === 'win') h = `<h2>해방!</h2><p>봉인 20개가 모두 풀렸습니다. 남은 G ${G(g.G)}.</p><div class="mAct"><button data-a="again">다시 하기</button></div>`;
   m.classList.toggle('bare', !intro && g.phase === 'rev');   // revelations: cards and buttons stand on the room, no box
   const was = !m.hidden; m.hidden = !h; view.classList.toggle('modal', !!h); view.classList.toggle('intro', !!h && intro);
@@ -205,7 +205,7 @@ const ACT = {
   },
   tribute: () => g.tribute(room.held()), store: () => g.store(room.held()),
   use: d => g.use(d.c),
-  confirm() { if (g.confirm() === 'fail') { overAt = performance.now(); room.fall(); setTimeout(render, 2700); } },
+  confirm() { if (g.confirm() === 'fail') { const ms = room.fall(.7); overAt = performance.now() + ms; setTimeout(render, ms + 50); } },   // the room plays the death, then the game-over window
   rev: d => g.chooseRev(d.n), skip: () => g.chooseRev(null), reroll: () => g.reroll(),
   buy: d => g.buy(+d.i), leave: () => g.leaveShop(),
   again: () => newGame(),

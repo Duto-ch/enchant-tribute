@@ -852,10 +852,11 @@ for (const x of [-.35, .35]) { const c = new THREE.Mesh(new THREE.CylinderGeomet
 
 // hard mode: blood beads on the spike tips, drips to the floor, splashes and leaves fading stains
 const drips = [], splats = [], specks = [];
-for (let i = 0; i < 10; i++) { const p = sprite(`.d.
+const DROP = [`.d.
 dRd
 dRd
-.d.`, {d: '#5a060a', R: '#a3141c'}, .03); p.center.set(.5, 1); p.visible = false; room.add(p); drips.push({p, st: 0, t: 0, hold: 0, x: 0, z: 0, y: 0, vy: 0}); }
+.d.`, {d: '#5a060a', R: '#a3141c'}, .03];
+for (let i = 0; i < 10; i++) { const p = sprite(...DROP); p.center.set(.5, 1); p.visible = false; room.add(p); drips.push({p, st: 0, t: 0, hold: 0, x: 0, z: 0, y: 0, vy: 0}); }
 const splatT = ctex(12, 12, g => { for (let y = 0; y < 12; y++) for (let x = 0; x < 12; x++) { const d = Math.hypot(x - 5.5, y - 5.5); if (d < 2.6 + Math.random() * 1.2 || (d < 5.5 && Math.random() < .1)) { g.fillStyle = Math.random() < .5 ? '#5c0c0e' : '#4a080a'; g.fillRect(x, y, 1, 1); } } });
 splatT.wrapS = splatT.wrapT = THREE.ClampToEdgeWrapping;
 for (let i = 0; i < 14; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(.3, .3), new THREE.MeshStandardMaterial({map: splatT, transparent: true, alphaTest: .05, depthWrite: false, roughness: .3, opacity: 0, polygonOffset: true, polygonOffsetFactor: -3})); m.rotation.x = -Math.PI / 2; m.position.y = .012; m.visible = false; m.receiveShadow = true; room.add(m); splats.push({m, life: 0}); }
@@ -880,6 +881,56 @@ function updateDrips(dt) {
   for (const s of splats) { if (s.life <= 0) continue; s.life -= dt; if (s.life <= 0) { s.m.visible = false; continue; } s.m.material.opacity = Math.min(1, s.life / 2) * .9; }
   for (const p of specks) { if (p.life <= 0) continue; p.life -= dt; if (p.life <= 0) { p.p.visible = false; continue; } p.vy -= 9.8 * dt; p.p.position.x += p.vx * dt; p.p.position.z += p.vz * dt; p.p.position.y = Math.max(0, p.p.position.y + p.vy * dt); }
 }
+
+// game over: the character is crushed where they stand; when the ceiling lifts off them, blood pours once from the
+// spikes above and pools on the floor. The pool stays until the next run (room.revive)
+let dead = null, fallFrom = null;   // dead: {x, z, lift, t} where the character died; fallFrom: ceiling height when the drop began
+const FALL_LIFT = 1.6, FALL_END = 4.2;   // s after the drop begins: the ceiling starts to rise / the sequence is over
+const gush = Array.from({length: 56}, () => { const p = sprite(...DROP); p.center.set(.5, 1); p.visible = false; room.add(p); return {p, st: 0, d: 0, x: 0, z: 0, y: 0, vy: 0}; });
+const poolT = ctex(48, 48, g => {
+  const blobs = [[24, 24, 13], ...Array.from({length: 7}, () => { const a = Math.random() * 6.28, r = 8 + Math.random() * 9; return [24 + Math.cos(a) * r, 24 + Math.sin(a) * r, 4 + Math.random() * 5]; })];
+  for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) {
+    const f = Math.max(...blobs.map(([bx, by, r]) => 1 - Math.hypot(x - bx, y - by) / r));   // > 0 inside a blob, 1 at its centre
+    if (f > 0) { g.fillStyle = f < .18 ? '#3a0406' : f < .55 ? '#5c0a0e' : '#741018'; g.fillRect(x, y, 1, 1); }
+  }
+  g.fillStyle = '#c04048'; for (const [x, y] of [[19, 18], [20, 18], [19, 19], [27, 22]]) g.fillRect(x, y, 1, 1);   // wet glints
+});
+poolT.wrapS = poolT.wrapT = THREE.ClampToEdgeWrapping;
+const pool = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.4), new THREE.MeshStandardMaterial({map: poolT, transparent: true, alphaTest: .05, depthWrite: false, roughness: .2, polygonOffset: true, polygonOffsetFactor: -4}));
+pool.rotation.x = -Math.PI / 2; pool.position.y = .014; pool.visible = false; pool.receiveShadow = true; room.add(pool);
+function startFall(pre = 0) {   // returns how long the whole sequence takes, in ms
+  if (state.fall) return 0;
+  if (state.close) closeUp(null);
+  zoomT = ZMAX; fallFrom = null; state.fall = performance.now() + pre * 1000;   // the camera pulls back to the whole room first
+  return (pre + FALL_END) * 1000;
+}
+function die() {
+  dead = {x: hero.position.x, z: hero.position.z, lift: false, hit: 0, t: 0};   // hit: s since impact; t: s since the lift
+  pool.position.set(dead.x, .014, dead.z); pool.rotation.z = Math.random() * 6.28; pool.visible = false;
+  for (let i = 0; i < 10; i++) { const a = i / 10 * 6.28; puff(dead.x + Math.cos(a) * .3, dead.z + Math.sin(a) * .3, Math.cos(a), Math.sin(a)); }
+}
+function updateGush(dt) {
+  if (!dead?.lift) return;
+  dead.t += dt; const k = Math.min(1, Math.max(0, (dead.t - .3) / 1.5));
+  pool.visible = reduce || k > 0; pool.scale.setScalar(reduce ? 1 : .15 + .85 * (1 - (1 - k) ** 2));   // spreads fast, then slows
+  const tip = cy - .76;
+  for (const o of gush) {
+    if (o.st === 1 && (o.d -= dt) <= 0) { o.st = 2; o.y = tip; o.vy = -(.4 + Math.random() * 1.4); o.p.visible = true; }
+    if (o.st !== 2) continue;
+    o.vy -= 9.8 * dt; o.y += o.vy * dt; o.p.scale.set(.09, .24, 1); o.p.position.set(o.x, o.y, o.z);
+    if (o.y - .24 > 0) continue;
+    o.st = 0; o.p.visible = false;
+    const p = specks.find(q => q.life <= 0); if (!p) continue;
+    const a = Math.random() * 6.28; Object.assign(p, {life: .35, vx: Math.cos(a) * 1.1, vz: Math.sin(a) * 1.1, vy: 1 + Math.random()}); p.p.visible = true; p.p.position.set(o.x, .02, o.z);
+  }
+}
+function pourBlood() {   // the ceiling starts to lift: streams from the few spikes nearest the body, front-loaded
+  dead.lift = true; if (reduce) return;
+  const near = spikes.map(([x, z]) => [x, z, Math.hypot(x - dead.x, z - dead.z)]).sort((a, b) => a[2] - b[2]).slice(0, 6).filter(s => s[2] < 1.3);
+  if (!near.length) near.push([dead.x, dead.z]);   // under the hatch frame: it pours off the slab itself
+  for (const o of gush) { const [x, z] = near[(Math.random() * near.length) | 0]; Object.assign(o, {st: 1, d: Math.random() ** 1.8 * 1.1, x: x + (Math.random() - .5) * .06, z: z + (Math.random() - .5) * .06}); }
+}
+const revive = () => { dead = null; pool.visible = false; for (const o of gush) { o.st = 0; o.p.visible = false; } };
 
 // outer dungeon beyond the cutaway, so zooming out or turning never shows empty space
 {
@@ -1155,7 +1206,7 @@ $('crtB').addEventListener('click', e => { crt.enabled = !crt.enabled; $('crt').
 function applyVhs() { vhs.enabled = vhsOn || state.risk >= 60; $('vhs').hidden = !vhs.enabled; view.classList.toggle('vhs', vhs.enabled); $('vhsB').setAttribute('aria-pressed', String(vhsOn)); }
 $('vhsB').addEventListener('click', () => { vhsOn = !vhsOn; applyVhs(); });
 $('guiB').addEventListener('click', e => { const g = $('gui'); g.hidden = !g.hidden; e.currentTarget.setAttribute('aria-pressed', String(!g.hidden)); });
-$('fall').addEventListener('click', () => { if (!state.fall) state.fall = performance.now(); });
+$('fall').addEventListener('click', () => startFall());
 
 // camera control
 const lookTo = new THREE.Vector3(0, 2.2, -D / 2), lookNow = lookTo.clone();
@@ -1287,19 +1338,25 @@ function frame(t) {
   requestAnimationFrame(frame);
   if (document.hidden) { lastT = t; return; }
   const dt = Math.min(.05, (t - lastT) / 1000); lastT = t;
-  moveHero(dt); updateRat(dt); updateDrips(dt); updateThrows(dt);
+  moveHero(dt); updateRat(dt); updateDrips(dt); updateGush(dt); updateThrows(dt);
   const s = t / 1000;
   // ceiling: follow stage, or fall
   let target = ceilY(state.stage), shake = 0;
-  if (state.fall) {
+  if (state.fall) {   // drop onto the character, hold, then lift slowly while the blood pours
     const e = (t - state.fall) / 1000;
-    if (e < .9) target = Math.max(1.05, cy - e * e * 9);
-    if (e > .75 && e < 2.6) { $('over').hidden = false; shake = reduce ? 0 : Math.max(0, .9 - (e - .75)) * .12; }
-    if (e > 2.6) { $('over').hidden = true; state.fall = 0; }
-    cy = e < .9 ? target : cy + (ceilY(state.stage) - cy) * .05;
+    if (e >= 0 && fallFrom == null) fallFrom = cy;
+    if (e < 0) target = cy;
+    else if (e < FALL_LIFT) target = Math.max(1.05, fallFrom - e * e * 24);   // lands ~.45 s in
+    if (e >= 0 && target <= 1.05 && !dead) die();
+    const down = !!dead && e < FALL_LIFT;
+    $('over').hidden = !down;
+    if (down) { dead.hit += dt; shake = reduce ? 0 : Math.max(0, .5 - dead.hit) * .2; }   // a jolt on impact that dies away
+    else if (dead && !dead.lift) pourBlood();
+    if (e > FALL_END) { state.fall = 0; $('over').hidden = true; }
+    cy = e < FALL_LIFT ? target : cy + (ceilY(state.stage) - cy) * Math.min(1, dt * 1.1);
   } else cy += (target - cy) * .08;
   ceil.position.y = cy;
-  if (state.mode === 'dio') hero.visible = !!rtd.c && cuE < .35;
+  if (state.mode === 'dio') hero.visible = !!rtd.c && cuE < .35 && !dead;
   if (rtd.c && hero.visible) drawHero(reduce ? rtd.c.idle[0] : heroFrame(t));
   if (!reduce) {
     flames.forEach(o => { const n = .82 + .18 * Math.sin(s * 11 + o.ph) * Math.sin(s * 7.3 + o.ph * 2); o.l.intensity = o.base * n; o.f.scale.y = .168 * n + .02; });
@@ -1354,7 +1411,7 @@ function frame(t) {
   // interact prompt
   {
     const act = $('act');
-    if (state.mode === 'dio' && rtd.c && !state.close) {
+    if (state.mode === 'dio' && rtd.c && !state.close && !dead) {
       let best = null, bd = 1e9;
       for (const id in CU) { const c = CU[id], d = Math.hypot(hero.position.x - c.near[0], hero.position.z - c.near[1]); if (d < c.r && d < bd) { bd = d; best = id; } }
       state.near = cuK < .05 ? best : null;
@@ -1573,7 +1630,7 @@ const setRelics = n => relics.forEach((g, i) => { g.visible = i < n; });
 const setBench = kinds => benchItems.forEach((o, i) => { o.potion.visible = kinds[i] === 'potion'; o.scroll.visible = kinds[i] === 'scroll'; });
 window.room = {state, apply, showOnAltar, setAltarFx, setFloor, setShelf, setRelics, setBench, dropFromAltar: id => dropIds.add(id), kr, icon, SP, loadIcon, CODE_SP, hold, held: () => carried,
   swing() { if (rtd.c) { rtd.anim = 'atk'; rtd.t0 = performance.now(); } },
-  fall() { if (!state.fall) state.fall = performance.now(); }};
+  fall: startFall, revive};
 dispatchEvent(new Event('room-ready'));
 }
 </script>

@@ -1,1 +1,5 @@
 __pycache__/
+# graphify: machine-local paths and the HTML view (rebuild with: graphify export html)
+graphify-out/.graphify_python
+graphify-out/.graphify_root
+graphify-out/graph.html

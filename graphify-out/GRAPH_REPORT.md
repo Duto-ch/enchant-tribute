@@ -1,0 +1,174 @@
+# Graph Report - enchant-tribute  (2026-12-13)
+
+## Corpus Check
+- Corpus is ~38,635 words - fits in a single context window. You may not need a graph.
+
+## Summary
+- 393 nodes · 749 edges · 17 communities (15 shown, 2 thin omitted)
+- Extraction: 92% EXTRACTED · 7% INFERRED · 1% AMBIGUOUS · INFERRED: 51 edges (avg confidence: 0.87)
+- Token cost: 277,964 input · 0 output
+
+## Community Hubs (Navigation)
+- 하드 모드 디버프
+- 밸런스 시뮬레이터
+- Game 규칙 엔진
+- 방 이동과 클로즈업
+- 플레이 UI
+- 방 렌더링과 스테이션
+- 아이콘 가져오기 도구
+- Pages 배포
+- 상납 계시
+- 유물 목록
+- 게임 개요와 가격 공식
+- 목표액과 위험 거래
+- 아이콘과 배포 문서
+- 세트 옵션
+- 유니크 옵션
+- 초반 부여 보호
+- 시드 난수
+
+## God Nodes (most connected - your core abstractions)
+1. `Game` - 43 edges
+2. `석상의 계시` - 42 edges
+3. `하드 모드 디버프` - 30 edges
+4. `유물 목록` - 27 edges
+5. `마법 부여 이름 규칙` - 21 edges
+6. `frame() render loop` - 18 edges
+7. `count()` - 17 edges
+8. `소모품 목록` - 15 edges
+9. `_play_stage()` - 14 edges
+10. `window.room API (hooks for play.js)` - 14 edges
+
+## Surprising Connections (you probably didn't know these)
+- `floorT() new-option tier floor` --semantically_similar_to--> `tierFloor()`  [INFERRED] [semantically similar]
+  game/index.html → game/rules.js
+- `TARGETS (stage target table)` --semantically_similar_to--> `TARGETS`  [INFERRED] [semantically similar]
+  game/index.html → game/rules.js
+- `마법 부여 이름 규칙` --conceptually_related_to--> `마법 부여`  [INFERRED]
+  docs/naming.md → README.md
+- `의식` --conceptually_related_to--> `상납`  [INFERRED]
+  docs/revelations.md → README.md
+- `시약 탁자` --conceptually_related_to--> `three.js 시제품`  [INFERRED]
+  docs/naming.md → README.md
+
+## Import Cycles
+- None detected.
+
+## Hyperedges (group relationships)
+- **Per-frame room update loop** — game_index_frame, game_index_movehero, game_index_updaterat, game_index_updatedrips, game_index_updatethrows, game_index_updateplace, game_index_updatefx, game_index_snaphero [EXTRACTED 1.00]
+- **CRT/VHS tube look (scene + UI)** — game_index_composer, game_index_vhs, game_index_glitch, game_index_crt, game_index_warp, game_index_ui_through_tube [EXTRACTED 1.00]
+- **window.room hooks driven by play.js** — game_index_window_room, game_index_setfloor, game_index_setshelf, game_index_setrelics, game_index_setbench, game_index_showonaltar, game_index_setaltarfx, game_index_hold, game_play [EXTRACTED 1.00]
+- **가산(더하기) 가격 보너스 묶음** — docs_relics_consumables_가산_곱연산_구분, docs_revelations_부위의_계시, docs_revelations_계열의_계시, docs_revelations_조화, docs_revelations_탐욕, docs_relics_consumables_유령_계약서 [EXTRACTED 1.00]
+- **곱연산 가격 배수 묶음** — docs_relics_consumables_가산_곱연산_구분, docs_relics_consumables_유니크_옵션, docs_relics_consumables_세트_옵션, docs_relics_consumables_원소_숭배, docs_revelations_순수, docs_relics_consumables_순수의_결정, docs_relics_consumables_성장_유물, docs_revelations_증폭 [EXTRACTED 1.00]
+- **관문 전용 '강' 등급 디버프** — docs_hard_mode_debuffs_관문_스테이지, docs_hard_mode_debuffs_연쇄_붕괴, docs_hard_mode_debuffs_정해진_손길, docs_hard_mode_debuffs_잠든_유물 [EXTRACTED 1.00]
+
+## Communities (17 total, 2 thin omitted)
+
+### Community 0 - "하드 모드 디버프"
+Cohesion: 0.07
+Nodes (51): 갈라진 제단, 과열된 마력, 관문 스테이지, 금 간 마법진, 깎여 나가는 실패, 낮은 출발, 녹슨 자물쇠, 떨리는 손 (+43 more)
+
+### Community 1 - "밸런스 시뮬레이터"
+Cohesion: 0.10
+Nodes (26): apply_revelation(), calibrate(), rate(), enchant_item(), item_mult(), kr(), n_vals(), new_item() (+18 more)
+
+### Community 2 - "Game 규칙 엔진"
+Cohesion: 0.12
+Nodes (5): count(), Game, iga(), tierCap(), tierFloor()
+
+### Community 3 - "방 이동과 클로즈업"
+Cohesion: 0.06
+Nodes (36): blocked() furniture collision (BLOCK_R/BLOCK_C), brickT() brick wall texture, candle() candle + flickering point light, clearLine(), closeUp(), CRT ShaderPass, ctex() canvas pixel texture, CU close-up station config (+28 more)
+
+### Community 4 - "플레이 UI"
+Cohesion: 0.08
+Nodes (34): start(), dissolveOut(), fxOf(), modal(), render(), stageLog(), CONS, GROW (+26 more)
+
+### Community 5 - "방 렌더링과 스테이션"
+Cohesion: 0.08
+Nodes (40): index.html (locked room page), apply() sync room + HUD to state, applyVhs(), CODE_SP item type to sprite map, EffectComposer post-processing chain (bloom, tilt-shift), Consumable Workbench (시약 탁자), Debris Pile (잔해 더미), Enchant Altar (부여 제단) (+32 more)
+
+### Community 6 - "아이콘 가져오기 도구"
+Cohesion: 0.10
+Nodes (7): cmd_icon(), cmd_selftest(), load(), make_icon(), reduce_colors(), RTD character loader (rtd/chars.json, body/wpn/hand.png), pack()
+
+### Community 7 - "Pages 배포"
+Cohesion: 0.08
+Nodes (23): concurrency, cancel-in-progress, group, environment, runs-on, steps, name, url (+15 more)
+
+### Community 8 - "상납 계시"
+Cohesion: 0.13
+Nodes (16): 인장세, 수전노의 동전, 탐식의 석상, 갈림길, 계열의 계시, 공물, 넘치는 잔, 도약 (+8 more)
+
+### Community 9 - "유물 목록"
+Cohesion: 0.15
+Nodes (16): 잠든 유물, 고물상의 저울, 광기의 수정구, 무기고 열쇠, 배수 유물, 성장 유물, 순수의 결정, 쌓이는 금화 (+8 more)
+
+### Community 10 - "게임 개요와 가격 공식"
+Cohesion: 0.20
+Nodes (6): 공허 계약, 흥정, CloverPit, enchant-tribute, Forge Tax, RTD 임시 캐릭터 아틀라스
+
+### Community 11 - "목표액과 위험 거래"
+Cohesion: 0.31
+Nodes (8): 면죄부, 축복의 성배, 굶주림, 무모함, 유예, 저주 거래, 집중, 탐욕
+
+### Community 12 - "아이콘과 배포 문서"
+Cohesion: 0.29
+Nodes (7): pb_import 아이콘 가져오기, pixelbanana-skills, 장비 아이콘 8종, 시약 탁자, 부위의 계시, GitHub Pages 배포, three.js 시제품
+
+### Community 13 - "세트 옵션"
+Cohesion: 0.33
+Nodes (7): 문장 덧칠, 세트 옵션, 수집가의 문장, 혈통서, 결속, 문장의 메아리, 혈맹
+
+### Community 14 - "유니크 옵션"
+Cohesion: 1.00
+Nodes (3): 별똥별 파편, 유니크 옵션, 별의 속삭임
+
+## Ambiguous Edges - Review These
+- `floorT() new-option tier floor` → `Sealed Door (봉인된 문, 20 seals)`  [AMBIGUOUS]
+  game/index.html · relation: conceptually_related_to
+- `깎여 나가는 실패` → `마법 부여 이름 규칙`  [AMBIGUOUS]
+  docs/naming.md · relation: references
+- `잡음` → `정화의 촛불`  [AMBIGUOUS]
+  docs/hard_mode_debuffs.md · relation: conceptually_related_to
+- `저주받은 슬롯` → `정화의 촛불`  [AMBIGUOUS]
+  docs/hard_mode_debuffs.md · relation: conceptually_related_to
+- `녹슨 자물쇠` → `마법 부여 이름 규칙`  [AMBIGUOUS]
+  docs/naming.md · relation: references
+- `무기고 열쇠` → `마법 부여 이름 규칙`  [AMBIGUOUS]
+  docs/naming.md · relation: references
+- `고물상의 저울` → `마법 부여 이름 규칙`  [AMBIGUOUS]
+  docs/naming.md · relation: references
+- `굳은 손` → `마법 부여 이름 규칙`  [AMBIGUOUS]
+  docs/naming.md · relation: references
+- `잔불` → `마법 부여 이름 규칙`  [AMBIGUOUS]
+  docs/naming.md · relation: references
+- `고물 줍기` → `마법 부여 이름 규칙`  [AMBIGUOUS]
+  docs/naming.md · relation: references
+
+## Knowledge Gaps
+- **24 isolated node(s):** `rnd() seeded LCG`, `brickT() brick wall texture`, `SP sprite table (ghost, sword, helmet, ring, boots, potion, scroll, flame)`, `gem() relic gem sprite`, `drawHero() RTD body sheet composite` (+19 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 84 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **2 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+
+## Suggested Questions
+_Questions this graph is uniquely positioned to answer:_
+
+- **Why does `Game` connect `Game 규칙 엔진` to `플레이 UI`?**
+  _High betweenness centrality (0.064) - this node is a cross-community bridge._
+- **Are the 2 inferred relationships involving `유물 목록` (e.g. with `잠든 유물` and `상인 가격 규칙`) actually correct?**
+  _`유물 목록` has 2 INFERRED edges - model-reasoned connections that need verification._
+- **What connects `rnd() seeded LCG`, `brickT() brick wall texture`, `SP sprite table (ghost, sword, helmet, ring, boots, potion, scroll, flame)` to the rest of the system?**
+  _24 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Should `하드 모드 디버프` be split into smaller, more focused modules?**
+  _Cohesion score 0.06568832983927324 - nodes in this community are weakly interconnected._
+- **Why does `frame() render loop` connect `방 이동과 클로즈업` to `방 렌더링과 스테이션`?**
+  _High betweenness centrality (0.060) - this node is a cross-community bridge._
+
+### Low-confidence Hints
+_AMBIGUOUS edges — the extractor was unsure. Verify before acting on these._
+
+- **What is the exact relationship between `floorT() new-option tier floor` and `Sealed Door (봉인된 문, 20 seals)`?**
+  _Edge tagged AMBIGUOUS (relation: conceptually_related_to) - confidence is low._
+- **What is the exact relationship between `깎여 나가는 실패` and `마법 부여 이름 규칙`?**
+  _Edge tagged AMBIGUOUS (relation: references) - confidence is low._

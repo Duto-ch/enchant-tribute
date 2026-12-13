@@ -15,7 +15,7 @@ b,h1,h2,h3{font-weight:400}
 body{margin:0;background:#000;color:var(--ink);font:16px/1.5 var(--f);-webkit-font-smoothing:none;overflow:hidden;display:grid;grid-template-rows:minmax(0,1fr) auto}
 /* the game screen is the scene's 16:9 resolution at a whole-number scale (resize() sizes and centres it); what is left over is black */
 #frame{position:relative;min-height:0;overflow:hidden}
-#view{position:absolute;overflow:hidden;background:#000;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#view{position:absolute;container-type:size;overflow:hidden;background:#000;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 nav{-webkit-user-select:none;user-select:none}
 #view,#view button,#view .tag{cursor:var(--hand,pointer)}
 /* mouse: the gauntlet is drawn inside the tube (under the scanlines and noise, bent and shaken with the UI) instead of by the system */
@@ -136,12 +136,14 @@ output{font:16px/1.2 var(--f);min-width:3.2em;color:var(--hi)}
 .gOpts li{color:#e8a8b8;text-align:center;background:#12030a;border:2px solid #000;box-shadow:inset 0 0 0 1px var(--line);padding:3px 8px}
 .gAct{display:flex;gap:6px}
 .gAct button{flex:1;padding:4px 8px}
-@media(max-width:700px){#gCons{display:none}#gItem{width:min(340px,100%)}.slot.big{width:66px;height:102px}.slot.big canvas{width:48px;height:96px}}
+/* narrow or short game screens (a small window, or the portrait screen): these follow the game screen's size, not the window's */
+@container (max-width:700px){#gItem{width:min(340px,100%)}.slot.big{width:66px;height:102px}.slot.big canvas{width:48px;height:96px}}
 #looks{display:flex;flex-wrap:wrap;gap:6px}
 #looks button{padding:6px 10px}
-@media(max-width:700px),(max-height:600px){.hs>b{font-size:16px}#over{font-size:32px}nav{gap:8px 12px}input[type=range]{width:120px}}
+@container (max-width:700px) or (max-height:600px){.hs>b{font-size:16px}#over{font-size:32px}}
+@media(max-width:700px),(max-height:600px){nav{gap:8px 12px}input[type=range]{width:120px}}
 /* short or narrow screens: the docked enchant panel puts the item beside its text instead of above it */
-@media(max-height:680px),(max-width:700px){#gBar > #gItem:not([hidden]){display:grid;grid-template-columns:auto 1fr;column-gap:12px}#gBar > #gItem .gHead{display:contents}#gBar > #gItem .slot.big{grid-row:span 3;align-self:center}#gBar > #gItem .gHead>div{margin-bottom:8px}#gBar{top:calc(var(--top,64px) + 20px)}#gBar > #gItem{max-height:100%;overflow:hidden auto}}
+@container (max-height:680px) or (max-width:700px){#gBar > #gItem:not([hidden]){display:grid;grid-template-columns:auto 1fr;column-gap:12px}#gBar > #gItem .gHead{display:contents}#gBar > #gItem .slot.big{grid-row:span 3;align-self:center}#gBar > #gItem .gHead>div{margin-bottom:8px}#gBar{top:calc(var(--top,64px) + 20px)}#gBar > #gItem{max-height:100%;overflow:hidden auto}}
 </style>
 </head>
 <body>
@@ -983,13 +985,17 @@ function warp(w, h) {
   im.setAttribute('href', url); im.setAttributeNS('http://www.w3.org/1999/xlink', 'href', url);
   $('crtDisp').setAttribute('scale', S);
 }
-// the scene has its own fixed resolution (16:9) and the screen shows it at a whole-number scale, so every game pixel is px x px screen
-// pixels at any window size; the frame around it is black. 279 rows fill a 1080p browser window at x3 and a 1600-high one at x5.
-const BASE = [496, 279], frameEl = $('frame');
-let px = 2;
+// the scene has its own fixed resolution (16:9, or 9:16 in a tall window) and the screen shows it at a whole-number scale, so every game
+// pixel is px x px screen pixels at any window size; the frame around it is black. 279 rows fill a 1080p browser window at x3 and a
+// 1600-high one at x5. A tall window gets the portrait screen when that shows it bigger: same pixel density, so it sees a narrower,
+// taller slice of the room (more ceiling and floor) and pans sideways with the character.
+const LAND = [496, 279], PORT = [279, 496], frameEl = $('frame');
+let BASE = LAND, px = 2;
 function resize() {
   const dpr = devicePixelRatio || 1, fw = Math.round(frameEl.clientWidth * dpr), fh = Math.round(frameEl.clientHeight * dpr);
-  px = Math.max(1, Math.floor(Math.min(fw / BASE[0], fh / BASE[1])));
+  const k = b => Math.max(1, Math.floor(Math.min(fw / b[0], fh / b[1]))), kl = k(LAND), kp = k(PORT);
+  BASE = kp > kl || (kp === kl && fh > fw) ? PORT : LAND; px = Math.max(kl, kp);
+  view.classList.toggle('port', BASE === PORT);
   const W = BASE[0] * px, H = BASE[1] * px, w = W / dpr, h = H / dpr;   // W x H screen pixels = w x h CSS px
   Object.assign(view.style, {width: w + 'px', height: h + 'px', left: Math.round((fw - W) / 2) / dpr + 'px', top: Math.round((fh - H) / 2) / dpr + 'px'});   // on whole screen pixels
   renderer.setPixelRatio(1); renderer.setSize(W, H, false);   // the canvas is at screen resolution; only the last step (crt) draws at it
@@ -997,7 +1003,7 @@ function resize() {
   crt.uniforms.res.value.set(...BASE); crt.uniforms.crop.value.set(1, 1);
   tiltH.uniforms.h.value = 1.1 / BASE[0]; tiltV.uniforms.v.value = 1.1 / BASE[1];
   vhs.uniforms.res.value.set(...BASE);
-  camera.aspect = BASE[0] / BASE[1]; camera.updateProjectionMatrix();
+  camera.aspect = BASE[0] / BASE[1]; camera.zoom = LAND[1] / BASE[1]; camera.updateProjectionMatrix();   // zoom keeps one world unit the same number of game pixels in both shapes
   warp(w, h);
 }
 const ro = new ResizeObserver(resize); ro.observe(frameEl);
@@ -1211,7 +1217,7 @@ function cuFit() {  // free rects around the info panel and the bottom UI; the b
   if (gi) rects.push([Math.min(x1, gi.l - 8), y0, top($('hint')) - 8]);   // beside the enchant panel
   if (cuSt.centre) rects.length = 0;   // whole view: the station sits in the screen centre
   const [a, b] = cuSt.box; cuAt.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
-  fitCam.fov = 36; fitCam.aspect = W / H; fitCam.updateProjectionMatrix();
+  fitCam.fov = 36; fitCam.aspect = W / H; fitCam.zoom = camera.zoom; fitCam.updateProjectionMatrix();
   let best = Infinity;
   for (const list of [rects, [[W, 0, H]]]) {   // whole view only if no free rect is usable
     for (const [rx, ry0, ry1] of list) {
@@ -1315,7 +1321,7 @@ function frame(t) {
   if (state.mode === 'dio') {
     v.copy(dioPos).sub(dioAt).multiplyScalar(zoom).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw); v.y += pitch * 8;
     // slide sideways with the character, never so far that the view edge passes a side wall at the room's front
-    const tw = Math.tan(camera.fov * Math.PI / 360) * camera.aspect, L = Math.max(0, W / 2 - tw * Math.max(.5, 13.3 * zoom - 6.4));
+    const tw = Math.tan(camera.fov * Math.PI / 360) * camera.aspect / camera.zoom, L = Math.max(0, W / 2 - tw * Math.max(.5, 13.3 * zoom - 6.4));
     panX += ((hero.visible ? Math.max(-L, Math.min(L, hero.position.x)) : 0) - panX) * (reduce ? 1 : Math.min(1, dt * 5));
     camera.position.copy(dioAt).add(v); baseAt.copy(dioAt); camera.position.x += panX; baseAt.x += panX;
     cuK += ((state.close ? 1 : 0) - cuK) * (reduce ? 1 : Math.min(1, dt * 4.5)); if (Math.abs(cuK - (state.close ? 1 : 0)) < .002) cuK = state.close ? 1 : 0;

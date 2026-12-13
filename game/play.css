@@ -62,7 +62,8 @@ button.chip{background:var(--wine);border:2px solid #000;box-shadow:inset 2px 2p
 .card span{color:var(--ink);flex:1}
 .card small{color:var(--dim)}
 .mAct{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
-@media(max-width:900px){#play{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;overflow:auto}.pmid{grid-column:1/-1;grid-row:2}}
+/* narrow game screen (small window or portrait): one column under the top bar, the stage notice first, so the bottom stays free for the consumable slots; with an item on the altar its panel takes the storage panel's place and the slots go under it */
+@container (max-width:900px){#play{grid-template-columns:minmax(0,1fr);grid-template-rows:none;align-content:start;overflow:auto}.pmid{grid-row:1}#play>.pcol{max-width:300px}#gCons{order:1}#view:has(#gBar>#gItem:not([hidden])) #pStore{display:none}}
 #view.play.modal #act{display:none!important}
 /* consumable slots under the room, back in the bottom centre; the stage confirm sits beside them */
 #view.play #gCons,#view.play.close #gCons{display:flex}

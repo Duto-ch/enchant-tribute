@@ -184,9 +184,9 @@ function modal() {
       const body = c.kind === '유물' ? `<b>${esc(c.x)}</b><span>${esc(RELICS[c.x][1])}</span>` : c.kind === '소모품' ? `<b>${esc(c.x)}</b><span>${esc(CONS[c.x][1])}</span>` : `<b>${img(c.x)}${nameOf(c.x)}</b><span>${esc(optsLine(c.x))} · 다음 스테이지 바닥에 놓인다</span>`;
       return `<button class="card ${c.kind === '유물' ? GRADE[RELICS[c.x][0]] : ''}" data-a="buy" data-i="${i}" ${!out && g.G >= p ? '' : 'disabled'}><small>${c.kind}${c.kind === '유물' ? ' · ' + RELICS[c.x][0] : ''}</small>${body}<small>${out ? '다 팔림' : (p ? G(p) : '무료')} · ${c.n}/${c.max}</small></button>`; }).join('')}</div>
     <div class="mAct"><button data-a="leave">떠나기 → 스테이지 ${g.stage + 1}</button></div>`;
-  else if (g.phase === 'over' && overAt && performance.now() >= overAt) h = `<h2 class="bad">가시 천장이 떨어졌습니다</h2><p>스테이지 ${g.stage} · 목표 ${G(g.target)} · 바친 합계 ${G(g.total())}. 풀린 봉인 ${g.stage - 1} / 20.</p><div class="mAct"><button data-a="again">다시 하기</button></div>`;
+  else if (g.phase === 'over' && overAt && performance.now() >= overAt) h = `<div class="score"><p>스테이지 <b>${g.stage}</b> / 20</p><p>바친 합계 <b>${G(g.total())}</b> / 목표 ${G(g.target)}</p><p>풀린 봉인 <b>${g.stage - 1}</b> / 20</p></div><div class="mAct"><button data-a="again">다시 하기</button></div>`;
   else if (g.phase === 'win') h = `<h2>해방!</h2><p>봉인 20개가 모두 풀렸습니다. 남은 G ${G(g.G)}.</p><div class="mAct"><button data-a="again">다시 하기</button></div>`;
-  m.classList.toggle('bare', !intro && g.phase === 'rev');   // revelations: cards and buttons stand on the room, no box
+  m.classList.toggle('bare', !intro && g.phase === 'rev'); m.classList.toggle('end', !intro && g.phase === 'over');   // revelations: cards and buttons stand on the room, no box
   const was = !m.hidden; m.hidden = !h; view.classList.toggle('modal', !!h); view.classList.toggle('intro', !!h && intro);
   if (h && m.dataset.h !== h) { m.innerHTML = h; m.dataset.h = h; if (!was) m.querySelector('button:not([disabled])')?.focus(); }
   if (!h) { m.dataset.h = ''; m.replaceChildren(); }

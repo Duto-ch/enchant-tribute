@@ -12,7 +12,7 @@
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 b,h1,h2,h3{font-weight:400}
-body{margin:0;background:#000;color:var(--ink);font:16px/1.5 var(--f);-webkit-font-smoothing:none;overflow:hidden;display:grid;grid-template-rows:minmax(0,1fr) auto}
+body{margin:0;background:#000;color:var(--ink);font:16px/1.5 var(--f);-webkit-font-smoothing:none;overflow:hidden;display:grid;grid-template-rows:minmax(0,1fr)}
 /* the game screen is the scene's 16:9 resolution at a whole-number scale (resize() sizes and centres it); what is left over is black */
 #frame{position:relative;min-height:0;overflow:hidden}
 #view{position:absolute;container-type:size;overflow:hidden;background:#000;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -101,7 +101,12 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);w
 #gui > #gItem .gOpts{order:-1}
 #gItem[hidden]{display:none}
 #hint{position:absolute;z-index:2;left:12px;bottom:10px;max-width:calc(100% - 24px);font:16px/1.3 var(--f);color:var(--dim);background:var(--win);border:2px solid #000;padding:3px 8px}
-nav{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:10px 16px;max-height:min(128px,30vh);overflow-y:auto;border-top:2px solid #000;box-shadow:inset 0 2px 0 var(--line);background:var(--panel)}
+/* Esc menu (on touch screens the 메뉴 button): the old bottom bar as a panel in the middle of the game screen */
+nav{position:absolute;z-index:9;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,calc(100% - 24px));max-height:calc(100% - 24px);overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:12px 14px;background:var(--win);border:2px solid #000;box-shadow:inset 0 0 0 2px var(--hi),4px 4px 0 rgba(0,0,0,.6)}
+nav[hidden]{display:none}
+nav h2{margin:0;font-size:20px;color:var(--hi)}nav h2 small{font-size:14px;color:var(--dim)}
+#menuB{position:absolute;z-index:3;left:10px;bottom:calc(18px + clamp(72px,30cqmin,120px));display:none;min-height:36px;padding:3px 12px}   /* above the pad */
+#view.touch:not(.close):not(.modal) #menuB{display:block}
 .grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .grp>span{color:var(--dim)}
 button{font:16px/1.2 var(--f);color:var(--ink);background:var(--wine);border:2px solid #000;border-radius:0;box-shadow:inset 2px 2px 0 var(--wineH),inset -2px -2px 0 var(--wineD),var(--ab,0 0 #0000);padding:6px 12px;min-height:44px;cursor:pointer}
@@ -186,17 +191,20 @@ output{font:16px/1.2 var(--f);min-width:3.2em;color:var(--hi)}
   <div id="hint">불러오는 중…</div>
   <button id="act" hidden></button>
   <div id="pad" aria-hidden="true"><i></i></div>
+  <button id="menuB" aria-label="메뉴 열기">메뉴</button>
+  <nav id="menu" aria-label="메뉴" hidden>
+    <h2>메뉴 <small>Esc</small></h2>
+    <div class="grp"><span>스테이지</span><input id="stage" type="range" min="1" max="20" value="1" aria-label="스테이지"><output id="stageO">1</output></div>
+    <div class="grp"><span>파괴 확률</span><input id="risk" type="range" min="0" max="80" value="10" aria-label="쌓인 파괴 확률"><output id="riskO">10%</output></div>
+    <div class="grp"><button id="hard" aria-pressed="false">하드 모드</button><button id="tags" aria-pressed="false">이름표</button><button id="fall">천장 낙하 시연</button><button id="vhsB" aria-pressed="false">VHS</button><button id="crtB" aria-pressed="true">CRT</button><button id="guiB" aria-pressed="true">게임 UI</button></div>
+    <div class="grp"><span>캐릭터 (RTD)</span><select id="char" disabled aria-label="RTD 캐릭터 고르기"><option>불러오는 중…</option></select></div>
+    <button id="menuX">계속하기</button>
+  </nav>
   <i id="cur" aria-hidden="true" hidden></i>
   </div>
   <div id="vhs" aria-hidden="true" hidden><i></i></div>
   <div id="crt" aria-hidden="true"></div>
 </main></div>
-<nav>
-  <div class="grp"><span>스테이지</span><input id="stage" type="range" min="1" max="20" value="1" aria-label="스테이지"><output id="stageO">1</output></div>
-  <div class="grp"><span>파괴 확률</span><input id="risk" type="range" min="0" max="80" value="10" aria-label="쌓인 파괴 확률"><output id="riskO">10%</output></div>
-  <div class="grp"><button id="hard" aria-pressed="false">하드 모드</button><button id="tags" aria-pressed="false">이름표</button><button id="fall">천장 낙하 시연</button><button id="vhsB" aria-pressed="false">VHS</button><button id="crtB" aria-pressed="true">CRT</button><button id="guiB" aria-pressed="true">게임 UI</button></div>
-  <div class="grp"><span>캐릭터 (RTD)</span><select id="char" disabled aria-label="RTD 캐릭터 고르기"><option>불러오는 중…</option></select></div>
-</nav>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="crtWarp" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB" x="0" y="0" width="100" height="100"><feImage id="crtMap" result="m" preserveAspectRatio="none" x="0" y="0" width="100" height="100"/><feDisplacementMap id="crtDisp" in="SourceGraphic" in2="m" xChannelSelector="R" yChannelSelector="G" scale="0"/></filter></svg>
 <script type="importmap">
@@ -543,10 +551,11 @@ function snapHero() {
   camera.updateMatrixWorld();
   const ppuAt = (x, y, z) => camera.projectionMatrix.elements[5] / -_hv.set(x, y, z).applyMatrix4(camera.matrixWorldInverse).z * BASE[1] / 2;   // game pixels per world unit at a point
   const ppu = ppuAt(hero.position.x, hero.position.y, hero.position.z);
-  const a = .065 * ppuAt(0, 0, .4);   // dot size taken at the altar, so the hero keeps one size anywhere in the room
+  const ref = ppuAt(panX, 0, .4 + panZ);   // the altar's spot in the unpanned view, moved with the camera's follow (the altar itself can end up right by the camera)
+  const a = .065 * ref;   // dot size taken there, so the hero keeps one size anywhere in the room
   if (!heroK && Math.abs(zoom - ZMAX) < 1e-3 && !cuE) heroK = Math.max(1, Math.round(a)) / a;   // square dots in the opening view
   const m = a * (heroK || 1);   // zooming scales the hero smoothly with the room instead of jumping a whole dot at a time
-  const d = Math.sqrt(ppu / ppuAt(0, 0, .4));   // half the room's perspective: a little smaller toward the back, a little larger toward the front, never as much as the furniture
+  const d = Math.sqrt(ppu / ref);   // half the room's perspective: a little smaller toward the back, a little larger toward the front, never as much as the furniture
   hero.scale.set(56 * m * d / ppu, 40 * m * d / ppu, 1);
 }
 function moveHero(dt) {
@@ -1203,7 +1212,7 @@ function apply() {
   $('gRisk').textContent = state.risk + '%'; $('gRisk').style.color = '#' + col.getHexString();
   [...$('gSeals').children].forEach((d, i) => d.classList.toggle('open', i < s - 1));
 }
-const ZMAX = 1.35;   // widest diorama zoom (wheel limit)
+const ZMAX = 1.35, ZMIN = .51;   // widest and closest diorama zoom (wheel limits)
 function setMode(m) {
   state.mode = m;
   hero.visible = m === 'dio' && !!rtd.c; front.visible = m === 'fp';
@@ -1212,7 +1221,7 @@ function setMode(m) {
   zoom = zoomT = m === 'dio' ? ZMAX : 1; camera.clearViewOffset(); camera.fov = m === 'dio' ? 36 : 68; camera.updateProjectionMatrix();   // the diorama opens fully zoomed out
   yaw = pitch = 0;
   if (m === 'fp') lookTo.set(...ST.find(x => x.id === (state.sel || 'door')).look);
-  $('hint').textContent = m === 'dio' ? 'WASD·클릭: 캐릭터 이동 · 장소 클릭: 걸어가서 살펴보기 · F: 장비 줍기/올려놓기 · E: 가까이 살펴보기 · 휠: 확대/축소 · 우클릭 드래그: 살짝 돌려 보기 · 이름표 클릭: 설명' : '← → : 둘러보기 · ↑ 천장 · ↓ 제단 · 휠: 확대/축소 · 우클릭 드래그: 고개 돌리기';
+  $('hint').textContent = m === 'dio' ? 'WASD·클릭: 캐릭터 이동 · 장소 클릭: 걸어가서 살펴보기 · F: 장비 줍기/올려놓기 · E: 가까이 살펴보기 · 휠: 확대/축소 · 우클릭 드래그: 살짝 돌려 보기 · Esc: 메뉴 · 이름표 클릭: 설명' : '← → : 둘러보기 · ↑ 천장 · ↓ 제단 · 휠: 확대/축소 · 우클릭 드래그: 고개 돌리기';
 }
 $('stage').addEventListener('input', e => { state.stage = +e.target.value; apply(); });
 $('risk').addEventListener('input', e => { state.risk = +e.target.value; apply(); });
@@ -1228,20 +1237,20 @@ $('fall').addEventListener('click', () => startFall());
 const lookTo = new THREE.Vector3(0, 2.2, -D / 2), lookNow = lookTo.clone();
 let yaw = 0, pitch = 0, drag = null, zoom = 1, zoomT = 1;
 view.addEventListener('wheel', e => {
-  if (e.target.closest('aside,#gui section')) return;
+  if (e.target.closest('aside,#gui section,nav')) return;
   e.preventDefault();
-  zoomT = Math.max(.45, Math.min(ZMAX, zoomT * Math.exp(e.deltaY * .0012)));
+  zoomT = Math.max(ZMIN, Math.min(ZMAX, zoomT * Math.exp(e.deltaY * .0012)));
   
 }, {passive: false});
 view.addEventListener('contextmenu', e => { if (!e.target.closest('input,select,textarea')) e.preventDefault(); });
-view.addEventListener('pointerdown', e => { if (e.target.closest('button,aside,#gui section') || (e.button !== 0 && e.button !== 2)) return; drag = {x: e.clientX, y: e.clientY, yaw, pitch, rot: e.button === 2}; view.setPointerCapture(e.pointerId); });   // only a right-button drag turns the view
+view.addEventListener('pointerdown', e => { if (e.target.closest('button,aside,#gui section,nav') || (e.button !== 0 && e.button !== 2)) return; drag = {x: e.clientX, y: e.clientY, yaw, pitch, rot: e.button === 2}; view.setPointerCapture(e.pointerId); });   // only a right-button drag turns the view
 view.addEventListener('pointermove', e => { if (!drag || !drag.rot) return; const k = state.mode === 'dio' ? .004 : .006; yaw = drag.yaw - (e.clientX - drag.x) * k; pitch = drag.pitch + (e.clientY - drag.y) * k; const lim = state.mode === 'dio' ? .35 : .9; yaw = Math.max(-lim, Math.min(lim, yaw)); pitch = Math.max(-.3, Math.min(.3, pitch)); });
 // stations under the pointer: the mouse outlines the one it is over; a click (a tap on touch screens, which flashes the outline)
 // walks the character there and opens it, as E does
 const PICK = {altar: [...altarM, item], door: [door], statue: [statue], shelf: [shelf], relic: [cab], mirror: [mirror, ghost], bench: [bench], debris: [...debris, broken]};
 const NONE = [];
 let hoverXY = null, flashId = null, flashT = 0, goal = null;
-const canGo = () => state.mode === 'dio' && !state.close && cuK < .05 && !!rtd.c && hero.visible && !dead && !view.classList.contains('modal');
+const canGo = () => state.mode === 'dio' && !state.close && cuK < .05 && !!rtd.c && hero.visible && !dead && !view.classList.contains('modal') && menu.hidden;
 const shown = o => { for (; o; o = o.parent) if (!o.visible) return false; return true; };   // the raycaster also hits hidden objects
 function stationAt(x, y) {
   const r = view.getBoundingClientRect(); clickNdc.set((x - r.left) / r.width * 2 - 1, -(y - r.top) / r.height * 2 + 1);
@@ -1259,7 +1268,7 @@ function goStation(id) {
   path = findPath(hero.position.x, hero.position.z, ...CU[id].near) || []; moveTo = path.shift() || null;
   if (!moveTo) goal = null;
 }
-view.addEventListener('pointermove', e => { hoverXY = e.pointerType === 'mouse' && !e.target.closest('button,aside,#gui section,#pad') ? {x: e.clientX, y: e.clientY} : null; });
+view.addEventListener('pointermove', e => { hoverXY = e.pointerType === 'mouse' && !e.target.closest('button,aside,#gui section,#pad,nav') ? {x: e.clientX, y: e.clientY} : null; });
 view.addEventListener('pointerleave', () => { hoverXY = null; });
 // left click on the floor: the character walks there (on touch screens the pad moves it instead)
 const clickRay = new THREE.Raycaster(), clickNdc = new THREE.Vector2(), floorPl = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), clickHit = new THREE.Vector3();
@@ -1276,7 +1285,7 @@ view.addEventListener('pointerup', e => {
   }
 });
 addEventListener('keydown', e => {
-  if (!['KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(e.code) || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || state.mode !== 'dio') return;
+  if (!['KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(e.code) || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || state.mode !== 'dio' || !menu.hidden) return;
   e.preventDefault(); if (state.close) closeUp(null); keys.add(e.code);
 });
 addEventListener('keyup', e => keys.delete(e.code));
@@ -1372,6 +1381,13 @@ function dockEnchant(float) {  // altar close-up: the option slots float under t
   const g = $('gItem'); (float ? $('gui') : $('gBar')).append(g);
   if (!float) g.style.left = g.style.top = '';
 }
+// Esc menu: Esc (or the 메뉴 button on touch screens) opens it on the normal game screen; in a close-up Esc goes back instead (below)
+const menu = $('menu'), setMenu = on => { menu.hidden = !on; if (on) { keys.clear(); moveTo = goal = null; path = []; } };
+$('menuB').addEventListener('click', () => setMenu(true)); $('menuX').addEventListener('click', () => setMenu(false));
+addEventListener('keydown', e => {   // registered before the close-up's Esc, so closing a close-up does not also open the menu
+  if (e.code !== 'Escape' || state.close) return;
+  if (!menu.hidden) setMenu(false); else if (state.mode === 'dio' && !view.classList.contains('modal')) setMenu(true);
+});
 addEventListener('keydown', e => {
   if (state.mode !== 'dio' || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
   if (e.code === 'KeyE') { e.preventDefault(); closeUp(state.close ? null : state.near); }
@@ -1396,7 +1412,7 @@ const setAct = t => { const ls = [].concat(t), key = ls.join('\n'); if (key !== 
 
 // ---------- loop
 const v = new THREE.Vector3(), dioPos = new THREE.Vector3(0, 3.7, 11.5), dioAt = new THREE.Vector3(0, 2.3, -1);
-let cy = ceilY(1), lastT = 0, panX = 0;
+let cy = ceilY(1), lastT = 0, panX = 0, panY = 0, panZ = 0; const _pan = new THREE.Vector3();
 function frame(t) {
   requestAnimationFrame(frame);
   if (document.hidden) { lastT = t; return; }
@@ -1450,10 +1466,14 @@ function frame(t) {
     v.copy(dioPos).sub(dioAt).multiplyScalar(zoom).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw); v.y += pitch * 8;
     // slide sideways with the character, never so far that the view edge passes a side wall at the room's front
     const tw = Math.tan(camera.fov * Math.PI / 360) * camera.aspect / camera.zoom, L = Math.max(0, W / 2 - tw * Math.max(.5, 13.3 * zoom - 6.4));
-    panX += ((hero.visible ? Math.max(-L, Math.min(L, hero.position.x)) : 0) - panX) * (reduce ? 1 : Math.min(1, dt * 5));
-    
-    
-    camera.position.copy(dioAt).add(v); baseAt.copy(dioAt); camera.position.x += panX; baseAt.x += panX;
+    const pk = reduce ? 1 : Math.min(1, dt * 5);
+    panX += ((hero.visible ? Math.max(-L, Math.min(L, hero.position.x)) : 0) - panX) * pk;
+    // zoomed in, the view also follows the character toward the front and back (none at the widest view, which shows the whole room):
+    // the look point slides to the character, never so far forward that the bottom of the view passes the room's front edge
+    const fz = hero.visible ? Math.max(0, Math.min(1, (ZMAX - zoom) / (ZMAX - ZMIN))) : 0, ty = dioAt.y + (1 - dioAt.y) * fz;
+    const hv = Math.atan(Math.tan(camera.fov * Math.PI / 360) / camera.zoom), cz = D / 2 - v.z + (ty + v.y) / Math.tan(Math.atan2(v.y, v.z) + hv);
+    panY += (ty - dioAt.y - panY) * pk; panZ += ((Math.min(hero.position.z, cz) - dioAt.z) * fz - panZ) * pk;
+    camera.position.copy(dioAt).add(v); baseAt.copy(dioAt).add(_pan.set(panX, panY, panZ)); camera.position.add(_pan);
     cuK += ((state.close ? 1 : 0) - cuK) * (reduce ? 1 : Math.min(1, dt * 4.5)); if (Math.abs(cuK - (state.close ? 1 : 0)) < .002) cuK = state.close ? 1 : 0;
     cuE = cuK * cuK * (3 - 2 * cuK);
     if (state.close) { const k = `${state.close}|${state.stage}|${view.clientWidth}|${view.clientHeight}|${$('info').offsetTop}|${$('info').offsetHeight}|${$('gItem').hidden}|${$('pStation')?.offsetHeight}|${$('act').className}|${$('hint').offsetHeight}`; if (k !== cuKey) { cuKey = k; cuFit(); } }

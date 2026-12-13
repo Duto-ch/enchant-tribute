@@ -101,3 +101,16 @@ img.fx5{filter:drop-shadow(0 0 6px var(--fxc)) drop-shadow(0 0 3px #fff);animati
 @keyframes fxPulse{50%{filter:drop-shadow(0 0 8px var(--fxc)) drop-shadow(0 0 2px #fff)}}
 @media(prefers-reduced-motion:reduce){img.fx3,img.fx4,img.fx5{animation:none}}
 .iname{font-weight:inherit}
+/* portrait screen (a tall window, #view.port): the panels re-flow for a tall, narrow screen */
+#view.port #hud{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#view.port #hud>.hs:first-child{grid-column:1/-1}
+#view.port #info{left:12px;right:12px;width:auto}
+#view.port #play{grid-template-columns:minmax(0,1fr);align-content:start;overflow:auto}
+#view.port .pmid{grid-row:1}
+#view.port #pStation{width:min(340px,100%)}
+#view.port #pModal{width:calc(100% - 24px)}
+#view.port #pModal:not(.bare){padding:12px 14px}
+#view.port .cards{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+#view.port #pModal.bare .cards{grid-template-columns:minmax(0,1fr);width:min(420px,100%);margin:0 auto 12px}
+#view.port #pModal.bare .card{min-height:0}
+#view.port #pModal h2{font-size:24px}

@@ -126,9 +126,9 @@
     "semantic_hash": ""
   },
   "tests/e2e/death.cjs": {
-    "mtime": 1797343808.9595025,
-    "seen": 1797343988.8342838,
-    "ast_hash": "3fbc1d3e8668dae33c3a2a00d10abf9e",
+    "mtime": 1797345020.0275807,
+    "seen": 1797345043.1596808,
+    "ast_hash": "b44ef131e9e998738c4f1f8731b50c7a",
     "semantic_hash": ""
   },
   "tests/e2e/hover.cjs": {
@@ -180,9 +180,9 @@
     "semantic_hash": ""
   },
   "tests/e2e/expect/death.txt": {
-    "mtime": 1797344818.8222666,
-    "seen": 1797344846.3332028,
-    "ast_hash": "4d07c8bd011e948021ba7d5ce7dc37bb",
+    "mtime": 1797345020.0310028,
+    "seen": 1797345043.1597106,
+    "ast_hash": "0338954f25b4ef2aa6b7f13b27c3560d",
     "semantic_hash": ""
   },
   "tests/e2e/expect/hover.txt": {

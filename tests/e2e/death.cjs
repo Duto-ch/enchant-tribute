@@ -19,6 +19,7 @@ const SP = require('path').join(__dirname, 'out') + '/'; require('fs').mkdirSync
     console.log(String(ms).padStart(5), JSON.stringify(s));
     await p.screenshot({path: SP + `death_${ms}.png`});
   }
+  console.log('modal shown:', await p.waitForSelector('#pModal:not([hidden])', {timeout: 10000}).then(() => true, () => false));   // waits: the samples above are timing-dependent on a slow machine
   await p.click('[data-a=again]'); await p.waitForTimeout(600);
   console.log('after again:', JSON.stringify(await p.evaluate(() => ({dead: !!__d.dead, pool: __d.pool.visible, phase: game.phase}))));
   console.log('ERRORS:', errs.join('\n') || 'none');

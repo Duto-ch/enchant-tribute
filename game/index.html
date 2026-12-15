@@ -1787,7 +1787,8 @@ const setRelics = n => relics.forEach((g, i) => { g.visible = i < n; });
 const setBench = kinds => benchItems.forEach((o, i) => { o.potion.visible = kinds[i] === 'potion'; o.scroll.visible = kinds[i] === 'scroll'; });
 window.room = {state, apply, showOnAltar, setAltarFx, setFloor, setShelf, setRelics, setBench, dropFromAltar: id => dropIds.add(id), kr, icon, SP, loadIcon, CODE_SP, hold, held: () => carried,
   swing() { if (rtd.c) { rtd.anim = 'atk'; rtd.t0 = performance.now(); } },
-  fall: startFall, revive};
+  fall: startFall, revive,
+  enchantFx() { if (reduce) return; placeFlash = 1; for (let i = 0; i < 10; i++) { const a = i / 10 * 6.28, d = puff(Math.cos(a) * .5, .4 + Math.sin(a) * .4, Math.cos(a), Math.sin(a)); if (d) d.p.position.y = 1.3; } }};
 dispatchEvent(new Event('room-ready'));
 }
 </script>

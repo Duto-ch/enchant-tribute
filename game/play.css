@@ -74,6 +74,27 @@ button.chip{background:var(--wine);border:2px solid #000;box-shadow:inset 2px 2p
 #pModal.bare .card>small,#pModal.bare .card>b{align-self:center;text-align:center}
 #pModal.bare .card>span{align-self:stretch}
 #pModal.bare .mAct{flex-direction:column;align-items:center}
+/* revelation cards: flip in one by one; the picked one flies off the top of the screen, the others sink away */
+#pModal.bare h2{animation:revFade .4s steps(4) backwards}
+#pModal.bare .card{animation:revIn .6s steps(8) backwards}
+#pModal.bare .card:nth-child(2){animation-delay:.4s}
+#pModal.bare .card:nth-child(3){animation-delay:.8s}
+#pModal.bare .mAct{animation:revFade .4s steps(4) 1.2s backwards}
+@keyframes revIn{0%{opacity:0;transform:translateY(-60px) scaleX(0)}60%{opacity:1;transform:translateY(6px) scaleX(1);filter:brightness(2.2)}100%{transform:none}}
+@keyframes revFade{from{opacity:0}}
+#pModal.leaving{pointer-events:none;overflow:visible}
+#pModal.leaving h2,#pModal.leaving .mAct{animation:revGone .3s steps(3) forwards}
+#pModal.bare .card.pick{animation:revPick .75s steps(10) forwards;position:relative;z-index:1}
+#pModal.bare .card.drop{animation:revDrop .4s steps(4) forwards}
+@keyframes revPick{0%{transform:none}30%{transform:scale(1.08);filter:brightness(1.8)}100%{transform:translateY(-120vh) scale(.6);filter:brightness(2.5)}}
+@keyframes revDrop{to{opacity:0;transform:translateY(30px)}}
+@keyframes revGone{to{opacity:0}}
+/* enchant: the option that changed flashes; a new one slides in */
+#gItem .gOpts li>button.up{animation:optUp .9s steps(6)}
+#gItem .gOpts li>button.new{animation:optNew .9s steps(6)}
+@keyframes optUp{0%{background:var(--hi);color:#2a0610;transform:scale(1.06)}}
+@keyframes optNew{0%{opacity:0;transform:translateX(-30px)}35%{opacity:1;transform:none;background:var(--hi);color:#2a0610}}
+@media(prefers-reduced-motion:reduce){#pModal.bare h2,#pModal.bare .card,#pModal.bare .mAct,#gItem .gOpts li>button.up,#gItem .gOpts li>button.new{animation:none}}
 /* game over: only the score and the retry button, centred */
 #pModal.end{width:min(380px,calc(100% - 24px));text-align:center}
 #pModal.end .score{display:grid;gap:4px;margin-bottom:14px;font-size:20px}

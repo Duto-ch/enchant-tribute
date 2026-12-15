@@ -49,6 +49,7 @@ const CICON = {};
 const consIcon = c => CICON[c] ||= room.icon(...room.SP[/물약|마나|가루|정화|촛불/.test(c) ? 'potion' : 'scroll'], 44, 44).toDataURL();   // the altar panel only shows while the altar is called up
 for (const id of ['stage', 'risk', 'hard', 'fall']) { const el = $(id), grp = el.closest('.grp'); (id === 'stage' || id === 'risk' ? grp : el).style.display = 'none'; }
 
+let optFx = null, revBusy = false;
 let g, intro = true, lastAltar = -1, overAt = 0, runN = 0, logKey = '', logTok = 0;
 // the top-centre stage panel (#pLog): shown for 3 s when a stage begins, then dissolves away in 8x8 pixel blocks
 function stageLog() {
@@ -131,6 +132,7 @@ function render() {
     const ol = it ? Object.entries(it.opts).map(([o, t]) => `<li><button data-a="sel" data-o="${esc(o)}" aria-pressed="${g.sel === o}">${optFull(it, o)}${t >= cap ? ' <small>최대</small>' : ''}${it.aim === o ? ' <small>◎ 지정</small>' : ''}</button></li>`) : [`<li>${play ? (g.floor.length ? '바닥의 장비를 F로 주워 와 올리세요 · 보관 선반에서 꺼내 와도 됩니다' : '바닥이 비었습니다 · 상납 창구에서 상납을 확정하세요') : '빈 제단'}</li>`];
     if (it) for (let i = ol.length; i < it.slots; i++) ol.push('<li>빈 옵션 칸</li>');
     gi.querySelector('.gOpts').innerHTML = ol.join('');
+    if (optFx) { [...gi.querySelectorAll('.gOpts button')].find(x => x.dataset.o === optFx.o)?.classList.add(optFx.cls); optFx = null; }
     $('pANote').innerHTML = it?.mustEnchant ? '<p class="warn">보관함에서 꺼낸 아이템: 한 번 부여해야 상납할 수 있습니다.</p>' : it ? '<p class="dim">다 되면 제단 앞에서 F로 다시 들어 상납 창구나 보관 선반으로 가져가세요.</p>' : '';
     gi.querySelector('.gAct').innerHTML = `<button data-a="enchant" ${it && g.canEnchant() && called ? '' : 'disabled'}>${it && g.maxed(it) ? '더 오를 수 없음' : '부여'}</button>`;
   }
@@ -161,6 +163,15 @@ function render() {
   room.setShelf?.(g.storage.map(x => ({icon: TYPE_ICON[x.type], set: Array.isArray(x.special) ? x.special[1] : null})));
   room.setRelics?.(g.relics.size);
   room.setBench?.(Object.entries(g.cons).flatMap(([c, n]) => Array(Math.max(0, n)).fill(/물약|마나|가루|정화|촛불/.test(c) ? 'potion' : 'scroll')));
+}
+// picking (or skipping) a revelation: the cards leave first, then the stage starts and the window tosses out the items
+function revOut(n) {
+  if (revBusy) return;
+  const m = $('pModal'), go = () => { revBusy = false; m.classList.remove('leaving'); g.chooseRev(n); render(); };
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return go();
+  revBusy = true; m.classList.add('leaving');
+  m.querySelectorAll('.card').forEach(c => c.classList.add(c.dataset.n === n ? 'pick' : 'drop'));
+  setTimeout(go, 750);
 }
 const revName = r => r.startsWith('부위:') ? `부위: ${TYPE_NAME[r.slice(3)]}` : r.startsWith('계열:') ? `계열: ${r.slice(3)}` : r;
 const riskCol = p => p < .3 ? '#7dff9a' : p < .6 ? '#ffd23a' : '#ff5050';
@@ -200,14 +211,15 @@ const ACT = {
   sel: d => { g.sel = g.sel === d.o ? null : d.o; },
   enchant() {
     if (S.sel !== 'altar') return;
-    const lv = fxOf(g.altar).lv; room.swing(); g.enchant();
+    const lv = fxOf(g.altar).lv, before = {...g.altar.opts}; room.swing(); const r = g.enchant();
     const it = g.altar, f = it && fxOf(it);
+    if (r === 'success') { const o = Object.keys(it.opts).find(k => it.opts[k] !== before[k]); optFx = o ? {o, cls: o in before ? 'up' : 'new'} : null; room.enchantFx?.(); }
     if (f && f.lv > lv) g.say(`${itemName(it)}: ${FX_NAME[f.lv]}!`);   // a new FX level is announced
   },
   tribute: () => g.tribute(room.held()), store: () => g.store(room.held()),
   use: d => g.use(d.c),
   confirm() { if (g.confirm() === 'fail') { const ms = room.fall(.7); overAt = performance.now() + ms; setTimeout(render, ms + 50); } },   // the room plays the death, then the game-over window
-  rev: d => g.chooseRev(d.n), skip: () => g.chooseRev(null), reroll: () => g.reroll(),
+  rev: d => revOut(d.n), skip: () => revOut(null), reroll: () => g.reroll(),
   buy: d => g.buy(+d.i), leave: () => g.leaveShop(),
   again: () => newGame(),
 };

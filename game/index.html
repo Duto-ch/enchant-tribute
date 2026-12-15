@@ -1362,7 +1362,7 @@ addEventListener('keydown', e => {
 // dir: where the camera looks from (seen from the station); box: what must fit on screen. The camera distance is
 // computed so the box fits the part of the view the info panel and the bottom UI leave free, on any screen shape.
 const CU = {
-  altar: {near: [0, .4], r: 1.75, dir: [0, 1.15, 2.6], box: [[-.95, 0, -.3], [.95, 2.45, 1.1]], centre: true},   // up to the sword tip; screen centre, UI floats over it
+  altar: {near: [0, .4], r: 1.75, dir: [0, 1.15, 2.6], box: [[-.95, 0, -.3], [.95, 2.45, 1.1]], centre: true, top: [[-.95, .9, -.3], [.95, 2.45, 1.1]]},   // up to the sword tip; screen centre, UI floats over it; top: slab and item only, framed above the option panel
   door: {near: [0, -4.4], r: 1.4, dir: [0, .2, 3.7], box: [[-1.65, 0, -5], [1.65, 4.1, -4.6]]},
   statue: {near: [4.1, -4.2], r: 1.4, dir: [0, .3, 3.25], box: [[3.0, 0, -4.95], [5.2, 3.32, -3.92]]},
   relic: {near: [-3.4, -4.4], r: 1.3, dir: [0, .45, 3.1], box: [[-4.55, 0, -4.99], [-2.25, 2.17, -4.37]]},
@@ -1383,8 +1383,10 @@ function cuFit() {  // free rects around the info panel and the bottom UI; the b
   if (ir.w < W * .6) x1 = ir.l - 8; else y0 = ir.b + 8;   // panel on the right, or across the top on a phone
   const rects = [[x1, y0, Math.min(top($('hint')), top($('act')), gi ? gi.t : H) - 8]];   // [right edge, top, bottom], left edge 0
   if (gi) rects.push([Math.min(x1, gi.l - 8), y0, top($('hint')) - 8]);   // beside the enchant panel
-  if (cuSt.centre) rects.length = 0;   // whole view: the station sits in the screen centre
-  const [a, b] = cuSt.box; cuAt.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
+  const strip = cuSt.top && bp === $('gItem') && gi;   // the floating panel would cover the altar's item, so the slab and item go in the strip above it (too thin a strip: whole view, below)
+  if (strip) rects.splice(0, rects.length, [W, 0, top($('act')) - 16 - bp.offsetHeight]);
+  else if (cuSt.centre) rects.length = 0;   // whole view: the station sits in the screen centre
+  const [a, b] = strip ? cuSt.top : cuSt.box; cuAt.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
   fitCam.fov = 36; fitCam.aspect = W / H; fitCam.zoom = camera.zoom; fitCam.updateProjectionMatrix();
   let best = Infinity;
   for (const list of [rects, [[W, 0, H]]]) {   // whole view only if no free rect is usable
@@ -1514,7 +1516,7 @@ function frame(t) {
     camera.position.copy(dioAt).add(v); baseAt.copy(dioAt).add(_pan.set(panX, panY, panZ)); camera.position.add(_pan);
     cuK += ((state.close ? 1 : 0) - cuK) * (reduce ? 1 : Math.min(1, dt * 4.5)); if (Math.abs(cuK - (state.close ? 1 : 0)) < .002) cuK = state.close ? 1 : 0;
     cuE = cuK * cuK * (3 - 2 * cuK);
-    if (state.close) { const k = `${state.close}|${state.stage}|${view.clientWidth}|${view.clientHeight}|${$('info').offsetTop}|${$('info').offsetHeight}|${$('gItem').hidden}|${$('pStation')?.offsetHeight}|${$('act').className}|${$('hint').offsetHeight}`; if (k !== cuKey) { cuKey = k; cuFit(); } }
+    if (state.close) { const k = `${state.close}|${state.stage}|${view.clientWidth}|${view.clientHeight}|${$('info').offsetTop}|${$('info').offsetHeight}|${$('gItem').hidden}|${$('gItem').offsetHeight}|${$('pStation')?.offsetHeight}|${$('act').className}|${$('hint').offsetHeight}`; if (k !== cuKey) { cuKey = k; cuFit(); } }
     if (cuE > 0 && cuSt) { camera.position.lerp(cuPos, cuE); baseAt.lerp(cuAt, cuE); }
     camera.lookAt(baseAt);
     const ox = cuOff[0] * cuE, oy = cuOff[1] * cuE;   // slide the picture so the station sits in the free rect

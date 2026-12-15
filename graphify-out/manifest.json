@@ -18,15 +18,15 @@
     "semantic_hash": "c2d90021d86ff75e4421bc21c212e700"
   },
   "game/play.css": {
-    "mtime": 1797342401.6480114,
-    "seen": 1797342414.6170769,
-    "ast_hash": "f8adc7fc4ac78f33d49ae42f3d1cc4d6",
+    "mtime": 1797345653.8868213,
+    "seen": 1797345901.0761242,
+    "ast_hash": "9465785cd0906dab8fc035fcfa9b6fe2",
     "semantic_hash": ""
   },
   "game/play.js": {
-    "mtime": 1797342004.0683994,
-    "seen": 1797342414.6170785,
-    "ast_hash": "9377c3c75a2d0da89f9b07c5d53f92f2",
+    "mtime": 1797345653.887004,
+    "seen": 1797345901.076126,
+    "ast_hash": "98a6f25331a69d7248c8ca0114f4223b",
     "semantic_hash": ""
   },
   "game/rtd/chars.json": {
@@ -96,9 +96,9 @@
     "semantic_hash": "ec22820639c307ad3819779f4c2ebeb9"
   },
   "game/index.html": {
-    "mtime": 1797342004.0679247,
-    "seen": 1797342414.6170917,
-    "ast_hash": "52ae4f782e91d7d4aabd8e5d85652ab9",
+    "mtime": 1797345806.0118084,
+    "seen": 1797345901.0761511,
+    "ast_hash": "c323224ad03e39c4ef65095935f5b83f",
     "semantic_hash": ""
   },
   "tests/e2e/altar_cons.cjs": {
@@ -138,9 +138,9 @@
     "semantic_hash": ""
   },
   "tests/e2e/run.sh": {
-    "mtime": 1797344818.8337626,
-    "seen": 1797344846.3331838,
-    "ast_hash": "0e93148c9f08481eefd3a9f95c754592",
+    "mtime": 1797345891.8207464,
+    "seen": 1797345901.07614,
+    "ast_hash": "cdbe5bcfa2b757911f9c392babe38547",
     "semantic_hash": ""
   },
   "tests/e2e/short_layout.cjs": {
@@ -195,6 +195,18 @@
     "mtime": 1797344833.4940355,
     "seen": 1797344846.333205,
     "ast_hash": "f8de03bee037a6d91ce1373bd7e7255d",
+    "semantic_hash": ""
+  },
+  "tests/e2e/altar_item.cjs": {
+    "mtime": 1797345705.6859348,
+    "seen": 1797345901.0761337,
+    "ast_hash": "45c9572d7adf7525f3cf1b2de2bb4373",
+    "semantic_hash": ""
+  },
+  "tests/e2e/expect/altar_item.txt": {
+    "mtime": 1797345891.8158045,
+    "seen": 1797345901.076153,
+    "ast_hash": "00e5fffebfa222b163f149ee4852c3bf",
     "semantic_hash": ""
   }
 }

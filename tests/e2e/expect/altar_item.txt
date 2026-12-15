@@ -1,0 +1,8 @@
+^1440x900 opts 3: .* -> clear$
+^1024x640 opts 5: .* -> clear$
+^800x600 opts 3: .* -> clear$
+^800x600 opts 4: .* -> clear$
+^700x500 opts 3: .* -> clear$
+^640x360 opts 3: .* -> clear$
+^568x320 opts 3: .* -> clear$
+^ERRORS: none$

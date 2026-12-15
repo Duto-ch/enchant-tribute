@@ -1,17 +1,17 @@
 # Graph Report - enchant-tribute  (2026-12-15)
 
 ## Corpus Check
-- 33 files · ~54,074 words
+- 33 files · ~54,108 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: (none) 2, .orig 1)
 
 ## Summary
-- 465 nodes · 858 edges · 20 communities (18 shown, 2 thin omitted)
+- 466 nodes · 861 edges · 20 communities (18 shown, 2 thin omitted)
 - Extraction: 92% EXTRACTED · 6% INFERRED · 1% AMBIGUOUS · INFERRED: 55 edges (avg confidence: 0.86)
 - Token cost: 277,964 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `72e000f4`
+- Built from commit: `4250b237`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -30,10 +30,10 @@
 - ref_playwright
 - 아이콘과 배포 문서
 - 세트 옵션
-- enchant-tribute
+- 보호 두루마리
 - 흐린 문양
 - 시드 난수
-- 하드 모드 디버프
+- 별똥별 파편
 - run.sh
 - sfx.js
 
@@ -46,8 +46,8 @@
 6. `count()` - 19 edges
 7. `frame() render loop` - 18 edges
 8. `소모품 목록` - 15 edges
-9. `start()` - 14 edges
-10. `_play_stage()` - 14 edges
+9. `_play_stage()` - 14 edges
+10. `start()` - 14 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `floorT() new-option tier floor` --semantically_similar_to--> `tierFloor()`  [INFERRED] [semantically similar]
@@ -75,8 +75,8 @@
 ## Communities (20 total, 2 thin omitted)
 
 ### Community 0 - "하드 모드 디버프"
-Cohesion: 0.08
-Nodes (43): 갈라진 제단, 관문 스테이지, 금 간 마법진, 깎여 나가는 실패, 낮은 출발, 녹슨 자물쇠, 떨리는 손, 메마른 주머니 (+35 more)
+Cohesion: 0.10
+Nodes (30): 관문 스테이지, 낮은 출발, 떨리는 손, 메마른 주머니, 묽어진 주문, 보관함, 봉인된 슬롯, 부식 (+22 more)
 
 ### Community 1 - "밸런스 시뮬레이터"
 Cohesion: 0.09
@@ -84,7 +84,7 @@ Nodes (29): apply_revelation(), calibrate(), rate(), compare(), enchant_item(), 
 
 ### Community 2 - "Game 규칙 엔진"
 Cohesion: 0.11
-Nodes (6): count(), Game, iga(), itemName(), tierCap(), tierFloor()
+Nodes (7): count(), Game, iga(), itemName(), optBase(), tierCap(), tierFloor()
 
 ### Community 3 - "방 이동과 클로즈업"
 Cohesion: 0.06
@@ -92,11 +92,11 @@ Nodes (36): blocked() furniture collision (BLOCK_R/BLOCK_C), brickT() brick wall
 
 ### Community 4 - "플레이 UI"
 Cohesion: 0.06
-Nodes (44): Enchant FX levels (1 halo .. 5 light pillar), FXT fx texture set, makeFx() enchant-level item FX, start(), dissolveOut(), fxOf(), modal(), render() (+36 more)
+Nodes (40): start(), dissolveOut(), fxOf(), modal(), render(), revOut(), stageLog(), tierFx() (+32 more)
 
 ### Community 5 - "방 렌더링과 스테이션"
-Cohesion: 0.09
-Nodes (37): index.html (locked room page), apply() sync room + HUD to state, applyVhs(), CODE_SP item type to sprite map, EffectComposer post-processing chain (bloom, tilt-shift), Consumable Workbench (시약 탁자), Debris Pile (잔해 더미), Enchant Altar (부여 제단) (+29 more)
+Cohesion: 0.08
+Nodes (40): index.html (locked room page), apply() sync room + HUD to state, applyVhs(), CODE_SP item type to sprite map, EffectComposer post-processing chain (bloom, tilt-shift), Consumable Workbench (시약 탁자), Debris Pile (잔해 더미), Enchant Altar (부여 제단) (+32 more)
 
 ### Community 6 - "아이콘 가져오기 도구"
 Cohesion: 0.10
@@ -107,44 +107,44 @@ Cohesion: 0.07
 Nodes (27): runs-on, steps, concurrency, cancel-in-progress, group, environment, needs, runs-on (+19 more)
 
 ### Community 8 - "석상의 계시"
-Cohesion: 0.13
-Nodes (19): 면죄부, 축복의 성배, 갈림길, 계열의 계시, 공허 계약, 굶주림, 도약, 무모함 (+11 more)
+Cohesion: 0.11
+Nodes (23): 인장세, 면죄부, 수전노의 동전, 축복의 성배, 갈림길, 계열의 계시, 공물, 공허 계약 (+15 more)
 
 ### Community 9 - "유물 목록"
-Cohesion: 0.18
-Nodes (14): 잠든 유물, 광기의 수정구, 무기고 열쇠, 배수 유물, 성장 유물, 순수의 결정, 쌓이는 금화, 원소 숭배 (+6 more)
+Cohesion: 0.13
+Nodes (17): 견습생의 마법서, 광기의 수정구, 무기고 열쇠, 배수 유물, 성장 유물, 순수의 결정, 쌓이는 금화, 원소 숭배 (+9 more)
 
 ### Community 10 - "마법 부여 이름 규칙"
-Cohesion: 0.20
-Nodes (10): 과열된 마력, 바래는 광채, 견습생의 마법서, 고물상의 저울, 대마법사의 인장, 매듭 부적, 고물 줍기, 조화 (+2 more)
+Cohesion: 0.15
+Nodes (17): 갈라진 제단, 과열된 마력, 금 간 마법진, 깎여 나가는 실패, 녹슨 자물쇠, 무거운 공기, 바래는 광채, 고물상의 저울 (+9 more)
 
 ### Community 11 - "ref_playwright"
 Cohesion: 0.09
 Nodes (20): {chromium}, cases, {chromium}, {chromium}, sizes, {chromium}, {chromium}, {chromium} (+12 more)
 
 ### Community 12 - "아이콘과 배포 문서"
-Cohesion: 0.29
-Nodes (7): pb_import 아이콘 가져오기, pixelbanana-skills, 장비 아이콘 8종, 시약 탁자, 부위의 계시, GitHub Pages 배포, three.js 시제품
+Cohesion: 0.15
+Nodes (11): pb_import 아이콘 가져오기, pixelbanana-skills, 장비 아이콘 8종, 시약 탁자, 부위의 계시, CloverPit, enchant-tribute, Forge Tax (+3 more)
 
 ### Community 13 - "세트 옵션"
 Cohesion: 0.33
 Nodes (7): 문장 덧칠, 세트 옵션, 수집가의 문장, 혈통서, 결속, 문장의 메아리, 혈맹
 
-### Community 14 - "enchant-tribute"
-Cohesion: 0.22
-Nodes (7): 인장세, 수전노의 동전, 탐식의 석상, 공물, 넘치는 잔, 의식, 이자
+### Community 14 - "보호 두루마리"
+Cohesion: 0.50
+Nodes (5): 세 번째 저주, 얇은 두루마리, 잠든 부적, 보호 두루마리, 수호의 부적
 
 ### Community 15 - "흐린 문양"
-Cohesion: 0.22
-Nodes (6): 시뮬 봇 전략, CloverPit, enchant-tribute, Forge Tax, RTD 임시 캐릭터 아틀라스, 밸런스 시뮬레이터
+Cohesion: 0.50
+Nodes (3): 흐린 문양, 응축된 마나, 도약
 
-### Community 17 - "하드 모드 디버프"
+### Community 17 - "별똥별 파편"
 Cohesion: 1.00
 Nodes (3): 별똥별 파편, 유니크 옵션, 별의 속삭임
 
 ### Community 19 - "sfx.js"
 Cohesion: 0.36
-Nodes (5): ambience(), buildAmb(), opt(), tone(), wake()
+Nodes (7): ambience(), buildAmb(), chuck(), noise(), opt(), tone(), wake()
 
 ## Ambiguous Edges - Review These
 - `깎여 나가는 실패` → `마법 부여 이름 규칙`  [AMBIGUOUS]
@@ -170,7 +170,7 @@ Nodes (5): ambience(), buildAmb(), opt(), tone(), wake()
 
 ## Knowledge Gaps
 - **24 isolated node(s):** `pb_import 아이콘 가져오기`, `CloverPit`, `Forge Tax`, `RTD 임시 캐릭터 아틀라스`, `rnd() seeded LCG` (+19 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 122 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 121 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **2 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
@@ -183,7 +183,7 @@ _Questions this graph is uniquely positioned to answer:_
 - **What connects `pb_import 아이콘 가져오기`, `CloverPit`, `Forge Tax` to the rest of the system?**
   _24 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `하드 모드 디버프` be split into smaller, more focused modules?**
-  _Cohesion score 0.07575757575757576 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.1032258064516129 - nodes in this community are weakly interconnected._
 - **Why does `frame() render loop` connect `방 이동과 클로즈업` to `방 렌더링과 스테이션`?**
   _High betweenness centrality (0.047) - this node is a cross-community bridge._
 

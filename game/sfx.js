@@ -149,16 +149,23 @@
     s.connect(g).connect(ambBus); s.start(); window.sfx.amb = true;
   }
 
+  // interaction (UI click, close-up open/close, pick up/put down): one short firm "척" of cloth and air,
+  // a "chk" whose band snaps down over a small thump; p = pitch, g = loudness, tail = an airy tail after it
+  function chuck(p = 1, g = 1, tail = 0) {
+    g *= .4;   // sits about as loud as the old interaction sounds
+    noise(.045, {f: 4000 * p, to: 800 * p, type: 'bandpass', q: 1.2, vol: .4 * g, atk: .001}); tone(110 * p, .07, {to: 70, vol: .25 * g, atk: .001});
+    if (tail) noise(.25, {f: 2500 * p, type: 'bandpass', q: .8, vol: .04 * tail, atk: .02, at: .02});
+  }
   const S = {
     opt,
     // UI and handling: soft taps, air and low thuds instead of beeps
-    click: () => { noise(.035, {f: 1800, type: 'bandpass', q: 1.2, vol: .14, atk: .002}); tone(330, .06, {vol: .05}); },
+    click: () => chuck(1.3, .45),
     tick: () => noise(.012, {f: 3200 * jit(), type: 'bandpass', q: 2, vol: .06, atk: .001}),
-    open: () => { noise(.35, {f: 500, to: 2200, type: 'bandpass', q: 1, vol: .14, atk: .15}); shim(392, {dur: .6, vol: .25, sw: .12}); },
-    close: () => { noise(.3, {f: 2200, to: 500, type: 'bandpass', q: 1, vol: .12, atk: .05}); tone(196, .4, {vol: .06}); },
+    open: () => chuck(1.15, 1, 1),
+    close: () => chuck(.85, .9),
     step: () => { noise(.07, {f: 300 * jit(), vol: .2, atk: .004}); tone(70 * jit(), .08, {vol: .06}); },
-    pick: () => { noise(.12, {f: 800, to: 2500, type: 'bandpass', q: 1.5, vol: .12, atk: .04}); shim(784 * jit(), {dur: .35, vol: .15, sw: .05}); },
-    drop: () => { tone(90 * jit(), .15, {to: 55, vol: .2}); noise(.08, {f: 600, vol: .14}); },
+    pick: () => chuck(1.05, .8),
+    drop: () => chuck(.75, 1),
     place: () => { shim(523, {dur: .9, vol: .4, sw: .1}); tone(65, .25, {vol: .15}); },
     toss: () => noise(.3, {f: 400, to: 1800, type: 'bandpass', q: 1, vol: .12, atk: .12}),
     swing: () => noise(.25, {f: 300, to: 1400, type: 'bandpass', q: .8, vol: .2, atk: .1}),

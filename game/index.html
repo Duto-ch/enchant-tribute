@@ -1240,7 +1240,7 @@ function setMode(m) {
   zoom = zoomT = m === 'dio' ? ZMAX : 1; camera.clearViewOffset(); camera.fov = m === 'dio' ? 36 : 68; camera.updateProjectionMatrix();   // the diorama opens fully zoomed out
   yaw = pitch = 0;
   if (m === 'fp') lookTo.set(...ST.find(x => x.id === (state.sel || 'door')).look);
-  $('hint').textContent = m === 'dio' ? 'WASD·클릭: 캐릭터 이동 · 장소 클릭: 걸어가서 살펴보기 · F: 장비 줍기/올려놓기 · E: 가까이 살펴보기 · 휠: 확대/축소 · 우클릭 드래그: 살짝 돌려 보기 · Esc: 메뉴 · 이름표 클릭: 설명' : '← → : 둘러보기 · ↑ 천장 · ↓ 제단 · 휠: 확대/축소 · 우클릭 드래그: 고개 돌리기';
+  $('hint').textContent = m === 'dio' ? 'WASD·클릭: 캐릭터 이동 · 장소 클릭: 걸어가서 살펴보기 · F: 장비 줍기/올려놓기 · Space: 가까이 살펴보기 · 휠: 확대/축소 · 우클릭 드래그: 살짝 돌려 보기 · Esc: 메뉴 · 이름표 클릭: 설명' : '← → : 둘러보기 · ↑ 천장 · ↓ 제단 · 휠: 확대/축소 · 우클릭 드래그: 고개 돌리기';
 }
 $('stage').addEventListener('input', e => { state.stage = +e.target.value; apply(); });
 $('risk').addEventListener('input', e => { state.risk = +e.target.value; apply(); });
@@ -1428,10 +1428,10 @@ addEventListener('keydown', e => {   // registered before the close-up's Esc, so
 });
 addEventListener('keydown', e => {
   if (state.mode !== 'dio' || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
-  if (e.code === 'KeyE') { e.preventDefault(); closeUp(state.close ? null : state.near); }
+  if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) closeUp(state.close ? null : state.near); }
   else if (e.code === 'Escape' && state.close) closeUp(null);
 });
-$('act').addEventListener('click', e => { const k = e.target.closest('[data-k]')?.dataset.k; (k ? k === 'Space' : actF) ? doF() : closeUp(state.close ? null : state.near); });   // two prompts: the clicked line picks the key
+$('act').addEventListener('click', e => { const k = e.target.closest('[data-k]')?.dataset.k; (k ? k === 'F' : actF) ? doF() : closeUp(state.close ? null : state.near); });   // two prompts: the clicked line picks the key
 let actTxt = '', uiKey = '', actF = false;
 function fitUI() {  // keep the info panel off the bottom UI on any screen shape: bar beside the panel if it fits there, else the panel stops above it and scrolls
   const W = view.clientWidth, vr = view.getBoundingClientRect(), il = W - 12 - Math.min(340, W - 24);
@@ -1541,9 +1541,9 @@ function frame(t) {
       state.near = cuK < .05 ? best : null;
     } else if (!state.close) state.near = null;
     const ft = state.close ? '' : fText(state.near); actF = !!ft;
-    if (state.close) { act.hidden = false; act.classList.add('back'); setAct('E 돌아가기'); }
+    if (state.close) { act.hidden = false; act.classList.add('back'); setAct('Space 돌아가기'); }
     else if (ft || state.near) {
-      const verb = carried != null && {shelf: 'E 보관', statue: 'E 상납'}[state.near] || 'E 살펴보기';   // carrying: the shelf and the tribute window take it
+      const verb = carried != null && {shelf: 'Space 보관', statue: 'Space 상납'}[state.near] || 'Space 살펴보기';   // carrying: the shelf and the tribute window take it
       act.hidden = false; act.classList.remove('back'); setAct([ft, state.near && verb].filter(Boolean));
       v.set(hero.position.x, 2.05, hero.position.z).project(camera);
       act.style.left = ((v.x + 1) / 2 * view.clientWidth) + 'px'; act.style.top = ((1 - v.y) / 2 * view.clientHeight) + 'px';
@@ -1749,8 +1749,8 @@ function putRim(rim, s, t) {
 const canF = () => state.mode === 'dio' && !state.close && rtd.c && hero.visible;
 function fText(near) {
   if (!canF()) return '';
-  if (carried != null) return nearAltar() ? 'Space 올려놓기' : near ? '' : 'Space 내려놓기';
-  const id = nearItem(); return id != null ? 'Space 줍기 · ' + floorItems.get(id).name : nearAltar() && item.visible ? 'Space 들기' : '';
+  if (carried != null) return nearAltar() ? 'F 올려놓기' : near ? '' : 'F 내려놓기';
+  const id = nearItem(); return id != null ? 'F 줍기 · ' + floorItems.get(id).name : nearAltar() && item.visible ? 'F 들기' : '';
 }
 function hold(id) {   // put a floor item the game just made (lifted off the altar, taken off the shelf) straight into the character's hands
   const o = floorItems.get(id); if (!o) return;
@@ -1767,7 +1767,7 @@ function doF() {
   else if (nearAltar() && item.visible) hold(window.room.onLift?.());
 }
 addEventListener('keydown', e => {
-  if (e.code !== 'Space' || e.repeat || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+  if (e.code !== 'KeyF' || e.repeat || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
   if (!canF()) return; e.preventDefault(); doF();
 });
 function setShelf(list) {   // list: [{icon, set}] in storage order; same-set neighbours on one board get the cyan link

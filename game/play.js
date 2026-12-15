@@ -90,7 +90,7 @@ function render() {
   const row = (x, a) => `<button class="irow" data-a="${a}" data-id="${x.id}" ${play && held == null ? '' : 'disabled'}>${img(x)}<span><b>${nameOf(x)}</b> ${tag(x)}<small>${esc(optsLine(x))}</small></span><i>${G(g.value(x))}</i></button>`;
   const hand = (a, ok, no) => hi ? `<button class="irow" data-a="${a}" ${ok ? '' : 'disabled'}>${img(hi)}<span><b>${ok ? a === 'store' ? '보관하기' : '상납하기' : no}</b> ${nameOf(hi)}</span><i>${G(g.value(hi))}</i></button>` : '';
   // altar
-  if (!it) $('pAltar').innerHTML = `<h3>부여 제단</h3><p class="dim">${play ? (g.floor.length ? '바닥의 장비를 스페이스바로 주워 와 제단 앞에서 다시 스페이스바로 올리세요. 보관 선반에서 꺼내 올 수도 있습니다.' : '바닥이 비었습니다. 상납 창구에서 상납을 확정하세요.') : ''}</p>`;
+  if (!it) $('pAltar').innerHTML = `<h3>부여 제단</h3><p class="dim">${play ? (g.floor.length ? '바닥의 장비를 F로 주워 와 제단 앞에서 다시 F로 올리세요. 보관 선반에서 꺼내 올 수도 있습니다.' : '바닥이 비었습니다. 상납 창구에서 상납을 확정하세요.') : ''}</p>`;
   else {
     const cap = g.cap(), sr = g.successRate(it), safe = g.relics.has('견습생의 마법서') && it.n < 3;
     const opts = Object.entries(it.opts).map(([o, t]) => `<li><button data-a="sel" data-o="${esc(o)}" aria-pressed="${g.sel === o}">${optFull(it, o)}${t >= cap ? ' <small>최대</small>' : ''}${it.aim === o ? ' <small>◎ 지정</small>' : ''}</button></li>`);
@@ -128,10 +128,10 @@ function render() {
     gi.querySelector('.gHead h3').innerHTML = it ? `${nameOf(it)} <small>${TYPE_NAME[it.type]}</small> ${tag(it)}` : '부여 제단';
     $('gItemI').innerHTML = it ? img(it) : '';
     $('pASub').innerHTML = it ? `값 <b class="val">${G(g.value(it))}</b> · 성공률 <b>${pct(g.successRate(it))}</b>${it.blessed ? ' (축복)' : ''} · 부여 ${it.n}회 · 상한 T${cap}` : '';
-    const ol = it ? Object.entries(it.opts).map(([o, t]) => `<li><button data-a="sel" data-o="${esc(o)}" aria-pressed="${g.sel === o}">${optFull(it, o)}${t >= cap ? ' <small>최대</small>' : ''}${it.aim === o ? ' <small>◎ 지정</small>' : ''}</button></li>`) : [`<li>${play ? (g.floor.length ? '바닥의 장비를 스페이스바로 주워 와 올리세요 · 보관 선반에서 꺼내 와도 됩니다' : '바닥이 비었습니다 · 상납 창구에서 상납을 확정하세요') : '빈 제단'}</li>`];
+    const ol = it ? Object.entries(it.opts).map(([o, t]) => `<li><button data-a="sel" data-o="${esc(o)}" aria-pressed="${g.sel === o}">${optFull(it, o)}${t >= cap ? ' <small>최대</small>' : ''}${it.aim === o ? ' <small>◎ 지정</small>' : ''}</button></li>`) : [`<li>${play ? (g.floor.length ? '바닥의 장비를 F로 주워 와 올리세요 · 보관 선반에서 꺼내 와도 됩니다' : '바닥이 비었습니다 · 상납 창구에서 상납을 확정하세요') : '빈 제단'}</li>`];
     if (it) for (let i = ol.length; i < it.slots; i++) ol.push('<li>빈 옵션 칸</li>');
     gi.querySelector('.gOpts').innerHTML = ol.join('');
-    $('pANote').innerHTML = it?.mustEnchant ? '<p class="warn">보관함에서 꺼낸 아이템: 한 번 부여해야 상납할 수 있습니다.</p>' : it ? '<p class="dim">다 되면 제단 앞에서 스페이스바로 다시 들어 상납 창구나 보관 선반으로 가져가세요.</p>' : '';
+    $('pANote').innerHTML = it?.mustEnchant ? '<p class="warn">보관함에서 꺼낸 아이템: 한 번 부여해야 상납할 수 있습니다.</p>' : it ? '<p class="dim">다 되면 제단 앞에서 F로 다시 들어 상납 창구나 보관 선반으로 가져가세요.</p>' : '';
     gi.querySelector('.gAct').innerHTML = `<button data-a="enchant" ${it && g.canEnchant() && called ? '' : 'disabled'}>${it && g.maxed(it) ? '더 오를 수 없음' : '부여'}</button>`;
   }
   // consumables, relics, revelations
@@ -169,9 +169,9 @@ function modal() {
   const m = $('pModal'); let h = '';
   if (intro) h = `<h2>갇힌 방</h2>
     <ul class="help">
-      <li>스테이지마다 바닥에 장비 3개가 떨어집니다. 하나씩 <b>스페이스바</b>로 주워 제단까지 가져가 다시 <b>스페이스바</b>로 올린 뒤 마법을 부여하면 옵션이 붙고 티어가 올라 값이 오릅니다.</li>
+      <li>스테이지마다 바닥에 장비 3개가 떨어집니다. 하나씩 <b>F</b>로 주워 제단까지 가져가 다시 <b>F</b>로 올린 뒤 마법을 부여하면 옵션이 붙고 티어가 올라 값이 오릅니다.</li>
       <li>부여할 때마다 <b>파괴 확률</b>이 쌓입니다(성공하면 조금, 실패하면 많이). 실패하면 옵션 하나의 티어가 내려갑니다. 부서진 아이템은 사라집니다.</li>
-      <li>다 된 아이템은 제단에서 다시 <b>스페이스바</b>로 들어 <b>상납 창구</b>나 <b>보관 선반</b>으로 가져가 <b>E</b>로 창을 열어 상납하거나 보관합니다. 바닥과 제단을 비운 뒤 상납 창구에서 상납을 확정하세요. 합계가 목표액에 못 미치면 가시 천장이 떨어집니다.</li>
+      <li>다 된 아이템은 제단에서 다시 <b>F</b>로 들어 <b>상납 창구</b>나 <b>보관 선반</b>으로 가져가 <b>스페이스바</b>로 창을 열어 상납하거나 보관합니다. 바닥과 제단을 비운 뒤 상납 창구에서 상납을 확정하세요. 합계가 목표액에 못 미치면 가시 천장이 떨어집니다.</li>
       <li>이동은 <b>WASD</b>나 바닥 클릭, 터치 화면에서는 왼쪽 아래 <b>패드</b>입니다. 제단·창구·선반 같은 장소에 마우스를 올리면 테두리가 빛나고, 누르면 그곳까지 걸어가 창을 엽니다. <b>Esc</b>(터치 화면은 아래 <b>메뉴</b> 단추)로 화면 효과·캐릭터 메뉴를 엽니다.</li>
       <li>목표액을 넘긴 만큼의 25%가 G로 들어옵니다. 3스테이지마다 <b>유령 상인</b>에게서 유물·소모품·장비를 삽니다.</li>
       <li>2스테이지부터 스테이지 시작 때 <b>계시</b> 하나를 고릅니다. 같은 <b>세트 문장</b>의 다른 부위를 함께 상납하면 배수가 붙습니다.</li>

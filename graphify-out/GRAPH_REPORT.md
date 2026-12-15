@@ -1,17 +1,17 @@
 # Graph Report - enchant-tribute  (2026-12-15)
 
 ## Corpus Check
-- 32 files · ~52,354 words
+- 33 files · ~53,259 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: (none) 2, .orig 1)
 
 ## Summary
-- 460 nodes · 850 edges · 20 communities (18 shown, 2 thin omitted)
+- 463 nodes · 856 edges · 20 communities (18 shown, 2 thin omitted)
 - Extraction: 92% EXTRACTED · 6% INFERRED · 1% AMBIGUOUS · INFERRED: 55 edges (avg confidence: 0.86)
 - Token cost: 277,964 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `4d7389af`
+- Built from commit: `2ec123e3`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -46,8 +46,8 @@
 6. `count()` - 19 edges
 7. `frame() render loop` - 18 edges
 8. `소모품 목록` - 15 edges
-9. `_play_stage()` - 14 edges
-10. `window.room API (hooks for play.js)` - 14 edges
+9. `start()` - 14 edges
+10. `_play_stage()` - 14 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `floorT() new-option tier floor` --semantically_similar_to--> `tierFloor()`  [INFERRED] [semantically similar]
@@ -84,7 +84,7 @@ Nodes (29): apply_revelation(), calibrate(), rate(), compare(), enchant_item(), 
 
 ### Community 2 - "Game 규칙 엔진"
 Cohesion: 0.11
-Nodes (7): count(), Game, iga(), itemName(), optBase(), tierCap(), tierFloor()
+Nodes (6): count(), Game, iga(), itemName(), tierCap(), tierFloor()
 
 ### Community 3 - "방 이동과 클로즈업"
 Cohesion: 0.06
@@ -92,11 +92,11 @@ Nodes (36): blocked() furniture collision (BLOCK_R/BLOCK_C), brickT() brick wall
 
 ### Community 4 - "플레이 UI"
 Cohesion: 0.06
-Nodes (39): start(), dissolveOut(), fxOf(), modal(), render(), revOut(), stageLog(), CONS (+31 more)
+Nodes (44): Enchant FX levels (1 halo .. 5 light pillar), FXT fx texture set, makeFx() enchant-level item FX, start(), dissolveOut(), fxOf(), modal(), render() (+36 more)
 
 ### Community 5 - "방 렌더링과 스테이션"
-Cohesion: 0.08
-Nodes (40): index.html (locked room page), apply() sync room + HUD to state, applyVhs(), CODE_SP item type to sprite map, EffectComposer post-processing chain (bloom, tilt-shift), Consumable Workbench (시약 탁자), Debris Pile (잔해 더미), Enchant Altar (부여 제단) (+32 more)
+Cohesion: 0.09
+Nodes (37): index.html (locked room page), apply() sync room + HUD to state, applyVhs(), CODE_SP item type to sprite map, EffectComposer post-processing chain (bloom, tilt-shift), Consumable Workbench (시약 탁자), Debris Pile (잔해 더미), Enchant Altar (부여 제단) (+29 more)
 
 ### Community 6 - "아이콘 가져오기 도구"
 Cohesion: 0.10
@@ -120,7 +120,7 @@ Nodes (17): 갈라진 제단, 과열된 마력, 금 간 마법진, 깎여 나가
 
 ### Community 11 - "ref_playwright"
 Cohesion: 0.09
-Nodes (19): {chromium}, cases, {chromium}, {chromium}, sizes, {chromium}, {chromium}, {chromium} (+11 more)
+Nodes (20): {chromium}, cases, {chromium}, {chromium}, sizes, {chromium}, {chromium}, {chromium} (+12 more)
 
 ### Community 12 - "아이콘과 배포 문서"
 Cohesion: 0.15
@@ -170,7 +170,7 @@ Nodes (5): ambience(), noise(), opt(), tone(), wake()
 
 ## Knowledge Gaps
 - **24 isolated node(s):** `pb_import 아이콘 가져오기`, `CloverPit`, `Forge Tax`, `RTD 임시 캐릭터 아틀라스`, `rnd() seeded LCG` (+19 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 119 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 120 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **2 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
@@ -185,7 +185,7 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `하드 모드 디버프` be split into smaller, more focused modules?**
   _Cohesion score 0.1032258064516129 - nodes in this community are weakly interconnected._
 - **Why does `frame() render loop` connect `방 이동과 클로즈업` to `방 렌더링과 스테이션`?**
-  _High betweenness centrality (0.048) - this node is a cross-community bridge._
+  _High betweenness centrality (0.047) - this node is a cross-community bridge._
 
 ### Low-confidence Hints
 _AMBIGUOUS edges — the extractor was unsure. Verify before acting on these._

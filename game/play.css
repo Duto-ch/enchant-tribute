@@ -108,8 +108,14 @@ button.chip{background:var(--wine);border:2px solid #000;box-shadow:inset 2px 2p
 #gItem .gOpts li>button.up{animation:optUp .9s steps(6)}
 #gItem .gOpts li>button.new{animation:optNew .9s steps(6)}
 @keyframes optUp{0%{background:var(--hi);color:#2a0610;scale:1.1 .82}40%{scale:.96 1.06}70%{scale:1.02 .98}100%{scale:1}}
+#gItem .gOpts li.tfx{animation:tGlow 1.4s steps(7)}
+#gItem .gOpts li.t20fx{animation:tGlow 1.4s steps(7),t20 .6s steps(6) 2}
+#gItem.tpulse{animation:tPulse 1s steps(5)}
+#gItem.tpulse.tshake{animation:tPulse 1s steps(5),itemBreak .45s steps(8)}
+@keyframes tGlow{0%,35%{box-shadow:0 0 0 2px var(--tc),0 0 16px 2px var(--tc)}100%{box-shadow:0 0 0 0 transparent}}
+@keyframes tPulse{0%{box-shadow:0 0 0 3px var(--tc),0 0 34px 6px var(--tc)}100%{box-shadow:0 0 0 0 transparent}}
 @keyframes optNew{0%{opacity:0;translate:-30px 0;scale:1.4 .6}35%{opacity:1;translate:0 0;scale:.9 1.1;background:var(--hi);color:#2a0610}60%{scale:1.04 .96}100%{scale:1}}
-@media(prefers-reduced-motion:reduce){#pModal.bare h2,#pModal.bare .card,#pModal.bare .mAct,#gItem .gOpts li>button.up,#gItem .gOpts li>button.new{animation:none}}
+@media(prefers-reduced-motion:reduce){#pModal.bare h2,#pModal.bare .card,#pModal.bare .mAct,#gItem .gOpts li>button.up,#gItem .gOpts li>button.new,#gItem.tpulse.tshake{animation:none}}
 /* game over: only the score and the retry button, centred */
 #pModal.end{width:min(380px,calc(100% - 24px));text-align:center}
 #pModal.end .score{display:grid;gap:4px;margin-bottom:14px;font-size:20px}

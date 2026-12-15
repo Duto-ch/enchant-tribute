@@ -95,7 +95,7 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);w
 #act.back{left:50%!important;top:auto!important;bottom:16px;transform:translateX(-50%);min-height:44px;padding:6px 16px}
 #view.close #labels,#view.close #top,#view.close #gCons,#view.close #hint{display:none}
 #view.close #gBar{bottom:72px}
-#view[data-close=ghost] #gBar{justify-content:flex-start}   /* the merchant's panel on the left, so she stays in view */
+#view[data-close=ghost] #gBar{justify-content:flex-end}   /* the merchant's panel on the right; the close-up frames her left of it */
 /* touch screens: the move pad in the bottom-left corner (pixel rings drawn in JS) */
 #pad{position:absolute;z-index:3;left:10px;bottom:10px;width:clamp(72px,30cqmin,120px);aspect-ratio:1;display:none;touch-action:none;background:var(--padB) 0 0/100% 100% no-repeat;image-rendering:pixelated}
 #pad i{position:absolute;left:30%;top:30%;width:40%;height:40%;background:var(--padK) 0 0/100% 100% no-repeat;image-rendering:pixelated;pointer-events:none}
@@ -1392,7 +1392,7 @@ function cuFit() {  // free rects around the info panel and the bottom UI; the b
   const top = el => el.hidden || !el.offsetParent ? H : rel(el).t;
   const bp = [$('gItem'), $('pStation')].find(el => el && !el.hidden), ir = rel($('info')), gi = bp ? rel(bp) : null;   // pStation: play.js's shelf / tribute window panel
   let x1 = W, y0 = 0;
-  if (ir.w < W * .6) x1 = ir.l - 8; else y0 = ir.b + 8;   // panel on the right, or across the top on a phone
+  if (!ir.w) {} else if (ir.w < W * .6) x1 = ir.l - 8; else y0 = ir.b + 8;   // panel on the right, or across the top on a phone; none when CSS hides it
   const rects = [[x1, y0, Math.min(top($('hint')), top($('act')), gi ? gi.t : H) - 8]];   // [right edge, top, bottom], left edge 0
   if (gi) rects.push([Math.min(x1, gi.l - 8), y0, top($('hint')) - 8]);   // beside the enchant panel
   if (gi && gi.l + gi.w < W / 2) rects.push([x1, y0, top($('hint')) - 8, gi.l + gi.w + 8]);   // right of a panel on the left (the merchant's)
@@ -1451,7 +1451,7 @@ let actTxt = '', uiKey = '', actF = false;
 function fitUI() {  // keep the info panel off the bottom UI on any screen shape: bar beside the panel if it fits there, else the panel stops above it and scrolls
   const W = view.clientWidth, vr = view.getBoundingClientRect(), il = W - 12 - Math.min(340, W - 24);
   const kids = [...$('gBar').children].filter(e => e.offsetParent), cw = kids.reduce((s, e) => s + e.offsetWidth + 10, -10);
-  const barR = !$('info').hidden && (W + cw) / 2 > il - 8 && il - 20 >= cw ? W - il + 8 : 12;
+  const barR = $('info').offsetParent && (W + cw) / 2 > il - 8 && il - 20 >= cw ? W - il + 8 : 12;
   let bot = 0;
   for (const el of [...kids, $('gItem'), $('hint'), $('act')]) {
     if (!el.offsetParent || (el.id === 'act' && !el.classList.contains('back'))) continue;

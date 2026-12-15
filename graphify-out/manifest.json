@@ -18,15 +18,15 @@
     "semantic_hash": "c2d90021d86ff75e4421bc21c212e700"
   },
   "game/play.css": {
-    "mtime": 1797355966.562825,
-    "seen": 1797364035.3259325,
-    "ast_hash": "b30abf1726298756ebcf83ec5da42b4a",
+    "mtime": 1797364780.5238993,
+    "seen": 1797365817.8242056,
+    "ast_hash": "fe6253ad87a30582a2dcd49f53cfe061",
     "semantic_hash": ""
   },
   "game/play.js": {
-    "mtime": 1797363998.611758,
-    "seen": 1797364035.3259344,
-    "ast_hash": "e4d4b6779f161dc7f5210a84dcba055a",
+    "mtime": 1797365376.5183108,
+    "seen": 1797365817.824207,
+    "ast_hash": "590a2648ce08c4c0763238d4d8478491",
     "semantic_hash": ""
   },
   "game/rtd/chars.json": {
@@ -96,9 +96,9 @@
     "semantic_hash": "ec22820639c307ad3819779f4c2ebeb9"
   },
   "game/index.html": {
-    "mtime": 1797363998.6109607,
-    "seen": 1797364035.3259706,
-    "ast_hash": "193d768746e62ef1e382e1e31141e08c",
+    "mtime": 1797364870.1301146,
+    "seen": 1797365817.824238,
+    "ast_hash": "8bfa5e2396ab8a6dc9e6c7a972e90d79",
     "semantic_hash": ""
   },
   "tests/e2e/altar_cons.cjs": {
@@ -138,9 +138,9 @@
     "semantic_hash": ""
   },
   "tests/e2e/run.sh": {
-    "mtime": 1797356050.2530408,
-    "seen": 1797364035.325955,
-    "ast_hash": "8d04f8714c3e2c4de1d96e548aa7cfd2",
+    "mtime": 1797365422.8957164,
+    "seen": 1797365817.8242226,
+    "ast_hash": "f97bd587a5ee65e2ff6a0eda36ff1886",
     "semantic_hash": ""
   },
   "tests/e2e/short_layout.cjs": {
@@ -252,15 +252,27 @@
     "semantic_hash": ""
   },
   "tests/e2e/shops.cjs": {
-    "mtime": 1797363998.612618,
-    "seen": 1797364035.3259559,
-    "ast_hash": "829ff89bbccfc61eacf6f9f76d1d70e5",
+    "mtime": 1797364786.2517028,
+    "seen": 1797365817.8242235,
+    "ast_hash": "85e5fcaaeacdf31d48793ebc3c2b8fa3",
     "semantic_hash": ""
   },
   "tests/e2e/expect/shops.txt": {
     "mtime": 1797363998.612422,
     "seen": 1797364035.3259792,
     "ast_hash": "c827e4e9baa30ca668c87efea34a77eb",
+    "semantic_hash": ""
+  },
+  "tests/e2e/tierfx.cjs": {
+    "mtime": 1797365336.5921662,
+    "seen": 1797365817.8242285,
+    "ast_hash": "3dfc002dc83159a7466a0845ffef0c6d",
+    "semantic_hash": ""
+  },
+  "tests/e2e/expect/tierfx.txt": {
+    "mtime": 1797365417.5136476,
+    "seen": 1797365817.8242488,
+    "ast_hash": "de05031d0885029b95b21543690a35a3",
     "semantic_hash": ""
   }
 }

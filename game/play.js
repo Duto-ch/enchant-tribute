@@ -147,7 +147,7 @@ function render() {
     const ol = it ? Object.entries(it.opts).map(([o, t]) => `<li><button data-a="sel" data-o="${esc(o)}" aria-pressed="${g.sel === o}">${optFull(it, o)}${t >= cap ? ' <small>최대</small>' : ''}${it.aim === o ? ' <small>◎ 지정</small>' : ''}</button></li>`) : [`<li>${play ? (g.floor.length ? '바닥의 장비를 F로 주워 와 올리세요 · 보관 선반에서 꺼내 와도 됩니다' : '바닥이 비었습니다 · 상납 창구에서 상납을 확정하세요') : '빈 제단'}</li>`];
     if (it) for (let i = ol.length; i < it.slots; i++) ol.push('<li>빈 옵션 칸</li>');
     gi.querySelector('.gOpts').innerHTML = ol.join('');
-    if (optFx) { [...gi.querySelectorAll('.gOpts button')].find(x => x.dataset.o === optFx.o)?.classList.add(optFx.cls); optFx = null; }
+    if (optFx) { const b = [...gi.querySelectorAll('.gOpts button')].find(x => x.dataset.o === optFx.o); b?.classList.add(optFx.cls); if (b && optFx.t >= 4) tierFx(b, optFx.t); optFx = null; }
     $('pANote').innerHTML = it?.mustEnchant ? '<p class="warn">보관함에서 꺼낸 아이템: 한 번 부여해야 상납할 수 있습니다.</p>' : it ? '<p class="dim">다 되면 제단 앞에서 F로 다시 들어 상납 창구나 보관 선반으로 가져가세요.</p>' : '';
     gi.querySelector('.gAct').innerHTML = `<button data-a="enchant" ${it && g.canEnchant() && called ? '' : 'disabled'}>${it && g.maxed(it) ? '더 오를 수 없음' : '부여'}</button>`;
     if (called && !wasCalled) pop(gi); wasCalled = called;
@@ -190,6 +190,34 @@ function revOut(n) {
   setTimeout(go, 750);
 }
 // a destroyed item: its icon bursts into pixel shards that fly out and fall, with a red flash, and the altar panel shudders
+// enchant: an option reaching T4+ gets a UI flourish in its tier colour, bigger with each band
+//   T4-6 row glow + sparks · T7-9 + rising "T7" label · T10-12 + panel pulse, ring · T13-16 + shake, screen flash · T17-19 + light rays · T20 rainbow
+function tierFx(btn, t) {
+  const band = t >= 20 ? 5 : t >= 17 ? 4 : t >= 13 ? 3 : t >= 10 ? 2 : t >= 7 ? 1 : 0, col = TIER_COL[Math.min(t, 19)], li = btn.parentElement, gi = $('gItem');
+  const cls = (el, c, ms) => { c = c.split(' '); el.style.setProperty('--tc', col); el.classList.remove(...c); void el.offsetWidth; el.classList.add(...c); setTimeout(() => el.classList.remove(...c), ms); };
+  cls(li, band === 5 ? 'tfx t20fx' : 'tfx', 1400);
+  if (band >= 2) cls(gi, band >= 3 ? 'tpulse tshake' : 'tpulse', 1000);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const gr = gui.getBoundingClientRect(), r = btn.getBoundingClientRect(), c = document.createElement('canvas'), x = c.getContext('2d');
+  c.className = 'shards'; c.width = Math.round(gr.width); c.height = Math.round(gr.height); gui.append(c);
+  const cx = r.left - gr.left + r.width / 2, cy = r.top - gr.top + r.height / 2, q4 = v => Math.round(v / 4) * 4, F = 14 + band * 4;
+  const pal = band === 5 ? TIER_COL.slice(4) : [col, col, '#fff'], S = [];
+  for (let k = 0; k < [10, 18, 28, 40, 56, 72][band]; k++) { const a = Math.random() * Math.PI * 2, s = 2 + Math.random() * (4 + band * 2); S.push({x: cx + (Math.random() - .5) * r.width, y: cy, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 2, c: pal[k % pal.length], z: k % 3 ? 4 : 8}); }
+  let f = 0;
+  const tick = () => {
+    x.clearRect(0, 0, c.width, c.height);
+    const k = f / F;
+    if (band >= 3 && f < 3) { x.globalAlpha = (band >= 4 ? .3 : .18) * (1 - f / 3); x.fillStyle = band === 5 ? pal[f % pal.length] : col; x.fillRect(0, 0, c.width, c.height); }   // screen flash
+    if (band >= 4) { x.globalAlpha = .35 * (1 - k); x.strokeStyle = col; x.lineWidth = 4; for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + f * .06, L = 60 + 260 * Math.min(1, k * 3); x.strokeStyle = pal[i % pal.length]; x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + Math.cos(a) * L, cy + Math.sin(a) * L); x.stroke(); } }   // light rays
+    if (band >= 2) { x.globalAlpha = 1 - k; x.fillStyle = col; const R = 12 + k * (90 + band * 30); for (let i = 0; i < 32; i++) { const a = i / 32 * Math.PI * 2; x.fillRect(q4(cx + Math.cos(a) * R * 1.6), q4(cy + Math.sin(a) * R * .7), 4, 4); } }   // ring, squashed to the row's shape
+    x.globalAlpha = 1 - k * k;
+    for (const p of S) { p.x += p.vx; p.y += p.vy; p.vy += .35; p.vx *= .96; x.fillStyle = p.c; x.fillRect(q4(p.x), q4(p.y), p.z, p.z); }   // sparks
+    if (band >= 1) { const fs = 22 + band * 6; x.font = `${fs}px VHS, monospace`; x.textAlign = 'left'; x.textBaseline = 'middle'; x.lineWidth = 4; x.strokeStyle = '#1a0408';
+      const lx = r.right - gr.left + 10, ly = cy - k * 40, s = `T${t}`; x.strokeText(s, lx, ly); x.fillStyle = band === 5 ? pal[f % pal.length] : col; x.fillText(s, lx, ly); }   // the tier, rising beside the row
+    if (++f <= F) setTimeout(tick, 50); else c.remove();
+  };
+  tick();
+}
 function shatter() {
   const im = $('gItemI')?.querySelector('img'), gi = $('gItem');
   if (!im || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -252,7 +280,7 @@ const ACT = {
     const it = g.altar, f = it && fxOf(it);
     sfx({fail: 'fail', saved: 'saved', destroyed: 'break'}[r]);
     if (r === 'destroyed') shatter();
-    if (r === 'success') { const o = Object.keys(it.opts).find(k => it.opts[k] !== before[k]); optFx = o ? {o, cls: o in before ? 'up' : 'new'} : null; sfx('opt', {t: o ? it.opts[o] : 1, isNew: !!o && !(o in before)}); room.enchantFx?.(); }
+    if (r === 'success') { const o = Object.keys(it.opts).find(k => it.opts[k] !== before[k]); optFx = o ? {o, cls: o in before ? 'up' : 'new', t: it.opts[o]} : null; sfx('opt', {t: o ? it.opts[o] : 1, isNew: !!o && !(o in before)}); room.enchantFx?.(); }
     if (f && f.lv > lv) sfx('up'), g.say(`${itemName(it)}: ${FX_NAME[f.lv]}!`);   // a new FX level is announced
   },
   tribute: () => { if (g.tribute(room.held())) sfx('tribute'); }, store: () => { if (g.store(room.held())) sfx('store'); },

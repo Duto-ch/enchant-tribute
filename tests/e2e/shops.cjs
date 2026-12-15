@@ -20,7 +20,7 @@ const SP = require('path').join(__dirname, 'out') + '/'; require('fs').mkdirSync
   await p.click('#pStation [data-a=jreroll]'); await p.waitForTimeout(400);
   console.log('reroll:', JSON.stringify({...await st(), left: await p.evaluate(() => game.jailRerolls), again: await p.evaluate(() => document.querySelector('#pStation [data-a=jreroll]').disabled)}));
   const ghost = async () => { const [x, z] = await p.evaluate(() => __d.CU.ghost.near); await go(x + .6, z + .4); };
-  const clear = () => p.evaluate(() => { const [x, z] = __d.CU.ghost.near, [gx] = __d.scr(x, 1.25, z), r = document.querySelector('#pStation').getBoundingClientRect(); return r.right < gx; });   // her panel sits left of her
+  const clear = () => p.evaluate(() => { const [x, z] = __d.CU.ghost.near, [gx] = __d.scr(x, 1.25, z), r = document.querySelector('#pStation').getBoundingClientRect(); return r.left > gx; });   // her panel sits right of her
   await ghost();
   console.log('ghost stage 1:', JSON.stringify({...await st(), clear: await clear()}));
   await p.evaluate(() => { game.startStage(3); game.chooseRev(null); game.G = 1e9; dispatchEvent(new Event('room-sel')); }); await p.waitForTimeout(800);   // the new stage's log and throws settle first

@@ -1,0 +1,8 @@
+^T3: \{"row":false,"pulse":false,"shake":false,"canvas":0\}$
+^T5: \{"row":true,"pulse":false,"shake":false,"canvas":1\}$
+^T8: \{"row":true,"pulse":false,"shake":false,"canvas":1\}$
+^T11: \{"row":true,"pulse":true,"shake":false,"canvas":1\}$
+^T14: \{"row":true,"pulse":true,"shake":true,"canvas":1\}$
+^T18: \{"row":true,"pulse":true,"shake":true,"canvas":1\}$
+^T20: \{"row":true,"pulse":true,"shake":true,"canvas":[12]\}$
+^ERRORS: none$

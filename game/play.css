@@ -105,6 +105,21 @@ button.chip{background:var(--wine);border:2px solid #000;box-shadow:inset 2px 2p
 #gui > #gItem > *{flex:1 1 100%}
 #gui > #gItem > .gAct{flex:1 1 0}
 #gui > #gItem > #gCons{flex:none}
+/* short game screens (a window under ~1000px wide shows the room at 1x, 279px tall; a phone on its side): the altar panel drops its hint line, widens and slims its rows so it fits without scrolling */
+@container (max-height:420px){
+#gui > #gItem #pANote .dim{display:none}
+#gui > #gItem .gHead{margin-bottom:4px}
+#gui > #gItem .gOpts{gap:2px;margin-bottom:4px}
+#gui > #gItem .gOpts li{padding:1px 6px}
+#gui > #gItem .gOpts li>button{min-height:20px;padding:0 6px}
+#gui > #gItem #gCons .slots{grid-auto-columns:38px;gap:4px}
+#gui > #gItem #gCons .slot{width:38px;height:38px}
+#gui > #gItem #gCons .slot img{width:30px;height:30px}
+#gui > #gItem .gAct button{min-height:0;padding:2px 8px}
+#gui > #gItem,#gui > #gItem button{font-size:12px}
+#view.play.close #gui > #gItem{width:min(480px,calc(100% - 24px));max-height:calc(100% - 50px)}   /* wider, so an option stays on one line; taller, down to the slimmer back button */
+#view.close #act.back{min-height:30px;padding:3px 10px;bottom:8px}
+}
 /* option rolls: top of the tier band gold, bottom dim (Diablo-style) */
 .rHi{color:#ffd86a}
 .rLo{color:var(--dim)}

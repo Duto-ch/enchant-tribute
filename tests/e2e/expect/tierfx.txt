@@ -1,8 +1,8 @@
-^T3: \{"row":false,"pulse":false,"shake":false,"canvas":0\}$
-^T5: \{"row":true,"pulse":false,"shake":false,"canvas":1\}$
-^T8: \{"row":true,"pulse":false,"shake":false,"canvas":1\}$
-^T11: \{"row":true,"pulse":true,"shake":false,"canvas":1\}$
-^T14: \{"row":true,"pulse":true,"shake":true,"canvas":1\}$
-^T18: \{"row":true,"pulse":true,"shake":true,"canvas":1\}$
-^T20: \{"row":true,"pulse":true,"shake":true,"canvas":[12]\}$
+^T3: \{"border":null,"col":null,"anim":null\}$
+^T5: \{"border":"tb0","col":"#3fd0ff","anim":"tFade"\}$
+^T8: \{"border":"tb1","col":"#ffe04a","anim":"tRun, tFade"\}$
+^T11: \{"border":"tb2","col":"#ff5a3a","anim":"tRun, tFade"\}$
+^T14: \{"border":"tb3","col":"#e05aff","anim":"tRun, tFade"\}$
+^T18: \{"border":"tb4",.*"anim":"tRun, tFade"\}$
+^T20: \{"border":"tb5",.*"anim":"tRun, tFade"\}$
 ^ERRORS: none$

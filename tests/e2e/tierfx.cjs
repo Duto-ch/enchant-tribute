@@ -1,4 +1,4 @@
-// enchant: an option reaching T4+ gets a UI flourish by tier band (row glow, sparks, label, panel pulse, shake, flash, rays)
+// enchant: an option reaching T4+ lights its slot border in the tier colour, by band (flash, a light running round 1-4 times, rainbow at T20)
 const {chromium} = require('playwright');
 const SP = require('path').join(__dirname, 'out') + '/'; require('fs').mkdirSync(SP, {recursive: true});
 (async () => {
@@ -12,7 +12,7 @@ const SP = require('path').join(__dirname, 'out') + '/'; require('fs').mkdirSync
   for (const t of [3, 5, 8, 11, 14, 18, 20]) {
     await p.evaluate(t => { const o = Object.keys(game.altar.opts)[0]; game.enchant = () => { game.altar.opts[o] = t; return 'success'; }; }, t);   // a sure success that lands this tier
     await p.click('[data-a=enchant] >> visible=true'); await p.waitForTimeout(250);
-    console.log(`T${t}:`, JSON.stringify(await p.evaluate(() => ({row: !!document.querySelector('#gItem .gOpts li.tfx'), pulse: document.getElementById('gItem').classList.contains('tpulse'), shake: document.getElementById('gItem').classList.contains('tshake'), canvas: document.querySelectorAll('#gui>canvas.shards').length}))));
+    console.log(`T${t}:`, JSON.stringify(await p.evaluate(() => { const b = document.querySelector('#gItem .gOpts li>button.tb'); return {border: b ? [...b.classList].find(c => /^tb\d$/.test(c)) : null, col: b?.style.getPropertyValue('--tc') || null, anim: b ? getComputedStyle(b, '::after').animationName : null}; })));
     if (t === 14 || t === 20) await p.screenshot({path: `${SP}tierfx_${t}.png`});
     await p.waitForTimeout(2200);
   }

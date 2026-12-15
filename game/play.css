@@ -44,8 +44,12 @@ em.uq{color:#ffc04a}
 .plist li{display:flex;flex-wrap:wrap;gap:2px 10px;background:#12030a;border:1px solid var(--line);padding:2px 6px}
 .plist small{color:#8ae0ff;flex-basis:100%}
 .plist button{all:unset;cursor:pointer;color:inherit}.plist button:hover:not(:disabled),.plist button:focus-visible{color:#fff;text-decoration:underline}.plist button:disabled{cursor:default}
-#pStation{width:340px;padding:10px 12px;max-height:100%;overflow:hidden auto;scrollbar-width:thin}
+#pStation{width:340px;padding:10px 12px;max-height:min(100%,46cqh);overflow:hidden auto;scrollbar-width:thin}
 #pStation[hidden]{display:none}
+#pStation.shop{width:min(960px,100%);max-height:46cqh;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:8px;align-content:start}   /* the jailer's and the merchant's wares side by side: a low panel under the station, which stays centred above it */
+#pStation.shop>:not(.irow){grid-column:1/-1}
+@container (max-width:900px){#pStation.shop{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container (max-width:560px){#pStation.shop{grid-template-columns:minmax(0,1fr)}}
 #pStation>button{width:100%;margin-top:6px}
 .plist{max-height:150px;overflow:hidden auto;scrollbar-width:thin}
 #pStation>button.short{background:#5a0a10}
@@ -105,17 +109,25 @@ button.chip{background:var(--wine);border:2px solid #000;box-shadow:inset 2px 2p
 @keyframes revDrop{30%{scale:1.1 .85}100%{opacity:0;scale:1.2 .4;translate:0 20px}}
 @keyframes revGone{to{opacity:0}}
 /* enchant: the option that changed flashes; a new one slides in */
-#gItem .gOpts li>button.up{animation:optUp .9s steps(6)}
-#gItem .gOpts li>button.new{animation:optNew .9s steps(6)}
-@keyframes optUp{0%{background:var(--hi);color:#2a0610;scale:1.1 .82}40%{scale:.96 1.06}70%{scale:1.02 .98}100%{scale:1}}
-#gItem .gOpts li.tfx{animation:tGlow 1.4s steps(7)}
-#gItem .gOpts li.t20fx{animation:tGlow 1.4s steps(7),t20 .6s steps(6) 2}
-#gItem.tpulse{animation:tPulse 1s steps(5)}
-#gItem.tpulse.tshake{animation:tPulse 1s steps(5),itemBreak .45s steps(8)}
-@keyframes tGlow{0%,35%{box-shadow:0 0 0 2px var(--tc),0 0 16px 2px var(--tc)}100%{box-shadow:0 0 0 0 transparent}}
-@keyframes tPulse{0%{box-shadow:0 0 0 3px var(--tc),0 0 34px 6px var(--tc)}100%{box-shadow:0 0 0 0 transparent}}
-@keyframes optNew{0%{opacity:0;translate:-30px 0;scale:1.4 .6}35%{opacity:1;translate:0 0;scale:.9 1.1;background:var(--hi);color:#2a0610}60%{scale:1.04 .96}100%{scale:1}}
-@media(prefers-reduced-motion:reduce){#pModal.bare h2,#pModal.bare .card,#pModal.bare .mAct,#gItem .gOpts li>button.up,#gItem .gOpts li>button.new,#gItem.tpulse.tshake{animation:none}}
+#gItem .gOpts li>button.up{animation:optUp .7s ease-out}
+#gItem .gOpts li>button.new{animation:optNew .8s ease-out}
+@keyframes optUp{0%{background:var(--hi);color:#2a0610;scale:1.03 .96}45%{scale:.995 1.01}100%{scale:1}}   /* soft: a light tint that settles, no hard squash */
+@property --ta{syntax:'<angle>';inherits:false;initial-value:0deg}
+#gItem .gOpts li>button.tb{position:relative}
+#gItem .gOpts li>button.tb::after{content:'';position:absolute;inset:0;padding:2px;pointer-events:none;-webkit-mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
+  background:conic-gradient(from var(--ta),transparent 0 55%,var(--tc) 75%,#fff 82%,var(--tc) 89%,transparent);animation:tRun .8s linear var(--tn,1),tFade var(--tl,1.4s) ease-out both}
+#gItem .gOpts li>button.tb0::after{background:var(--tc);animation:tFade 1.2s ease-out both}
+#gItem .gOpts li>button.tb2::after{--tn:2;--tl:1.9s}
+#gItem .gOpts li>button.tb3::after{--tn:3;--tl:2.5s;padding:3px}
+#gItem .gOpts li>button.tb4::after,#gItem .gOpts li>button.tb5::after{--tn:4;--tl:3.4s;padding:3px}
+#gItem .gOpts li>button.tb5::after{background:conic-gradient(from var(--ta),#ff4a4a,#ffb43a,#ffe04a,#3fdc7a,#3fd0ff,#a678ff,#ff4a4a)}
+#gItem .gOpts li>button.tb:not(.tb0,.tb1){animation-name:optUp,tGlow;animation-duration:.9s,var(--tg,1.8s);animation-timing-function:ease-out}
+#gItem .gOpts li>button.tb3{--tg:2.4s}#gItem .gOpts li>button.tb4,#gItem .gOpts li>button.tb5{--tg:3.4s}
+@keyframes tRun{to{--ta:360deg}}
+@keyframes tFade{0%,60%{opacity:1}100%{opacity:0}}
+@keyframes tGlow{0%,50%{box-shadow:0 0 12px 1px var(--tc)}100%{box-shadow:0 0 0 0 transparent}}
+@keyframes optNew{0%{opacity:0;translate:-12px 0}40%{opacity:1;translate:0 0;background:var(--hi);color:#2a0610}100%{opacity:1}}
+@media(prefers-reduced-motion:reduce){#pModal.bare h2,#pModal.bare .card,#pModal.bare .mAct,#gItem .gOpts li>button.up,#gItem .gOpts li>button.new,#gItem .gOpts li>button.tb,#gItem .gOpts li>button.tb::after{animation:none}}
 /* game over: only the score and the retry button, centred */
 #pModal.end{width:min(380px,calc(100% - 24px));text-align:center}
 #pModal.end .score{display:grid;gap:4px;margin-bottom:14px;font-size:20px}

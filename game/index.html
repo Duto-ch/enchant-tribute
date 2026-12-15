@@ -95,7 +95,6 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);w
 #act.back{left:50%!important;top:auto!important;bottom:16px;transform:translateX(-50%);min-height:44px;padding:6px 16px}
 #view.close #labels,#view.close #top,#view.close #gCons,#view.close #hint{display:none}
 #view.close #gBar{bottom:72px}
-#view[data-close=ghost] #gBar{justify-content:flex-end}   /* the merchant's panel on the right; the close-up frames her left of it */
 /* touch screens: the move pad in the bottom-left corner (pixel rings drawn in JS) */
 #pad{position:absolute;z-index:3;left:10px;bottom:10px;width:clamp(72px,30cqmin,120px);aspect-ratio:1;display:none;touch-action:none;background:var(--padB) 0 0/100% 100% no-repeat;image-rendering:pixelated}
 #pad i{position:absolute;left:30%;top:30%;width:40%;height:40%;background:var(--padK) 0 0/100% 100% no-repeat;image-rendering:pixelated;pointer-events:none}
@@ -1180,7 +1179,7 @@ const ST = [
   {id: 'statue', name: '상납 창구', at: () => [4.1, 3.7, -D / 2 + .35], look: [4.1, 1.8, -D / 2], info: '창구 투입구에 아이템을 넣어 상납합니다. 창구 아래 금빛 게이지가 이번 스테이지 목표액까지 남은 양입니다. 2스테이지부터 매 스테이지 시작 시 계시 세 개 중 하나를 내립니다.'},
   {id: 'shelf', name: '보관 선반', at: () => [-W / 2 + .4, 2.9, .5], look: [-W / 2, 1.7, -.8], info: '보관함 6칸. 상납하지 않은 완성 아이템을 둡니다. 같은 세트끼리는 빛줄기로 이어집니다. 보관 중인 세트는 방의 마력을 따라 함께 강해집니다(세트 공명, 제안 단계).'},
   {id: 'relic', name: '유물 진열장', at: () => [-3.4, 2.45, -D / 2 + .3], look: [-3.4, 1.2, -D / 2], info: '유리문 달린 진열장 8칸에 산 유물이 전시됩니다. 효과가 발동하면 그 유물이 반짝입니다.'},
-  {id: 'ghost', name: '유령 상인', at: () => [ghost.position.x, 2.2, ghost.position.z], get look() { return [ghost.position.x, 1, ghost.position.z]; }, info: '3, 6, 9…스테이지에는 시작부터 유령 상인이 방 안을 떠돌다가, 말을 걸면 그 스테이지 동안 유물·장비·소모품을 팝니다. (지금은 확인용으로 1스테이지에도 나옵니다)'},
+  {id: 'ghost', name: '유령 상인', at: () => [ghost.position.x, 2.2, ghost.position.z], get look() { return [ghost.position.x, 1.6, ghost.position.z]; }, info: '3, 6, 9…스테이지에는 시작부터 유령 상인이 방 안을 떠돌다가, 말을 걸면 그 스테이지 동안 유물·장비·소모품을 팝니다. (지금은 확인용으로 1스테이지에도 나옵니다)'},
   {id: 'bench', name: '시약 탁자', at: () => [W / 2 - .8, 1.55, .9], look: [W / 2 - .8, .9, .9], info: '소모품 서랍. 보호 두루마리, 망각의 가루, 슬롯 확장 주문서 같은 1회용 아이템을 둡니다.'},
   {id: 'debris', name: '잔해 더미', at: () => [-4.3, .85, 3.0], look: [-4.3, .3, 3.0], info: '파괴된 아이템이 쌓입니다. "고물상의 저울" 유물은 여기서 G를 건져 냅니다.'},
 ];
@@ -1378,7 +1377,7 @@ const CU = {
   door: {near: [0, -4.4], r: 1.4, dir: [0, .2, 3.7], box: [[-1.65, 0, -5], [1.65, 4.1, -4.6]]},
   statue: {near: [4.1, -4.2], r: 1.4, dir: [0, .3, 3.25], box: [[3.0, 0, -4.95], [5.2, 3.32, -3.92]]},
   relic: {near: [-3.4, -4.4], r: 1.3, dir: [0, .45, 3.1], box: [[-4.55, 0, -4.99], [-2.25, 2.17, -4.37]]},
-  ghost: {r: 1.3, dir: [1.4, .5, 2.6], get near() { return [ghost.position.x, ghost.position.z]; }, get box() { const x = ghost.position.x, z = ghost.position.z; return [[x - .6, .1, z - .4], [x + .6, 1.75, z + .4]]; }},   // follows the wandering merchant; she stands still while talked to
+  ghost: {r: 1.3, dir: [1.4, .5, 2.6], get near() { return [ghost.position.x, ghost.position.z]; }, get box() { const x = ghost.position.x, z = ghost.position.z; return [[x - .6, .85, z - .4], [x + .6, 2.45, z + .4]]; }},   // follows the wandering merchant; she stands still while talked to
   shelf: {near: [-5.3, -.8], r: 1.5, dir: [3.4, .2, 0], box: [[-5.96, .66, -2.29], [-5.45, 2.95, .69]]},
   bench: {near: [4.6, .9], r: 1.3, dir: [-2, 1.15, 1.1], box: [[4.7, 0, -.1], [5.7, 1.45, 1.9]]},
   debris: {near: [-4.3, 3.0], r: 1.3, dir: [1.2, 1.4, 1.7], box: [[-4.95, 0, 2.4], [-3.65, .55, 3.6]]},
@@ -1390,35 +1389,39 @@ function cuFit() {  // free rects around the info panel and the bottom UI; the b
   const vr = view.getBoundingClientRect(), W = vr.width, H = vr.height;
   const rel = el => { const r = el.getBoundingClientRect(); return {l: r.left - vr.left, t: r.top - vr.top, w: r.width, b: r.bottom - vr.top}; };
   const top = el => el.hidden || !el.offsetParent ? H : rel(el).t;
-  const bp = [$('gItem'), $('pStation')].find(el => el && !el.hidden), ir = rel($('info')), gi = bp ? rel(bp) : null;   // pStation: play.js's shelf / tribute window panel
+  const bp = [$('gItem'), $('pStation')].find(el => el && !el.hidden && el.offsetParent), ir = rel($('info')), gi = bp ? rel(bp) : null;   // pStation: play.js's shelf / tribute window panel
   let x1 = W, y0 = 0;
   if (!ir.w) {} else if (ir.w < W * .6) x1 = ir.l - 8; else y0 = ir.b + 8;   // panel on the right, or across the top on a phone; none when CSS hides it
   const rects = [[x1, y0, Math.min(top($('hint')), top($('act')), gi ? gi.t : H) - 8]];   // [right edge, top, bottom], left edge 0
-  if (gi) rects.push([Math.min(x1, gi.l - 8), y0, top($('hint')) - 8]);   // beside the enchant panel
-  if (gi && gi.l + gi.w < W / 2) rects.push([x1, y0, top($('hint')) - 8, gi.l + gi.w + 8]);   // right of a panel on the left (the merchant's)
+  if (gi && bp !== $('pStation')) rects.push([Math.min(x1, gi.l - 8), y0, top($('hint')) - 8]);   // beside the enchant panel; a station panel keeps its station centred above it
   const strip = cuSt.top && bp === $('gItem') && gi;   // the floating panel would cover the altar's item, so the slab and item go in the strip above it (too thin a strip: whole view, below)
   if (strip) rects.splice(0, rects.length, [W, 0, top($('act')) - 16 - bp.offsetHeight]);
   else if (cuSt.centre) rects.length = 0;   // whole view: the station sits in the screen centre
   const [a, b] = strip ? cuSt.top : cuSt.box; cuAt.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
   fitCam.fov = 36; fitCam.aspect = W / H; fitCam.zoom = camera.zoom; fitCam.updateProjectionMatrix();
+  const fit = (fw, fh) => {   // camera distance that fits the box into fw x fh of the view, at 80%; sets cuDir
+    cuDir.set(...cuSt.dir).normalize();
+    let dist = 5;
+    for (let k = 0; k < 6; k++) {   // a far camera can end up above the spike tips: look from lower until it is under them
+      dist = 5;
+      for (let i = 0; i < 6; i++) {   // projected size ~ 1/distance, so a few rescales converge
+        fitCam.position.copy(cuAt).addScaledVector(cuDir, dist); fitCam.lookAt(cuAt); fitCam.updateMatrixWorld();
+        let mx = 0, my = 0;
+        for (let c = 0; c < 8; c++) { cuV.set(c & 1 ? b[0] : a[0], c & 2 ? b[1] : a[1], c & 4 ? b[2] : a[2]).project(fitCam); mx = Math.max(mx, Math.abs(cuV.x)); my = Math.max(my, Math.abs(cuV.y)); }
+        dist = Math.max(1.5, dist * Math.max(mx / (fw * .8), my / (fh * .8)));
+      }
+      if (cuAt.y + cuDir.y * dist < ceilY(state.stage) - .9 || cuDir.y < .02) break;
+      cuDir.y *= .6; cuDir.normalize();
+    }
+    return dist;
+  };
+  const cap = bp === $('pStation') ? fit(1, 1) * 1.4 : Infinity;   // over a station panel: barely further back than the plain centred view, else the camera leaves the room and the station shrinks; it may tuck under the panel's top edge
   let best = Infinity;
   for (const list of [rects, [[W, 0, H]]]) {   // whole view only if no free rect is usable
-    for (const [rx, ry0, ry1, lx = 0] of list) {   // [right, top, bottom, left]
-      const fw = (rx - lx) / W, fh = (ry1 - ry0) / H; if (fw < .15 || fh < (strip ? 40 / H : .15)) continue;   // the strip over the altar panel: worth it down to 40px, else the panel covers the item
-      cuDir.set(...cuSt.dir).normalize();
-      let dist = 5;
-      for (let k = 0; k < 6; k++) {   // a far camera can end up above the spike tips: look from lower until it is under them
-        dist = 5;
-        for (let i = 0; i < 6; i++) {   // projected size ~ 1/distance, so a few rescales converge
-          fitCam.position.copy(cuAt).addScaledVector(cuDir, dist); fitCam.lookAt(cuAt); fitCam.updateMatrixWorld();
-          let mx = 0, my = 0;
-          for (let c = 0; c < 8; c++) { cuV.set(c & 1 ? b[0] : a[0], c & 2 ? b[1] : a[1], c & 4 ? b[2] : a[2]).project(fitCam); mx = Math.max(mx, Math.abs(cuV.x)); my = Math.max(my, Math.abs(cuV.y)); }
-          dist = Math.max(1.5, dist * Math.max(mx / (fw * .8), my / (fh * .8)));
-        }
-        if (cuAt.y + cuDir.y * dist < ceilY(state.stage) - .9 || cuDir.y < .02) break;
-        cuDir.y *= .6; cuDir.normalize();
-      }
-      if (dist < best) { best = dist; cuPos.copy(cuAt).addScaledVector(cuDir, dist); cuOff = [W / 2 - (lx + rx) / 2, H / 2 - (ry0 + ry1) / 2]; }
+    for (const [rx, ry0, ry1] of list) {
+      const fw = rx / W, fh = (ry1 - ry0) / H; if (fw < .15 || fh < (strip ? 40 / H : .15)) continue;
+      const dist = Math.min(fit(fw, fh), cap);
+      if (dist < best) { best = dist; cuPos.copy(cuAt).addScaledVector(cuDir, dist); cuOff = [W / 2 - rx / 2, H / 2 - (ry0 + ry1) / 2]; }
     }
     if (best < Infinity) break;
   }
@@ -1426,7 +1429,7 @@ function cuFit() {  // free rects around the info panel and the bottom UI; the b
 function closeUp(id) {
   if (id) { if (!state.close) sfx('open'); state.close = id; cuSt = CU[id]; keys.clear(); moveTo = goal = null; path = []; select(id); }
   else if (state.close) { sfx('close'); state.close = null; $('info').hidden = true; state.sel = null; for (const k in tags) tags[k].setAttribute('aria-pressed', 'false'); showEnchant(); dispatchEvent(new Event('room-sel')); }
-  view.classList.toggle('close', !!state.close); view.dataset.close = state.close || '';   // CSS: the merchant's panel moves left, off her
+  view.classList.toggle('close', !!state.close);
   dockEnchant(state.close === 'altar');
 }
 function dockEnchant(float) {  // altar close-up: the option slots float under the item on the altar instead of the bottom panel, the consumable slots ride along beside its button
@@ -1533,7 +1536,7 @@ function frame(t) {
     camera.position.copy(dioAt).add(v); baseAt.copy(dioAt).add(_pan.set(panX, panY, panZ)); camera.position.add(_pan);
     cuK += ((state.close ? 1 : 0) - cuK) * (reduce ? 1 : Math.min(1, dt * 4.5)); if (Math.abs(cuK - (state.close ? 1 : 0)) < .002) cuK = state.close ? 1 : 0;
     cuE = cuK * cuK * (3 - 2 * cuK);
-    if (state.close) { const k = `${state.close}|${state.stage}|${view.clientWidth}|${view.clientHeight}|${$('info').offsetTop}|${$('info').offsetHeight}|${$('gItem').hidden}|${$('gItem').offsetHeight}|${$('pStation')?.offsetHeight}|${$('act').className}|${$('hint').offsetHeight}`; if (k !== cuKey) { cuKey = k; cuFit(); } }
+    if (state.close) { const k = `${state.close}|${state.stage}|${view.clientWidth}|${view.clientHeight}|${$('info').offsetTop}|${$('info').offsetHeight}|${$('gItem').hidden}|${$('gItem').offsetHeight}|${$('pStation')?.offsetHeight}|${Math.round($('pStation')?.getBoundingClientRect().top ?? 0)}|${$('act').className}|${$('hint').offsetHeight}`; if (k !== cuKey) { cuKey = k; cuFit(); } }
     if (cuE > 0 && cuSt) { camera.position.lerp(cuPos, cuE); baseAt.lerp(cuAt, cuE); }
     camera.lookAt(baseAt);
     const ox = cuOff[0] * cuE, oy = cuOff[1] * cuE;   // slide the picture so the station sits in the free rect
@@ -1717,7 +1720,7 @@ function updateFx(t) {
 }
 const setAltarFx = f => setItemFx(item, f, .5);
 // placing on the altar: the item arcs from the character's hands onto the altar, then the runes flare and dust puffs off the slab
-let placeA = null, placeFlash = 0;
+let placeA = null, placeFlash = 0, enchT = -1;   // enchT: seconds into the enchant swell, -1 = none
 function updatePlace(dt) {
   if (placeA) {
     placeA.k = Math.min(1, placeA.k + dt / .28); const k = placeA.k, f = placeA.from;
@@ -1731,6 +1734,11 @@ function updatePlace(dt) {
   if (placeFlash > 0) {
     placeFlash = Math.max(0, placeFlash - dt * 1.8);
     altarL.intensity += placeFlash * 30; rune.scale.setScalar(1 + placeFlash * .4);
+  }
+  if (enchT >= 0) {   // enchant: a soft swell of altar light, rune and item, eased in and out (a sin² bell), no burst
+    enchT += dt; const k = Math.min(1, enchT / 1.4), e = Math.sin(Math.PI * k) ** 2;
+    altarL.intensity += e * 10; rune.scale.setScalar(1 + e * .12); item.position.y += e * .1;
+    if (k >= 1) enchT = -1;
   }
 }
 // F: pick up a landed floor item, carry it, and put it on the altar (or drop it where you stand)
@@ -1807,7 +1815,7 @@ const setBench = kinds => benchItems.forEach((o, i) => { o.potion.visible = kind
 window.room = {state, apply, leave: () => closeUp(null), showOnAltar, setAltarFx, setFloor, setShelf, setRelics, setBench, dropFromAltar: id => dropIds.add(id), kr, icon, SP, loadIcon, CODE_SP, hold, held: () => carried,
   swing() { if (rtd.c) { rtd.anim = 'atk'; rtd.t0 = performance.now(); } },
   fall: startFall, revive,
-  enchantFx() { if (reduce) return; placeFlash = 1; for (let i = 0; i < 10; i++) { const a = i / 10 * 6.28, d = puff(Math.cos(a) * .5, .4 + Math.sin(a) * .4, Math.cos(a), Math.sin(a)); if (d) d.p.position.y = 1.3; } }};
+  enchantFx() { if (!reduce) enchT = 0; }};
 dispatchEvent(new Event('room-ready'));
 }
 </script>

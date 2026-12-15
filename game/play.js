@@ -126,7 +126,7 @@ function render() {
 `;
   {
     const st = $('pStation'), at = play ? S.close : null;
-    const stWas = st.hidden; st.hidden = !['shelf', 'statue', 'door', 'ghost'].includes(at);
+    const stWas = st.hidden; st.hidden = !['shelf', 'statue', 'door', 'ghost'].includes(at); st.classList.toggle('shop', at === 'door' || at === 'ghost');   // shops: two columns, so the panel stays low under the station
     if (at === 'shelf') st.innerHTML = `<h3>보관 선반 <small>${g.storage.length} / ${g.storageCap()}</small></h3>${hand('store', g.canStore(held), '선반이 가득 찼다')}
       ${g.storage.map(x => row(x, 'take')).join('') || '<p class="dim">비었다 · 세트 문장 아이템을 모아 두는 곳</p>'}
       ${g.storage.length ? `<p class="dim">${hi ? '손이 비어야 꺼낼 수 있습니다' : '고르면 손에 들고 나옵니다 · 한 번 부여해야 상납할 수 있습니다'}</p>` : ''}`;
@@ -190,33 +190,12 @@ function revOut(n) {
   setTimeout(go, 750);
 }
 // a destroyed item: its icon bursts into pixel shards that fly out and fall, with a red flash, and the altar panel shudders
-// enchant: an option reaching T4+ gets a UI flourish in its tier colour, bigger with each band
-//   T4-6 row glow + sparks · T7-9 + rising "T7" label · T10-12 + panel pulse, ring · T13-16 + shake, screen flash · T17-19 + light rays · T20 rainbow
+// enchant: an option reaching T4+ lights its slot's border in the tier colour, more with each band (play.css .tb):
+//   T4-6 the border flashes · T7-9 a light runs round it once · T10-12 twice, with a glow · T13-16 three times, thicker · T17-19 keeps running a while · T20 rainbow
 function tierFx(btn, t) {
-  const band = t >= 20 ? 5 : t >= 17 ? 4 : t >= 13 ? 3 : t >= 10 ? 2 : t >= 7 ? 1 : 0, col = TIER_COL[Math.min(t, 19)], li = btn.parentElement, gi = $('gItem');
-  const cls = (el, c, ms) => { c = c.split(' '); el.style.setProperty('--tc', col); el.classList.remove(...c); void el.offsetWidth; el.classList.add(...c); setTimeout(() => el.classList.remove(...c), ms); };
-  cls(li, band === 5 ? 'tfx t20fx' : 'tfx', 1400);
-  if (band >= 2) cls(gi, band >= 3 ? 'tpulse tshake' : 'tpulse', 1000);
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const gr = gui.getBoundingClientRect(), r = btn.getBoundingClientRect(), c = document.createElement('canvas'), x = c.getContext('2d');
-  c.className = 'shards'; c.width = Math.round(gr.width); c.height = Math.round(gr.height); gui.append(c);
-  const cx = r.left - gr.left + r.width / 2, cy = r.top - gr.top + r.height / 2, q4 = v => Math.round(v / 4) * 4, F = 14 + band * 4;
-  const pal = band === 5 ? TIER_COL.slice(4) : [col, col, '#fff'], S = [];
-  for (let k = 0; k < [10, 18, 28, 40, 56, 72][band]; k++) { const a = Math.random() * Math.PI * 2, s = 2 + Math.random() * (4 + band * 2); S.push({x: cx + (Math.random() - .5) * r.width, y: cy, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 2, c: pal[k % pal.length], z: k % 3 ? 4 : 8}); }
-  let f = 0;
-  const tick = () => {
-    x.clearRect(0, 0, c.width, c.height);
-    const k = f / F;
-    if (band >= 3 && f < 3) { x.globalAlpha = (band >= 4 ? .3 : .18) * (1 - f / 3); x.fillStyle = band === 5 ? pal[f % pal.length] : col; x.fillRect(0, 0, c.width, c.height); }   // screen flash
-    if (band >= 4) { x.globalAlpha = .35 * (1 - k); x.strokeStyle = col; x.lineWidth = 4; for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + f * .06, L = 60 + 260 * Math.min(1, k * 3); x.strokeStyle = pal[i % pal.length]; x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + Math.cos(a) * L, cy + Math.sin(a) * L); x.stroke(); } }   // light rays
-    if (band >= 2) { x.globalAlpha = 1 - k; x.fillStyle = col; const R = 12 + k * (90 + band * 30); for (let i = 0; i < 32; i++) { const a = i / 32 * Math.PI * 2; x.fillRect(q4(cx + Math.cos(a) * R * 1.6), q4(cy + Math.sin(a) * R * .7), 4, 4); } }   // ring, squashed to the row's shape
-    x.globalAlpha = 1 - k * k;
-    for (const p of S) { p.x += p.vx; p.y += p.vy; p.vy += .35; p.vx *= .96; x.fillStyle = p.c; x.fillRect(q4(p.x), q4(p.y), p.z, p.z); }   // sparks
-    if (band >= 1) { const fs = 22 + band * 6; x.font = `${fs}px VHS, monospace`; x.textAlign = 'left'; x.textBaseline = 'middle'; x.lineWidth = 4; x.strokeStyle = '#1a0408';
-      const lx = r.right - gr.left + 10, ly = cy - k * 40, s = `T${t}`; x.strokeText(s, lx, ly); x.fillStyle = band === 5 ? pal[f % pal.length] : col; x.fillText(s, lx, ly); }   // the tier, rising beside the row
-    if (++f <= F) setTimeout(tick, 50); else c.remove();
-  };
-  tick();
+  const band = t >= 20 ? 5 : t >= 17 ? 4 : t >= 13 ? 3 : t >= 10 ? 2 : t >= 7 ? 1 : 0;
+  btn.style.setProperty('--tc', TIER_COL[Math.min(t, 19)]); btn.classList.add('tb', 'tb' + band);
+  setTimeout(() => btn.classList.remove('tb', 'tb' + band), [1300, 1500, 2000, 2600, 3600, 3600][band]);
 }
 function shatter() {
   const im = $('gItemI')?.querySelector('img'), gi = $('gItem');

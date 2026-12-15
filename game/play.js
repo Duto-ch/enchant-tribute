@@ -2,6 +2,7 @@
 import {Game, TYPE_NAME, TYPE_ICON, SET_NAME, RELICS, REV, CONS, OPT, optText, rollPos, itemName} from './rules.js';
 
 const start = () => {
+const sfx = n => window.sfx?.(n);
 const room = window.room, S = room.state, $ = id => document.getElementById(id), view = $('view');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
 const G = n => room.kr(Math.round(n)) + 'G', pct = x => Math.round(x * 100) + '%';
@@ -173,7 +174,7 @@ function revOut(n) {
   if (revBusy) return;
   const m = $('pModal'), go = () => { revBusy = false; m.classList.remove('leaving'); room.leave?.(); g.chooseRev(n); render(); };
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return go();
-  revBusy = true; m.classList.add('leaving');
+  sfx(n ? 'cardPick' : 'click'); revBusy = true; m.classList.add('leaving');
   m.querySelectorAll('.card').forEach(c => c.classList.add(c.dataset.n === n ? 'pick' : 'drop'));
   setTimeout(go, 750);
 }
@@ -229,7 +230,7 @@ function modal() {
   else if (g.phase === 'win') h = `<h2>해방!</h2><p>봉인 20개가 모두 풀렸습니다. 남은 G ${G(g.G)}.</p><div class="mAct"><button data-a="again">다시 하기</button></div>`;
   m.classList.toggle('bare', !intro && g.phase === 'rev'); m.classList.toggle('end', !intro && g.phase === 'over');   // revelations: cards and buttons stand on the room, no box
   const was = !m.hidden; m.hidden = !h; view.classList.toggle('modal', !!h); view.classList.toggle('intro', !!h && intro);
-  if (h && m.dataset.h !== h) { m.innerHTML = h; m.dataset.h = h; if (!was) { m.querySelector('button:not([disabled])')?.focus(); if (!m.classList.contains('bare')) pop(m); } }
+  if (h && m.dataset.h !== h) { m.innerHTML = h; m.dataset.h = h; if (!was) { if (!intro) sfx(g.phase === 'win' ? 'win' : g.phase === 'rev' ? 'card' : 'open'); m.querySelector('button:not([disabled])')?.focus(); if (!m.classList.contains('bare')) pop(m); } }
   if (!h) { m.dataset.h = ''; m.replaceChildren(); }
 }
 
@@ -242,19 +243,21 @@ const ACT = {
     if (S.sel !== 'altar') return;
     const lv = fxOf(g.altar).lv, before = {...g.altar.opts}; room.swing(); const r = g.enchant();
     const it = g.altar, f = it && fxOf(it);
+    sfx({success: 'ok', fail: 'fail', saved: 'saved', destroyed: 'break'}[r]);
     if (r === 'destroyed') shatter();
     if (r === 'success') { const o = Object.keys(it.opts).find(k => it.opts[k] !== before[k]); optFx = o ? {o, cls: o in before ? 'up' : 'new'} : null; room.enchantFx?.(); }
-    if (f && f.lv > lv) g.say(`${itemName(it)}: ${FX_NAME[f.lv]}!`);   // a new FX level is announced
+    if (f && f.lv > lv) sfx('up'), g.say(`${itemName(it)}: ${FX_NAME[f.lv]}!`);   // a new FX level is announced
   },
-  tribute: () => g.tribute(room.held()), store: () => g.store(room.held()),
+  tribute: () => { if (g.tribute(room.held())) sfx('tribute'); }, store: () => { if (g.store(room.held())) sfx('store'); },
   use: d => g.use(d.c),
-  confirm() { if (g.confirm() === 'fail') { const ms = room.fall(.7); overAt = performance.now() + ms; setTimeout(render, ms + 50); } },   // the room plays the death, then the game-over window
+  confirm() { const c = g.confirm(); sfx(c); if (c === 'fail') { const ms = room.fall(.7); overAt = performance.now() + ms; setTimeout(render, ms + 50); } },   // the room plays the death, then the game-over window
   rev: d => revOut(d.n), skip: () => revOut(null), reroll: () => g.reroll(),
-  buy: d => g.buy(+d.i), leave: () => g.leaveShop(),
+  buy: d => { if (g.buy(+d.i)) sfx('buy'); }, leave: () => g.leaveShop(),
   again: () => newGame(),
 };
 gui.addEventListener('click', e => {
   const b = e.target.closest('[data-a]'); if (!b || b.disabled || !gui.contains(b)) return;
+  if (!['enchant', 'tribute', 'store', 'confirm', 'buy', 'rev', 'skip'].includes(b.dataset.a)) sfx('click');
   ACT[b.dataset.a]?.(b.dataset); render();
 });
 addEventListener('room-sel', render);
@@ -283,6 +286,7 @@ function numLoop(now) {
     el.classList.add('num');
     if (t >= 1) { s.now = s.to; s.t0 = null; node.data = s.out = s.fin; el.style.scale = ''; continue; }
     s.now = s.from + (s.to - s.from) * (1 - (1 - c) ** 3);
+    if (q < .6 && q !== s.q) { s.q = q; sfx('tick'); }   // each count tick clicks (sfx.js lets one through per 40 ms)
     node.data = s.out = s.pre + s.now.toLocaleString('ko-KR', {minimumFractionDigits: s.dec, maximumFractionDigits: s.dec, useGrouping: s.comma}) + s.post;
     const [x, y] = sq(q), b = q < .6 ? 1 + .35 * (1 - (t * 12 % 1)) : 1; el.style.scale = `${x * b} ${y * b}`;   // each count tick: the number pops bigger and shrinks back
   }

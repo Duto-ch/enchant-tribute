@@ -165,6 +165,7 @@ output{font:16px/1.2 var(--f);min-width:3.2em;color:var(--hi)}
 /* short or narrow screens: the docked enchant panel puts the item beside its text instead of above it */
 @container (max-height:680px) or (max-width:700px){#gBar > #gItem:not([hidden]){display:grid;grid-template-columns:auto 1fr;column-gap:12px}#gBar > #gItem .gHead{display:contents}#gBar > #gItem .slot.big{grid-row:span 3;align-self:center}#gBar > #gItem .gHead>div{margin-bottom:8px}#gBar{top:calc(var(--top,64px) + 20px)}#gBar > #gItem{max-height:100%;overflow:hidden auto}}
 </style>
+<script src="sfx.js" defer></script>
 </head>
 <body>
 <div id="frame"><main id="view" class="crt">
@@ -203,6 +204,8 @@ output{font:16px/1.2 var(--f);min-width:3.2em;color:var(--hi)}
     <div class="grp"><span>파괴 확률</span><input id="risk" type="range" min="0" max="80" value="10" aria-label="쌓인 파괴 확률"><output id="riskO">10%</output></div>
     <div class="grp"><button id="hard" aria-pressed="false">하드 모드</button><button id="tags" aria-pressed="false">이름표</button><button id="fall">천장 낙하 시연</button><button id="vhsB" aria-pressed="false">VHS</button><button id="crtB" aria-pressed="true">CRT</button><button id="guiB" aria-pressed="true">게임 UI</button></div>
     <div class="grp"><span>캐릭터 (RTD)</span><select id="char" disabled aria-label="RTD 캐릭터 고르기"><option>불러오는 중…</option></select></div>
+    <div class="grp"><span>효과음</span><input id="sfxVol" type="range" min="0" max="100" value="80" aria-label="효과음 크기"><button id="mute" aria-pressed="false">음소거</button></div>
+    <div class="grp"><span>배경음</span><input id="ambVol" type="range" min="0" max="100" value="50" aria-label="배경음 크기"></div>
     <button id="menuX">계속하기</button>
   </nav>
   <i id="cur" aria-hidden="true" hidden></i>
@@ -216,6 +219,7 @@ output{font:16px/1.2 var(--f);min-width:3.2em;color:var(--hi)}
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
 </script>
 <script type="module">
+const sfx = n => window.sfx?.(n);   // sfx.js may be missing (artifact without it): stay silent
 import * as THREE from 'three';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
@@ -597,7 +601,8 @@ function moveHero(dt) {
     if (!blocked(hero.position.x, nz)) hero.position.z = nz;
     if (moveTo && hero.position.x === px0 && hero.position.z === pz0) { moveTo = null; path = []; }   // fully stuck: give up instead of walking on the spot
     if (Math.abs(dx) > .15) setFace(dx > 0 ? 1 : -1);
-    if (!reduce) { hop += dt * 13; hopY = Math.abs(Math.sin(hop)) * .14; }
+    const h0 = hop; hop += dt * 13; if ((h0 / Math.PI | 0) !== (hop / Math.PI | 0)) sfx('step');   // one step per hop
+    if (!reduce) hopY = Math.abs(Math.sin(hop)) * .14;
     dustT -= dt; if (dustT <= 0) { dustT = .07; puff(hero.position.x, hero.position.z, -dx / n, -dz / n); }
   } else { hop = 0; hopY *= .7; if (hopY < .002) hopY = 0; }
   if (goal && !reach() && !moveTo) goal = null;   // walked as far as the path goes without reaching it
@@ -963,7 +968,7 @@ function updateGush(dt) {
   }
 }
 function pourBlood() {   // the ceiling starts to lift: streams from the few spikes nearest the body, front-loaded
-  dead.lift = true; if (reduce) return;
+  dead.lift = true; sfx('blood'); if (reduce) return;
   const near = spikes.map(([x, z]) => [x, z, Math.hypot(x - dead.x, z - dead.z)]).sort((a, b) => a[2] - b[2]).slice(0, 6).filter(s => s[2] < 1.3);
   if (!near.length) near.push([dead.x, dead.z]);   // under the hatch frame: it pours off the slab itself
   for (const o of gush) { const [x, z] = near[(Math.random() * near.length) | 0]; Object.assign(o, {st: 1, d: Math.random() ** 1.8 * 1.1, x: x + (Math.random() - .5) * .06, z: z + (Math.random() - .5) * .06}); }
@@ -1410,8 +1415,8 @@ function cuFit() {  // free rects around the info panel and the bottom UI; the b
   }
 }
 function closeUp(id) {
-  if (id) { state.close = id; cuSt = CU[id]; keys.clear(); moveTo = goal = null; path = []; select(id); }
-  else if (state.close) { state.close = null; $('info').hidden = true; state.sel = null; for (const k in tags) tags[k].setAttribute('aria-pressed', 'false'); showEnchant(); dispatchEvent(new Event('room-sel')); }
+  if (id) { if (!state.close) sfx('open'); state.close = id; cuSt = CU[id]; keys.clear(); moveTo = goal = null; path = []; select(id); }
+  else if (state.close) { sfx('close'); state.close = null; $('info').hidden = true; state.sel = null; for (const k in tags) tags[k].setAttribute('aria-pressed', 'false'); showEnchant(); dispatchEvent(new Event('room-sel')); }
   view.classList.toggle('close', !!state.close);
   dockEnchant(state.close === 'altar');
 }
@@ -1462,10 +1467,10 @@ function frame(t) {
   let target = ceilY(state.stage), shake = 0;
   if (state.fall) {   // drop onto the character, hold, then lift slowly while the blood pours
     const e = (t - state.fall) / 1000;
-    if (e >= 0 && fallFrom == null) fallFrom = cy;
+    if (e >= 0 && fallFrom == null) { fallFrom = cy; sfx('rumble'); }
     if (e < 0) target = cy;
     else if (e < FALL_LIFT) target = Math.max(1.05, fallFrom - e * e * 24);   // lands ~.45 s in
-    if (e >= 0 && target <= 1.05 && !dead) die();
+    if (e >= 0 && target <= 1.05 && !dead) { die(); sfx('crash'); }
     const down = !!dead && e < FALL_LIFT;
     $('over').hidden = !down;
     if (down) { dead.hit += dt; shake = reduce ? 0 : Math.max(0, .5 - dead.hit) * .2; }   // a jolt on impact that dies away
@@ -1610,13 +1615,13 @@ function updateThrows(dt) {
     if (id === carried) { o.s.visible = hero.visible; o.s.material.rotation = 0; o.s.position.set(hero.position.x, hero.position.y + 1.9 * hero.scale.y / 2.6, hero.position.z + .05); continue; }
     if (o.b >= 1) continue;
     if (o.d > 0) { o.d -= dt; continue; }
-    if (!o.launched) { o.launched = true; o.s.visible = true; if (!o.from) mouthFlash = 1; }
+    if (!o.launched) { o.launched = true; o.s.visible = true; sfx('toss'); if (!o.from) mouthFlash = 1; }
     const s = o.s, A = o.from || THROW_FROM, y0 = ITEM_SZ / 2;
     if (o.k < 1) {
       o.k = Math.min(1, o.k + dt / (o.from ? .4 : .75)); const k = o.k;
       s.position.set(A.x + (o.x - A.x) * k, A.y + (y0 - A.y) * k + 4 * 1.3 * k * (1 - k), A.z + (o.z - A.z) * k);
       s.material.rotation = o.dir * (1 - k) * Math.PI * 3;
-      if (k >= 1) for (let i = 0; i < 4; i++) { const a = i / 4 * 6.28; puff(o.x, o.z, Math.cos(a), Math.sin(a)); }
+      if (k >= 1) { sfx('drop'); for (let i = 0; i < 4; i++) { const a = i / 4 * 6.28; puff(o.x, o.z, Math.cos(a), Math.sin(a)); } }
     } else {
       o.b = Math.min(1, o.b + dt / (o.from ? .18 : .3));
       s.position.y = y0 + .15 * Math.sin(Math.PI * o.b); s.material.rotation = 0;
@@ -1706,7 +1711,7 @@ function updatePlace(dt) {
     item.position.set(f.x * (1 - k), f.y + (1.15 - f.y) * k + 1.3 * k * (1 - k), f.z + (.4 - f.z) * k);
     item.material.rotation = -placeA.dir * (1 - k) * Math.PI * 2;
     if (k >= 1) {
-      placeA = null; item.position.set(0, 1.15, .4); item.material.rotation = 0; placeFlash = 1;
+      placeA = null; item.position.set(0, 1.15, .4); item.material.rotation = 0; placeFlash = 1; sfx('place');
       for (let i = 0; i < 8; i++) { const a = i / 8 * 6.28, d = puff(Math.cos(a) * .55, .4 + Math.sin(a) * .45, Math.cos(a), Math.sin(a)); if (d) d.p.position.y = 1.04; }
     }
   }
@@ -1755,16 +1760,16 @@ function fText(near) {
 }
 function hold(id) {   // put a floor item the game just made (lifted off the altar, taken off the shelf) straight into the character's hands
   const o = floorItems.get(id); if (!o) return;
-  carried = id; Object.assign(o, {d: 0, k: 1, b: 1, launched: true}); o.s.visible = true;
+  carried = id; sfx('pick'); Object.assign(o, {d: 0, k: 1, b: 1, launched: true}); o.s.visible = true;
 }
 function doF() {
   if (!canF()) return;
   if (carried != null) {
     const o = floorItems.get(carried); if (!o) { carried = null; return; }
     if (nearAltar()) { const from = o.s.position.clone(); if (window.room.onPlace?.(carried) && !reduce) placeA = {from, k: 0, dir: face}; return; }   // the game takes it; setFloor then removes the sprite
-    o.x = hero.position.x; o.z = hero.position.z; o.s.position.set(o.x, ITEM_SZ / 2, o.z); carried = null; return;
+    o.x = hero.position.x; o.z = hero.position.z; o.s.position.set(o.x, ITEM_SZ / 2, o.z); carried = null; sfx('drop'); return;
   }
-  const id = nearItem(); if (id != null) carried = id;
+  const id = nearItem(); if (id != null) { carried = id; sfx('pick'); }
   else if (nearAltar() && item.visible) hold(window.room.onLift?.());
 }
 addEventListener('keydown', e => {

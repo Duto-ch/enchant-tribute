@@ -177,6 +177,31 @@ function revOut(n) {
   m.querySelectorAll('.card').forEach(c => c.classList.add(c.dataset.n === n ? 'pick' : 'drop'));
   setTimeout(go, 750);
 }
+// a destroyed item: its icon bursts into pixel shards that fly out and fall, with a red flash, and the altar panel shudders
+function shatter() {
+  const im = $('gItemI')?.querySelector('img'), gi = $('gItem');
+  if (!im || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  gi.classList.remove('broke'); void gi.offsetWidth; gi.classList.add('broke'); setTimeout(() => gi.classList.remove('broke'), 600);
+  const gr = gui.getBoundingClientRect(), ir = im.getBoundingClientRect(), pr = gi.getBoundingClientRect(), r = ir.width ? ir : {left: pr.left + pr.width / 2 - 48, top: Math.max(gr.top + 8, pr.top - 112), width: 96, height: 96}, c = document.createElement('canvas'), x = c.getContext('2d');
+  c.className = 'shards'; c.width = Math.round(gr.width); c.height = Math.round(gr.height); gui.append(c); x.imageSmoothingEnabled = false;
+  const N = 8, pw = r.width / N, ph = r.height / N, ox = r.left - gr.left, oy = r.top - gr.top, nw = im.naturalWidth || 64, nh = im.naturalHeight || 64, P = [], K = [];
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { const a = Math.random() * Math.PI * 2, s = 2 + Math.random() * 6; P.push({i, j, x: ox + i * pw, y: oy + j * ph, vx: Math.cos(a) * s + (i - N / 2 + .5) * .9, vy: Math.sin(a) * s - 5 - Math.random() * 4}); }
+  for (let k = 0; k < 24; k++) { const a = Math.random() * Math.PI * 2, s = 5 + Math.random() * 9; K.push({x: ox + r.width / 2, y: oy + r.height / 2, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 3, c: k % 3 ? '#ff6f8c' : '#ffd23a'}); }
+  const D = [];   // dust cloud: blocky grey puffs that swell, drift out and fade
+  for (let k = 0; k < 12; k++) { const a = Math.random() * Math.PI * 2, s = .8 + Math.random() * 2.2; D.push({x: ox + r.width / 2 + Math.cos(a) * r.width * .2, y: oy + r.height * .6 + Math.sin(a) * r.height * .15, vx: Math.cos(a) * s, vy: -.4 - Math.random() * 1.2, s: 6 + Math.random() * 8, c: k % 2 ? '#8a7880' : '#5e4a52'}); }
+  const F = 20; let f = 0;
+  const q4 = v => Math.round(v / 4) * 4;
+  const tick = () => {
+    x.clearRect(0, 0, c.width, c.height);
+    if (f >= 1) { x.globalAlpha = .45 * (1 - f / F); for (const d of D) { d.x += d.vx; d.y += d.vy; d.vx *= .92; d.vy *= .94; d.s += 1.4; const s = q4(d.s), h = q4(d.s / 2), cx = q4(d.x), cy = q4(d.y); x.fillStyle = d.c; x.fillRect(cx - s, cy - h, 2 * s, 2 * h); x.fillRect(cx - h, cy - s, 2 * h, 2 * s); } }
+    if (f < 2) { x.globalAlpha = f ? .3 : .6; x.fillStyle = f ? '#ff3b3b' : '#fff'; x.fillRect(ox - 8, oy - 8, r.width + 16, r.height + 16); }
+    x.globalAlpha = 1 - f / F;
+    for (const p of P) { p.x += p.vx; p.y += p.vy; p.vy += 1.3; x.drawImage(im, p.i * nw / N, p.j * nh / N, nw / N, nh / N, Math.round(p.x), Math.round(p.y), Math.ceil(pw), Math.ceil(ph)); }
+    for (const k of K) { k.x += k.vx; k.y += k.vy; k.vy += .8; x.fillStyle = k.c; x.fillRect(Math.round(k.x), Math.round(k.y), 4, 4); }
+    if (++f <= F) setTimeout(tick, 50); else c.remove();
+  };
+  tick();
+}
 const revName = r => r.startsWith('부위:') ? `부위: ${TYPE_NAME[r.slice(3)]}` : r.startsWith('계열:') ? `계열: ${r.slice(3)}` : r;
 const riskCol = p => p < .3 ? '#7dff9a' : p < .6 ? '#ffd23a' : '#ff5050';
 
@@ -217,6 +242,7 @@ const ACT = {
     if (S.sel !== 'altar') return;
     const lv = fxOf(g.altar).lv, before = {...g.altar.opts}; room.swing(); const r = g.enchant();
     const it = g.altar, f = it && fxOf(it);
+    if (r === 'destroyed') shatter();
     if (r === 'success') { const o = Object.keys(it.opts).find(k => it.opts[k] !== before[k]); optFx = o ? {o, cls: o in before ? 'up' : 'new'} : null; room.enchantFx?.(); }
     if (f && f.lv > lv) g.say(`${itemName(it)}: ${FX_NAME[f.lv]}!`);   // a new FX level is announced
   },

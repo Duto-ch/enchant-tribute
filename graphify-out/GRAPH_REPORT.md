@@ -1,17 +1,17 @@
 # Graph Report - enchant-tribute  (2026-12-15)
 
 ## Corpus Check
-- 27 files · ~46,709 words
+- 27 files · ~47,395 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: (none) 2, .orig 1)
 
 ## Summary
-- 425 nodes · 796 edges · 19 communities (17 shown, 2 thin omitted)
-- Extraction: 92% EXTRACTED · 7% INFERRED · 1% AMBIGUOUS · INFERRED: 52 edges (avg confidence: 0.87)
+- 430 nodes · 802 edges · 19 communities (17 shown, 2 thin omitted)
+- Extraction: 92% EXTRACTED · 6% INFERRED · 1% AMBIGUOUS · INFERRED: 52 edges (avg confidence: 0.87)
 - Token cost: 277,964 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `bd6cc0a9`
+- Built from commit: `69d7c37b`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -57,8 +57,8 @@
   docs/naming.md → README.md
 - `소모품 목록` --conceptually_related_to--> `상인 가격 규칙`  [INFERRED]
   docs/relics_consumables.md → README.md
-- `흥정` --conceptually_related_to--> `상인 가격 규칙`  [INFERRED]
-  docs/revelations.md → README.md
+- `시뮬 봇 전략` --conceptually_related_to--> `밸런스 시뮬레이터`  [INFERRED]
+  docs/hard_mode_debuffs.md → README.md
 
 ## Import Cycles
 - None detected.
@@ -83,7 +83,7 @@ Nodes (26): apply_revelation(), calibrate(), rate(), enchant_item(), item_mult()
 
 ### Community 2 - "Game 규칙 엔진"
 Cohesion: 0.12
-Nodes (6): count(), Game, iga(), itemName(), tierCap(), tierFloor()
+Nodes (5): count(), Game, iga(), tierCap(), tierFloor()
 
 ### Community 3 - "방 이동과 클로즈업"
 Cohesion: 0.06
@@ -91,7 +91,7 @@ Nodes (36): blocked() furniture collision (BLOCK_R/BLOCK_C), brickT() brick wall
 
 ### Community 4 - "플레이 UI"
 Cohesion: 0.08
-Nodes (34): start(), dissolveOut(), fxOf(), modal(), render(), revOut(), stageLog(), CONS (+26 more)
+Nodes (35): start(), dissolveOut(), fxOf(), modal(), render(), revOut(), stageLog(), CONS (+27 more)
 
 ### Community 5 - "방 렌더링과 스테이션"
 Cohesion: 0.08
@@ -102,8 +102,8 @@ Cohesion: 0.10
 Nodes (7): cmd_icon(), cmd_selftest(), load(), make_icon(), reduce_colors(), RTD character loader (rtd/chars.json, body/wpn/hand.png), pack()
 
 ### Community 7 - "Pages 배포"
-Cohesion: 0.08
-Nodes (23): concurrency, cancel-in-progress, group, environment, runs-on, steps, name, url (+15 more)
+Cohesion: 0.07
+Nodes (27): runs-on, steps, concurrency, cancel-in-progress, group, environment, needs, runs-on (+19 more)
 
 ### Community 8 - "석상의 계시"
 Cohesion: 0.13
@@ -142,19 +142,19 @@ Cohesion: 1.00
 Nodes (3): 별똥별 파편, 유니크 옵션, 별의 속삭임
 
 ## Ambiguous Edges - Review These
+- `깎여 나가는 실패` → `마법 부여 이름 규칙`  [AMBIGUOUS]
+  docs/naming.md · relation: references
+- `녹슨 자물쇠` → `마법 부여 이름 규칙`  [AMBIGUOUS]
+  docs/naming.md · relation: references
 - `잡음` → `정화의 촛불`  [AMBIGUOUS]
   docs/hard_mode_debuffs.md · relation: conceptually_related_to
 - `저주받은 슬롯` → `정화의 촛불`  [AMBIGUOUS]
   docs/hard_mode_debuffs.md · relation: conceptually_related_to
-- `녹슨 자물쇠` → `마법 부여 이름 규칙`  [AMBIGUOUS]
-  docs/naming.md · relation: references
-- `깎여 나가는 실패` → `마법 부여 이름 규칙`  [AMBIGUOUS]
+- `굳은 손` → `마법 부여 이름 규칙`  [AMBIGUOUS]
   docs/naming.md · relation: references
 - `고물상의 저울` → `마법 부여 이름 규칙`  [AMBIGUOUS]
   docs/naming.md · relation: references
 - `고물 줍기` → `마법 부여 이름 규칙`  [AMBIGUOUS]
-  docs/naming.md · relation: references
-- `굳은 손` → `마법 부여 이름 규칙`  [AMBIGUOUS]
   docs/naming.md · relation: references
 - `마법 부여 이름 규칙` → `무기고 열쇠`  [AMBIGUOUS]
   docs/naming.md · relation: references
@@ -165,14 +165,14 @@ Nodes (3): 별똥별 파편, 유니크 옵션, 별의 속삭임
 
 ## Knowledge Gaps
 - **24 isolated node(s):** `CloverPit`, `Forge Tax`, `RTD 임시 캐릭터 아틀라스`, `pb_import 아이콘 가져오기`, `rnd() seeded LCG` (+19 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 102 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 104 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **2 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Game` connect `Game 규칙 엔진` to `플레이 UI`?**
-  _High betweenness centrality (0.056) - this node is a cross-community bridge._
+  _High betweenness centrality (0.055) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `유물 목록` (e.g. with `잠든 유물` and `상인 가격 규칙`) actually correct?**
   _`유물 목록` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `CloverPit`, `Forge Tax`, `RTD 임시 캐릭터 아틀라스` to the rest of the system?**
@@ -180,12 +180,12 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `하드 모드 디버프` be split into smaller, more focused modules?**
   _Cohesion score 0.07575757575757576 - nodes in this community are weakly interconnected._
 - **Why does `frame() render loop` connect `방 이동과 클로즈업` to `방 렌더링과 스테이션`?**
-  _High betweenness centrality (0.052) - this node is a cross-community bridge._
+  _High betweenness centrality (0.051) - this node is a cross-community bridge._
 
 ### Low-confidence Hints
 _AMBIGUOUS edges — the extractor was unsure. Verify before acting on these._
 
-- **What is the exact relationship between `잡음` and `정화의 촛불`?**
-  _Edge tagged AMBIGUOUS (relation: conceptually_related_to) - confidence is low._
-- **What is the exact relationship between `저주받은 슬롯` and `정화의 촛불`?**
-  _Edge tagged AMBIGUOUS (relation: conceptually_related_to) - confidence is low._
+- **What is the exact relationship between `깎여 나가는 실패` and `마법 부여 이름 규칙`?**
+  _Edge tagged AMBIGUOUS (relation: references) - confidence is low._
+- **What is the exact relationship between `녹슨 자물쇠` and `마법 부여 이름 규칙`?**
+  _Edge tagged AMBIGUOUS (relation: references) - confidence is low._

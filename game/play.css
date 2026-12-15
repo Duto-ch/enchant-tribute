@@ -168,6 +168,11 @@ img.fx5{filter:drop-shadow(0 0 6px var(--fxc)) drop-shadow(0 0 3px #fff);animati
 @keyframes fxPulse{50%{filter:drop-shadow(0 0 8px var(--fxc)) drop-shadow(0 0 2px #fff)}}
 @media(prefers-reduced-motion:reduce){img.fx3,img.fx4,img.fx5{animation:none}}
 .iname{font-weight:inherit}
+/* destroyed item: pixel shards over the UI (play.js shatter), the altar panel shudders */
+#gui>canvas.shards{position:absolute;inset:0;z-index:5;pointer-events:none}
+#gItem.broke{animation:itemBreak .5s steps(8)}
+@keyframes itemBreak{0%,100%{translate:0 0}15%{translate:-7px 2px}30%{translate:6px -2px}45%{translate:-4px 1px}60%{translate:3px 0}80%{translate:-1px 0}}
+@media(prefers-reduced-motion:reduce){#gItem.broke{animation:none}}
 /* numbers that count up (play.js numLoop): they squash and stretch from their baseline */
 .num{display:inline-block;transform-origin:50% 100%}
 /* smallest portrait screen: the whole UI shrinks so the room shows as much as it can */

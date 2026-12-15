@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>갇힌 방 시제품</title>
-<meta name="claude:search" content="A 3D prototype of the locked room from an enchant-and-tribute roguelike: a pixelated, candle-lit diorama with a tilt-shift blur under a burgundy VHS-style pixel-font interface that sits inside the same CRT and VHS tape look as the scene, with stage (and its door-seal bar), target, tribute progress, new-option tier and G held in a status bar across the top of the screen. Explore the diorama view, move a stage slider to open the door seals, tint the altar by destroy chance, and pick a pixel character to stand by the altar. Resembles HD-2D pixel dioramas and escape-room roguelikes.">
+<meta name="claude:search" content="A 3D prototype of the locked room from an enchant-and-tribute roguelike: a pixelated, candle-lit diorama under a burgundy VHS-style pixel-font interface that sits inside the same CRT and VHS tape look as the scene, with stage (and its door-seal bar), target, tribute progress, new-option tier and G held in a status bar across the top of the screen. Explore the diorama view, move a stage slider to open the door seals, tint the altar by destroy chance, and pick a pixel character to stand by the altar. Resembles HD-2D pixel dioramas and escape-room roguelikes.">
 <style>
 @font-face{font-family:VHS;src:url(https://cdn.jsdelivr.net/npm/@kfonts/neodgm@0.5.0/neodgm.woff2) format("woff2");font-display:swap}
 @font-face{font-family:VHS;src:url(https://cdn.jsdelivr.net/npm/@fontsource/vt323@5.2.7/files/vt323-latin-400-normal.woff2) format("woff2");unicode-range:U+0020-007E,U+00B7,U+00D7;size-adjust:125%;font-display:swap}
@@ -218,8 +218,6 @@ import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {OutlinePass} from 'three/addons/postprocessing/OutlinePass.js';
-import {HorizontalTiltShiftShader} from 'three/addons/shaders/HorizontalTiltShiftShader.js';
-import {VerticalTiltShiftShader} from 'three/addons/shaders/VerticalTiltShiftShader.js';
 {
 const $ = id => document.getElementById(id);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -986,9 +984,7 @@ outline.downSampleRatio = 1; outline.edgeThickness = .01; outline.edgeStrength =
 outline.visibleEdgeColor.set(0x39ff14); outline.hiddenEdgeColor.set(0x39ff14);   // neon green; added after the bloom below so the line does not glow   // same colour behind things: sprite quads (the hero) would otherwise dim it
 renderer.shadowMap.autoUpdate = false;   // shadows render once a frame (frame() asks), not again in the outline's extra scene renders
 const bloom =new UnrealBloomPass(new THREE.Vector2(256, 256), .45, .45, .74); composer.addPass(bloom); composer.addPass(outline);
-const tiltH = new ShaderPass(HorizontalTiltShiftShader), tiltV = new ShaderPass(VerticalTiltShiftShader);
-tiltH.uniforms.r.value = tiltV.uniforms.r.value = .38;
-composer.addPass(tiltH); composer.addPass(tiltV); composer.addPass(new OutputPass());
+composer.addPass(new OutputPass());
 // VHS look: chroma split, line jitter, rolling tracking band, scanlines, tape noise
 const vhs = new ShaderPass({
   uniforms: {tDiffuse: {value: null}, time: {value: 0}, res: {value: new THREE.Vector2(512, 512)}, bandPos: {value: 0}, bandOn: {value: 1}},
@@ -1103,7 +1099,6 @@ function resize() {
   renderer.setPixelRatio(1); renderer.setSize(W, H, false);   // the canvas is at screen resolution; only the last step (crt) draws at it
   composer.setPixelRatio(1); composer.setSize(...BASE);   // the scene and its effects render at game resolution
   crt.uniforms.res.value.set(...BASE); crt.uniforms.crop.value.set(1, 1);
-  tiltH.uniforms.h.value = 1.1 / BASE[0]; tiltV.uniforms.v.value = 1.1 / BASE[1];
   vhs.uniforms.res.value.set(...BASE);
   camera.aspect = BASE[0] / BASE[1]; camera.zoom = LAND[1] / BASE[1]; camera.updateProjectionMatrix();   // zoom keeps one world unit the same number of game pixels in both shapes
   warp(w, h);
@@ -1234,7 +1229,6 @@ const ZMAX = 1.35, ZMIN = .51;   // widest and closest diorama zoom (wheel limit
 function setMode(m) {
   state.mode = m;
   hero.visible = m === 'dio' && !!rtd.c; front.visible = m === 'fp';
-  tiltH.enabled = tiltV.enabled = m === 'dio';
   state.close = null; state.near = null; cuK = cuE = 0; view.classList.remove('close'); dockEnchant(false);
   zoom = zoomT = m === 'dio' ? ZMAX : 1; camera.clearViewOffset(); camera.fov = m === 'dio' ? 36 : 68; camera.updateProjectionMatrix();   // the diorama opens fully zoomed out
   yaw = pitch = 0;
@@ -1352,7 +1346,7 @@ const CU = {
   bench: {near: [4.6, .9], r: 1.3, dir: [-2, 1.15, 1.1], box: [[4.7, 0, -.1], [5.7, 1.45, 1.9]]},
   debris: {near: [-4.3, 3.0], r: 1.3, dir: [1.2, 1.4, 1.7], box: [[-4.95, 0, 2.4], [-3.65, .55, 3.6]]},
 };
-let cuK = 0, cuE = 0, cuSt = null, cuKey = '', cuOff = [0, 0, .5];   // cuOff: view shift in px (x, y) and tilt-shift focus row
+let cuK = 0, cuE = 0, cuSt = null, cuKey = '', cuOff = [0, 0];   // cuOff: view shift in px (x, y)
 const cuPos = new THREE.Vector3(), cuAt = new THREE.Vector3(), baseAt = new THREE.Vector3(), cuDir = new THREE.Vector3(), cuV = new THREE.Vector3();
 const fitCam = new THREE.PerspectiveCamera();
 function cuFit() {  // free rects around the info panel and the bottom UI; the box goes where it shows largest, at 80% of it
@@ -1384,7 +1378,7 @@ function cuFit() {  // free rects around the info panel and the bottom UI; the b
         if (cuAt.y + cuDir.y * dist < ceilY(state.stage) - .9 || cuDir.y < .02) break;
         cuDir.y *= .6; cuDir.normalize();
       }
-      if (dist < best) { best = dist; cuPos.copy(cuAt).addScaledVector(cuDir, dist); cuOff = [W / 2 - rx / 2, H / 2 - (ry0 + ry1) / 2, 1 - (ry0 + ry1) / 2 / H]; }
+      if (dist < best) { best = dist; cuPos.copy(cuAt).addScaledVector(cuDir, dist); cuOff = [W / 2 - rx / 2, H / 2 - (ry0 + ry1) / 2]; }
     }
     if (best < Infinity) break;
   }
@@ -1506,7 +1500,6 @@ function frame(t) {
     v.copy(lookNow).sub(camera.position).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw); v.y += pitch * 4;
     camera.lookAt(v.add(camera.position));
   }
-  if (state.mode === 'dio') { v.set(hero.position.x, 1.1, hero.position.z).project(camera); const fr = Math.max(.2, Math.min(.6, (v.y + 1) / 2)); tiltH.uniforms.r.value = tiltV.uniforms.r.value = fr + (cuOff[2] - fr) * cuE; }
   if (shake) camera.position.add(new THREE.Vector3((Math.random() - .5) * shake, (Math.random() - .5) * shake, 0));
   const ol = flashT > performance.now() ? flashId : hoverXY && canGo() ? stationAt(hoverXY.x, hoverXY.y) : null;
   outline.selectedObjects = ol ? PICK[ol] : NONE; renderer.shadowMap.needsUpdate = true;

@@ -1193,10 +1193,10 @@ o.....owwo..
 }
 
 // ---------- stations, labels, info
-const ceilY = s => 5.8;   // fixed height: the ceiling only drops when a stage is failed
+const ceilY = s => 18;   // fixed height, far above the top of the view (the room's walls go up to 20): the ceiling is only seen when a failed stage drops it
 const ST = [
   {id: 'altar', name: '부여 제단', at: () => [0, 1.95, .4], look: [0, 1.1, .4], info: '아이템을 올려 마법을 부여합니다. 제단 불꽃과 룬의 색이 이 아이템에 쌓인 파괴 확률입니다(초록 → 노랑 → 빨강). 아래 "파괴 확률" 슬라이더로 바꿔 보세요.'},
-  {id: 'ceiling', name: '가시 천장', at: () => [-2.2, ceilY(state.stage) - .9, -1.5], look: [0, 6, -.6], info: '목표액을 못 채우면 그 자리에서 바로 떨어집니다. 가운데 투하구에서 스테이지마다 아이템 3개가 사슬에 매달려 내려옵니다.'},
+  {id: 'ceiling', name: '가시 천장', at: () => [-2.2, ceilY(state.stage) - .9, -1.5], look: [0, ceilY(1) + .2, -.6], info: '목표액을 못 채우면 그 자리에서 바로 떨어집니다. 가운데 투하구에서 스테이지마다 아이템 3개가 사슬에 매달려 내려옵니다.'},
   {id: 'door', name: '봉인된 문', at: () => [0, 4.3, -D / 2 + .2], look: [0, 2.2, -D / 2], info: '봉인 20개. 상납에 성공할 때마다 하나씩 풀립니다. 봉인이 3개 풀릴 때마다 방의 마력이 올라 새 옵션의 티어 구간이 올라갑니다. 모두 풀리면 해방. 문 너머 보이지 않는 곳에서 간수가 매 스테이지 소모품 3개를 몰래 들여와 팝니다.'},
   {id: 'statue', name: '상납 창구', at: () => [4.1, 3.7, -D / 2 + .35], look: [4.1, 1.8, -D / 2], info: '창구 투입구에 아이템을 넣어 상납합니다. 창구 아래 금빛 게이지가 이번 스테이지 목표액까지 남은 양입니다. 2스테이지부터 매 스테이지 시작 시 계시 세 개 중 하나를 내립니다.'},
   {id: 'shelf', name: '보관 선반', at: () => [-W / 2 + .4, 2.9, .5], look: [-W / 2, 1.7, -.8], info: '보관함 6칸. 상납하지 않은 완성 아이템을 둡니다. 같은 세트끼리는 빛줄기로 이어집니다. 보관 중인 세트는 방의 마력을 따라 함께 강해집니다(세트 공명, 제안 단계).'},
@@ -1505,14 +1505,14 @@ function frame(t) {
     const e = (t - state.fall) / 1000;
     if (e >= 0 && fallFrom == null) { fallFrom = cy; sfx('rumble'); }
     if (e < 0) target = cy;
-    else if (e < FALL_LIFT) target = Math.max(1.05, fallFrom - e * e * 24);   // lands ~.45 s in
+    else if (e < FALL_LIFT) target = Math.max(1.05, fallFrom - (fallFrom - 1.05) * (e / .445) ** 2);   // lands .445 s in, from whatever height
     if (e >= 0 && target <= 1.05 && !dead) { die(); sfx('crash'); }
     const down = !!dead && e < FALL_LIFT;
     $('over').hidden = !down;
     if (down) { dead.hit += dt; shake = reduce ? 0 : Math.max(0, .5 - dead.hit) * .2; }   // a jolt on impact that dies away
     else if (dead && !dead.lift) pourBlood();
     if (e > FALL_END) { state.fall = 0; $('over').hidden = true; }
-    cy = e < FALL_LIFT ? target : cy + (ceilY(state.stage) - cy) * Math.min(1, dt * 1.1);
+    cy = e < FALL_LIFT ? target : cy + (ceilY(state.stage) - cy) * Math.min(1, dt * 5.2 / (ceilY(state.stage) - 1.05));   // lifts as slowly as it did from 5.8, whatever the height
   } else cy += (target - cy) * .08;
   ceil.position.y = cy;
   if (state.mode === 'dio') hero.visible = !!rtd.c && cuE < .35 && !dead;

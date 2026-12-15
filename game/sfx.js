@@ -3,7 +3,7 @@
 // Volume and mute live in the Esc menu (#sfxVol, #ambVol, #mute) and are saved in localStorage.
 (() => {
   const KEY = 'room-sfx';
-  let set = {vol: .8, amb: .5, mute: false};
+  let set = {vol: .8, amb: 1, mute: false};
   try { Object.assign(set, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(set)); } catch (e) {} };
 
@@ -13,7 +13,7 @@
     const t = ac.currentTime;
     out.gain.setTargetAtTime(set.mute ? 0 : 1, t, .03);
     fxBus.gain.setTargetAtTime(set.vol, t, .03);
-    ambBus.gain.setTargetAtTime(set.amb * .6, t, .3);
+    ambBus.gain.setTargetAtTime(set.amb, t, .3);
   };
 
   function wake() {
@@ -92,18 +92,53 @@
     if (isNew) [1.5, 2.5, 3].forEach((r, i) => tone(Math.min(f0 * 8 * r, ny) / 2, .35 + .3 * k, {type: 'sine', vol: .03, at: .02 + sw + .06 + i * .07, bus}));   // a new option: three glints after the bloom
   }
 
-  // the room: a low two-oscillator drone that slowly beats, a candle-fire rumble, and random crackles
-  function ambience() {
-    for (const [f, v] of [[55, .16], [55.6, .12], [110.3, .05]]) {
-      const o = ac.createOscillator(), g = ac.createGain(), l = ac.createOscillator(), lg = ac.createGain();
-      o.frequency.value = f; g.gain.value = v; l.frequency.value = .07 + Math.random() * .08; lg.gain.value = v * .5;
-      l.connect(lg).connect(g.gain); o.connect(g).connect(ambBus); o.start(); l.start();
+  // the room: a low, breathing wind (modelled on a reference space ambience, lowered to 150 Hz), plus the candles' crackle.
+  // It is rendered once, offline, into a 48 s stereo loop: every period in it divides 48 s and every noise buffer is 48 s long,
+  // so after one settling pass the signal repeats exactly, and the second pass loops with no seam.
+  const AMB_L = 48, AMB_SR = 24000, AMB_RMS = .021;   // .021: 30% of the level first previewed (asked for); the menu slider scales it further
+  function buildAmb(oc) {
+    const L = AMB_L, sr = oc.sampleRate, n = L * sr, q = f => Math.max(1, Math.round(f * L)) / L;   // q: snap a frequency to the loop's grid
+    const base = 150, sc = base / 443, cents = 400, bp = 24;   // the hum's centre, its breathing glide (±4 semitones) and one breath (24 s)
+    const out = oc.createGain(), mg = oc.createChannelMerger(2); out.connect(oc.destination);
+    { const sp = oc.createChannelSplitter(2), m2 = oc.createChannelMerger(2); mg.connect(sp);   // a little of each ear in the other
+      for (const [a, b, v] of [[0, 0, 1], [1, 1, 1], [0, 1, .3], [1, 0, .3]]) { const g = oc.createGain(); g.gain.value = v; sp.connect(g, a).connect(m2, 0, b); }
+      m2.connect(out); }
+    { const cv = oc.createConvolver(), rl = 3.5 * sr | 0, ib = oc.createBuffer(2, rl, sr), wet = oc.createGain();   // long soft reverb
+      for (let c = 0; c < 2; c++) { const d = ib.getChannelData(c); for (let i = 0; i < rl; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / rl) ** 3; }
+      cv.buffer = ib; wet.gain.value = .35; out.connect(cv).connect(wet).connect(oc.destination); }
+    const breath = oc.createGain();   // a 24 s breath plus a 48 s drift, in cents; a sine glide integrates to zero over its period, so phases come back each loop
+    for (const [r, w] of [[1 / bp, .7], [1 / L, .3]]) { const o = oc.createOscillator(), g = oc.createGain(); o.frequency.value = q(r); g.gain.value = cents * w; o.connect(g).connect(breath); o.start(0); }
+    { const o = oc.createOscillator(), g = oc.createGain(); o.frequency.value = q(1 / bp); g.gain.value = .25; o.connect(g).connect(out.gain); o.start(0); }   // louder on the in-breath
+    const noiseSrc = () => { const b = oc.createBuffer(1, n, sr), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; const s = oc.createBufferSource(); s.buffer = b; s.loop = true; s.start(0); return s; };
+    const swell = (g, v, depth, rates) => { g.gain.value = v; for (const r of rates) { const o = oc.createOscillator(), d = oc.createGain(); o.frequency.value = q(r); d.gain.value = v * depth / rates.length; o.connect(d).connect(g.gain); o.start(0); } };
+    const R = () => (.06 + Math.random() * .21) * 8 / bp;
+    const band = (ch, f, Q, v, rates) => { const a = oc.createBiquadFilter(), b = oc.createBiquadFilter(), g = oc.createGain();
+      a.type = b.type = 'bandpass'; a.frequency.value = b.frequency.value = f; a.Q.value = b.Q.value = Q;
+      noiseSrc().connect(a).connect(b).connect(g).connect(mg, 0, ch); swell(g, v, .5, rates); breath.connect(a.detune); breath.connect(b.detune); };
+    for (let ch = 0; ch < 2; ch++) {
+      band(ch, base, 4, 1, [R(), R(), .27 * 8 / bp]);   // the wind itself
+      for (let i = -3; i <= 3; i++) {   // a faint tonal core that beats slowly; glides in Hz (not cents) so its phase returns each loop
+        const o = oc.createOscillator(), g = oc.createGain(), hz = oc.createGain(); o.frequency.value = q(base + (i * 3.5 + Math.random() - .5) * sc);
+        hz.gain.value = o.frequency.value * Math.LN2 / 1200; breath.connect(hz).connect(o.frequency); o.connect(g).connect(mg, 0, ch); o.start(0);
+        swell(g, .0018 * (1 - Math.abs(i) / 4), .6, [R(), R()]);
+      }
+      for (const [f, db] of [[669, -24], [781, -27], [505, -29], [643, -32], [757, -32], [522, -32], [1128, -37], [1316, -33], [1889, -41]]) band(ch, f * sc, 8, 10 ** (db / 20) * (f < 900 ? 2 : .6) * Math.sqrt(8 / 40), [R(), R()]);
+      { const lp = oc.createBiquadFilter(), g = oc.createGain(); lp.type = 'lowpass'; lp.frequency.value = 140; noiseSrc().connect(lp).connect(g).connect(mg, 0, ch); swell(g, .018, .6, [R(), R()]); }   // low rumble
+      { const hp = oc.createBiquadFilter(), g = oc.createGain(); hp.type = 'highpass'; hp.frequency.value = 3500; noiseSrc().connect(hp).connect(g).connect(mg, 0, ch); g.gain.value = .0003; }   // faint air
     }
-    const s = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain();
-    s.buffer = noiseBuf; s.loop = true; fl.type = 'lowpass'; fl.frequency.value = 260; g.gain.value = .06;
-    s.connect(fl).connect(g).connect(ambBus); s.start();
-    const crackle = () => { if (ac.state === 'running') noise(.02 + Math.random() * .03, {f: 1500 + Math.random() * 2500, type: 'bandpass', q: 3, vol: .05 + Math.random() * .1, bus: ambBus}); setTimeout(crackle, 80 + Math.random() * 700); };
+  }
+  async function ambience() {
+    const crackle = () => { if (ac.state === 'running') noise(.02 + Math.random() * .03, {f: 1500 + Math.random() * 2500, type: 'bandpass', q: 3, vol: (.05 + Math.random() * .1) * .3, bus: ambBus}); setTimeout(crackle, 80 + Math.random() * 700); };   // *.3: same loudness as before the bus went from .3 to 1
     crackle();
+    const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!OAC) return;
+    const oc = new OAC(2, 2 * AMB_L * AMB_SR, AMB_SR); buildAmb(oc);
+    const p = oc.startRendering(), full = p && p.then ? await p : await new Promise(res => { oc.oncomplete = e => res(e.renderedBuffer); });   // old Safari: event, not promise
+    const n = AMB_L * AMB_SR, buf = ac.createBuffer(2, n, AMB_SR); let e = 0;
+    for (let c = 0; c < 2; c++) { const d = full.getChannelData(c).subarray(n); buf.getChannelData(c).set(d); for (let i = 0; i < n; i += 4) e += d[i] * d[i]; }
+    const k = AMB_RMS / Math.sqrt(e / (n / 2)), s = ac.createBufferSource(), g = ac.createGain();
+    for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); for (let i = 0; i < n; i++) d[i] *= k; }
+    s.buffer = buf; s.loop = true; g.gain.setValueAtTime(0, ac.currentTime); g.gain.linearRampToValueAtTime(1, ac.currentTime + 4);   // fade in over 4 s
+    s.connect(g).connect(ambBus); s.start(); window.sfx.amb = true;
   }
 
   const S = {

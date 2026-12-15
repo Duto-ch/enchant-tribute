@@ -10,6 +10,7 @@ const {chromium} = require('playwright');
   const names = ['opt', 'click', 'open', 'close', 'step', 'pick', 'drop', 'place', 'toss', 'swing', 'ok', 'up', 'fail', 'saved', 'break', 'tribute', 'untribute', 'store', 'pass', 'forgiven', 'rumble', 'crash', 'blood', 'card', 'cardPick', 'buy', 'tick', 'win', 'squeak', 'scurry', 'drip', 'unknown'];
   console.log('played', await p.evaluate(async ns => { for (let t = 1; t <= 20; t++) { sfx('opt', {t, isNew: t % 2 === 0}); await new Promise(r => setTimeout(r, 50)); }   // every tier, past the T18 cap too
     for (const n of ns) { sfx(n); await new Promise(r => setTimeout(r, 30)); } return ns.length; }, names));
+  await p.waitForFunction(() => window.sfx.amb, null, {timeout: 120000}); console.log('amb ready');   // the wind loop rendered offline and started
   await p.keyboard.press('Escape'); await p.waitForTimeout(200);
   await p.click('#mute'); await p.fill('#sfxVol', '30');
   await p.reload({waitUntil: 'networkidle'}); await p.waitForTimeout(1000);

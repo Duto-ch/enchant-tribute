@@ -1,3 +1,4 @@
 ^played 32$
 ^restored 30,true$
 ^ERRORS: none$
+^amb ready$

@@ -208,10 +208,13 @@ function tierFx(btn, t) {
   btn.style.setProperty('--tc', TIER_COL[Math.min(t, 19)]); btn.classList.add('tb', 'tb' + band);
   setTimeout(() => btn.classList.remove('tb', 'tb' + band), [1300, 1500, 2000, 2600, 3600, 3600][band]);
 }
-function shatter() {
-  const im = $('gItemI')?.querySelector('img'), gi = $('gItem');
-  if (!im || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+function shatter() {   // the shards fly in the room itself (index.html shatterFx), from the item's sprite on the altar
+  const gi = $('gItem');
+  room.shatterFx?.();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   gi.classList.remove('broke'); void gi.offsetWidth; gi.classList.add('broke'); setTimeout(() => gi.classList.remove('broke'), 600);
+}
+function shatterOld(im, gi) {   // unused: the old full-screen canvas version, kept out of the way
   const gr = gui.getBoundingClientRect(), ir = im.getBoundingClientRect(), pr = gi.getBoundingClientRect(), r = ir.width ? ir : {left: pr.left + pr.width / 2 - 48, top: Math.max(gr.top + 8, pr.top - 112), width: 96, height: 96}, c = document.createElement('canvas'), x = c.getContext('2d');
   c.className = 'shards'; c.width = Math.round(gr.width); c.height = Math.round(gr.height); gui.append(c); x.imageSmoothingEnabled = false;
   const N = 8, pw = r.width / N, ph = r.height / N, ox = r.left - gr.left, oy = r.top - gr.top, nw = im.naturalWidth || 64, nh = im.naturalHeight || 64, P = [], K = [];
@@ -259,6 +262,10 @@ function modal() {
 }
 
 // ---------- actions
+// nothing left that could still reach the target: no item on the floor, altar or shelf, no equipment the merchant would sell now, no 유예 left
+const doomed = () => g.phase === 'play' && !g.altar && !g.floor.length && !g.storage.length && !g.forgive
+  && !g.slots?.some(c => c.kind === '장비' && c.n < c.max && g.G >= g.price(c))
+  && g.total() < g.target * (g.canUse('면죄부') ? .85 : 1);
 const ACT = {
   begin() { intro = false; },
   take(d) { if (room.held() != null || !g.take(+d.id)) return; render(); room.hold(+d.id); },
@@ -269,7 +276,7 @@ const ACT = {
     const lv = fxOf(g.altar).lv, before = {...g.altar.opts}; room.swing(); const r = g.enchant();
     const it = g.altar, f = it && fxOf(it);
     sfx({fail: 'fail', saved: 'saved', destroyed: 'break'}[r]);
-    if (r === 'destroyed') shatter();
+    if (r === 'destroyed') { shatter(); if (doomed()) setTimeout(() => { if (doomed()) { ACT.confirm(); render(); } }, 900); }   // the last item broke short of the target: the spikes fall at once
     if (r === 'success') { const o = Object.keys(it.opts).find(k => it.opts[k] !== before[k]); optFx = o ? {o, cls: o in before ? 'up' : 'new', t: it.opts[o]} : null; sfx('opt', {t: o ? it.opts[o] : 1, isNew: !!o && !(o in before)}); room.enchantFx?.(); }
     if (f && f.lv > lv) sfx('up'), g.say(`${itemName(it)}: ${FX_NAME[f.lv]}!`);   // a new FX level is announced
   },

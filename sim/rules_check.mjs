@@ -40,11 +40,14 @@ assert.deepEqual(gs.map(x => x.length).sort(), [1, 1, 2]);
 // smoke: a plain bot (enchant until the item's share of the target or 35% destroy chance, then tribute) plays 3000 games
 const reached = Array(21).fill(0);
 for (let seed = 1; seed <= 3000; seed++) {
-  const G = new Game(seed); let guard = 0;
+  const G = new Game(seed); let guard = 0, shopped = 0;
   while (!['over', 'win'].includes(G.phase)) {
     assert.ok(++guard < 5000, 'stuck');
     if (G.phase === 'rev') { G.chooseRev(G.offers[0]); continue; }
-    if (G.phase === 'shop') { for (let i = 0; i < G.slots.length; i++) G.buy(i); G.leaveShop(); continue; }
+    if (shopped !== G.stage) {   // stage start: the merchant (3, 6, ..), then the jailer, his one reroll, the jailer again
+      shopped = G.stage; assert.equal(!!G.slots, G.stage % 3 === 0 && G.stage < 20); assert.equal(new Set(G.jail.map(c => c.x)).size, 3);
+      G.slots?.forEach((_, i) => G.buy(i)); G.jail.forEach((_, i) => G.jailBuy(i)); assert.ok(G.jailReroll() && !G.jailReroll()); G.jail.forEach((_, i) => G.jailBuy(i));
+    }
     if (G.floor.length) {
       G.place(G.floor[0].id); const left = G.floor.length + 1, want = 1.25 * Math.max(0, G.target - G.total()) / left;
       for (const c of Object.keys(CONS)) if (CONS[c][0] === 'item' && G.canUse(c)) G.use(c);

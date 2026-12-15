@@ -1,0 +1,33 @@
+// the jailer behind the sealed door (every stage, 3 consumables, one reroll) and the ghost merchant at the mirror (stage 3, 6, ..)
+const {chromium} = require('playwright');
+const SP = require('path').join(__dirname, 'out') + '/'; require('fs').mkdirSync(SP, {recursive: true});
+(async () => {
+  const b = await chromium.launch({args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader']});
+  const p = await b.newPage({viewport: {width: 1440, height: 900}, deviceScaleFactor: 1});
+  const errs = []; p.on('pageerror', e => errs.push('PAGEERR ' + e.message));
+  await p.goto('http://localhost:8765/dbg.html', {waitUntil: 'networkidle', timeout: 60000});
+  await p.waitForTimeout(2500);
+  await p.click('[data-a=begin]'); await p.waitForTimeout(1500);
+  const go = async (x, z) => { if (await p.evaluate(() => room.state.close)) await p.keyboard.press('Escape'); await p.waitForTimeout(300); await p.evaluate(([x, z]) => { __d.hero.position.x = x; __d.hero.position.z = z; dispatchEvent(new Event('room-sel')); }, [x, z]); await p.waitForTimeout(300); await p.keyboard.press('Space'); await p.waitForTimeout(1500); };
+  await p.evaluate(() => { game.G = 1e6; });
+  await go(0, -4.0);
+  const st = () => p.evaluate(() => ({close: room.state.close, rows: document.querySelectorAll('#pStation [data-a=jbuy],#pStation [data-a=buy]').length, open: document.querySelectorAll('#pStation [data-a=jbuy]:not([disabled]),#pStation [data-a=buy]:not([disabled])').length, cons: Object.values(game.cons).reduce((a, n) => a + n, 0), G: game.G}));
+  console.log('door:', JSON.stringify(await st()));
+  await p.screenshot({path: SP + 'shops_door.png'});
+  await p.click('#pStation [data-a=jbuy] >> nth=0'); await p.waitForTimeout(400);
+  console.log('bought:', JSON.stringify(await st()));
+  const before = await p.evaluate(() => game.jail.map(c => c.x).join());
+  await p.click('#pStation [data-a=jreroll]'); await p.waitForTimeout(400);
+  console.log('reroll:', JSON.stringify({...await st(), left: await p.evaluate(() => game.jailRerolls), again: await p.evaluate(() => document.querySelector('#pStation [data-a=jreroll]').disabled)}));
+  await go(-4.6, -3.5);
+  console.log('mirror stage 1:', JSON.stringify(await st()));
+  await p.evaluate(() => { game.startStage(3); game.chooseRev(null); game.G = 1e9; dispatchEvent(new Event('room-sel')); }); await p.waitForTimeout(800);   // the new stage's log and throws settle first
+  await go(-4.6, -3.5);
+  console.log('mirror stage 3:', JSON.stringify({...await st(), kinds: await p.evaluate(() => game.slots.map(c => c.kind).filter(k => k === '소모품').length)}));
+  await p.screenshot({path: SP + 'shops_mirror.png'});
+  const n0 = await p.evaluate(() => game.floor.length), i = await p.evaluate(() => game.slots.findIndex(c => c.kind === '장비'));
+  await p.click(`#pStation [data-a=buy][data-i="${i}"]`); await p.waitForTimeout(400);
+  console.log('equipment to floor:', await p.evaluate(n0 => game.floor.length - n0, n0));
+  console.log('ERRORS:', errs.join('\n') || 'none');
+  await b.close();
+})();

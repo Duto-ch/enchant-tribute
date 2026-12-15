@@ -84,6 +84,8 @@ export const CONS = {
   '정화': ['item', '제단 아이템의 파괴 확률을 0으로'],
 };
 const SHOP_CONS = Object.keys(CONS).filter(c => c !== '정화');   // 정화 comes only from the revelation
+export const REV_REROLLS = 2, JAIL_N = 3, JAIL_REROLLS = 1;   // per stage: revelation rerolls (paid), the jailer's wares and his free rerolls
+export const jailPrice = (target, disc = 1) => +(PRICE['소모품'] / 100 * target).toPrecision(2) * disc;   // a consumable: 4% of this stage's target
 
 // revelations: name -> [grade, first stage, max stacks, description]
 const TYPE_KEYS = Object.keys(TYPES);
@@ -125,7 +127,7 @@ let nextId = 1;
 export class Game {
   constructor(seed) {
     this.R = rng(seed);
-    this.relics = new Set(); this.rev = {}; this.cons = {}; this.storage = []; this.floor = []; this.carry = [];
+    this.relics = new Set(); this.rev = {}; this.cons = {}; this.storage = []; this.floor = [];
     this.G = 0; this.tmult = 1; this.forgive = 0; this.hunger = false; this.freeRelic = 0; this.grow = {};
     this.stage = 0; this.log = []; this.startStage(1);
   }
@@ -200,7 +202,7 @@ export class Game {
 
   // ----- stage flow
   startStage(s) {
-    this.stage = s; this.baseTarget = TARGETS[s - 1]; this.rerolled = false; this.pardoned = false;
+    this.stage = s; this.baseTarget = TARGETS[s - 1]; this.rerolls = REV_REROLLS; this.pardoned = false;
     if (s > 1) {   // resonance: stored items keep pace with the rising floor
       const up = tierFloor(s) - tierFloor(s - 1);
       if (up) for (const x of this.storage) for (const o in x.opts) x.opts[o] = Math.min(tierCap(s), x.opts[o] + up);
@@ -238,16 +240,18 @@ export class Game {
   }
   reroll() {
     const fee = .05 * this.baseTarget * this.tmult;
-    if (this.phase !== 'rev' || this.rerolled || this.G < fee) return false;
-    this.G -= fee; this.rerolled = true; this.offers = this.rollOffers(); this.say(`계시를 다시 굴렸다: −${Math.round(fee)}G`); return true;
+    if (this.phase !== 'rev' || !this.rerolls || this.G < fee) return false;
+    this.G -= fee; this.rerolls--; this.offers = this.rollOffers(); this.say(`계시를 다시 굴렸다: −${Math.round(fee)}G`); return true;
   }
   addCons(c) { this.cons[c] = count(this.cons, c) + 1; this.say(`소모품: ${c}`); }
   beginPlay() {
     this.target = this.baseTarget * this.tmult; let n = 3;
     if (this.hunger) { this.hunger = false; this.target *= .65; n = 2; }
     this.guardUsed = false; this.ember = 0; this.pile = []; this.altar = null; this.sel = null;
-    this.floor = [...this.carry, ...Array.from({length: n}, () => this.newItem())]; this.carry = [];
+    this.floor = Array.from({length: n}, () => this.newItem());
     this.phase = 'play'; this.say(`스테이지 ${this.stage}: 목표 ${Math.round(this.target)}G, 아이템 ${this.floor.length}개`);
+    this.jail = this.rollJail(); this.jailRerolls = JAIL_REROLLS;
+    if (this.stage % 3 === 0 && this.stage < 20) this.openShop();
   }
 
   // ----- play: move items between floor, altar, storage and the tribute pile
@@ -409,14 +413,28 @@ export class Game {
     this.afterStage(); return 'pass';
   }
   afterStage() {
-    this.pile = [];
+    this.pile = []; this.slots = null; this.jail = null;   // the merchant and the jailer's wares last one stage
     if (this.stage === 20) { this.phase = 'win'; this.say('봉인이 모두 풀렸다. 해방!'); return; }
-    if (this.stage % 3 === 0) this.openShop(); else this.startStage(this.stage + 1);
+    this.startStage(this.stage + 1);
+  }
+
+  // ----- the jailer: behind the sealed door, every stage, 3 consumables smuggled in, one of each
+  rollJail() { const xs = [...SHOP_CONS]; return Array.from({length: JAIL_N}, () => ({kind: '소모품', x: xs.splice(Math.floor(this.R() * xs.length), 1)[0], n: 0, max: 1})); }
+  jailCost() { return jailPrice(this.baseTarget, Math.max(.4, 1 - .1 * count(this.rev, '흥정'))); }
+  jailBuy(i) {
+    const c = this.jail?.[i];
+    if (this.phase !== 'play' || !c || c.n >= c.max) return false;
+    const p = this.jailCost(); if (this.G < p) return false;
+    this.G -= p; c.n++; this.cons[c.x] = count(this.cons, c.x) + 1; this.say(`간수에게서 샀다: ${c.x} −${Math.round(p)}G`); return true;
+  }
+  jailReroll() {
+    if (this.phase !== 'play' || !this.jail || !this.jailRerolls) return false;
+    this.jailRerolls--; this.jail = this.rollJail(); this.say('간수가 다른 물건을 꺼냈다'); return true;
   }
 
   // ----- the ghost merchant (sim: shop)
   openShop() {
-    const R = this.R, kinds = ['유물', '유물', '소모품', '장비', R.pick(['유물', '소모품', '장비']), R.pick(['유물', '소모품', '장비'])];
+    const R = this.R, kinds = ['유물', '유물', '소모품', '장비', R.pick(['유물', '장비']), R.pick(['유물', '장비'])];   // one consumable slot only: the jailer sells the rest
     const pool = Object.keys(RELICS).filter(x => !this.relics.has(x) && (this.stage >= MULT_FROM || !MULT_RELICS.has(x)));
     const w = pool.map(x => GROW.has(x) ? GROW_W : 1);
     this.slots = [];
@@ -425,11 +443,11 @@ export class Game {
       else if (k === '소모품') this.slots.push({kind: k, x: R.pick(SHOP_CONS), base: PRICE[k], max: 3, n: 0});
       else if (k === '장비') {
         const it = this.newItem(), opt = R() < OPT_EQUIP;
-        if (opt) this.setT(it, R.pick(Object.keys(TYPES[it.type][1])), tierFloor(this.stage + 1));
+        if (opt) this.setT(it, R.pick(Object.keys(TYPES[it.type][1])), tierFloor(this.stage));
         this.slots.push({kind: k, x: it, base: PRICE[opt ? '장비+옵션' : '장비'], max: 3, n: 0});
       }
     }
-    this.phase = 'shop'; this.say('거울이 흐려지고 유령 상인이 나타났다');
+    this.say('거울이 흐려지고 유령 상인이 나타났다');
   }
   price(c) {
     if (c.kind === '유물' && this.freeRelic) return 0;
@@ -437,15 +455,14 @@ export class Game {
   }
   buy(i) {
     const c = this.slots?.[i];
-    if (this.phase !== 'shop' || !c || c.n >= c.max) return false;
+    if (this.phase !== 'play' || !c || c.n >= c.max) return false;
     const p = this.price(c); if (this.G < p) return false;
     if (c.kind === '유물' && this.freeRelic) this.freeRelic--; else this.G -= p;
     c.n++;
     if (c.kind === '유물') this.relics.add(c.x);
     else if (c.kind === '소모품') { this.cons[c.x] = count(this.cons, c.x) + 1; }
-    else this.carry.push({...structuredClone(c.x), id: nextId++});
+    else this.floor.push({...structuredClone(c.x), id: nextId++});   // bought equipment lands on the floor at once
     this.say(`구매: ${c.kind === '장비' ? itemName(c.x) : c.x}${p ? ` −${Math.round(p)}G` : ' (무료)'}`); return true;
   }
-  leaveShop() { if (this.phase === 'shop') { this.slots = null; this.startStage(this.stage + 1); } }
 }
 const mode = xs => { const c = {}; for (const x of xs) c[x] = (c[x] || 0) + 1; return +Object.keys(c).reduce((a, b) => c[b] > c[a] ? b : a); };

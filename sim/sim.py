@@ -65,6 +65,14 @@ CONS = ["슬롯 확장 주문서", "정화의 촛불", "보호 두루마리", "�
         "응축된 마나", "망각의 가루", "문장 덧칠", "면죄부"]
 CONS_PRIORITY = ["보호 두루마리", "망각의 가루", "면죄부", "축복 주문서", "응축된 마나", "슬롯 확장 주문서",
                  "안정의 물약", "지정 주문서", "문장 덧칠"]   # bot never buys 정화의 촛불 (no use without slot-clearing logic)
+# v0.9 (designer, 2026-12-15): the jailer behind the sealed door sells 3 random consumables every stage from its start (one of each,
+# 1 free reroll); the ghost merchant is open from the START of stages 3, 6, .. 18 with exactly 1 consumable slot; 2 revelation rerolls.
+# JAIL = False plays the v0.8 shops (merchant after stages 3, 6, .. , no jailer, no rerolls) for comparison.
+JAIL = True
+JAIL_N, JAIL_REROLLS, REV_REROLLS = 3, 1, 2
+JAIL_BUY = CONS_PRIORITY[:5]   # ASSUMPTION: bots buy only the five strongest consumables from the jailer, rerolling once if none is offered
+def jail_price(target, disc=1.0): return float(f"{PRICE['소모품'] / 100 * target:.2g}") * disc   # 4% of this stage's target, rounded to 2 digits
+REV_REROLL_BELOW = 6   # ASSUMPTION: combo bots pay the 5% fee to reroll revelations while the best offer scores under 6
 
 # revelations: name -> (grade, first stage, max stacks, bot score)
 REV = {
@@ -267,19 +275,25 @@ def enchant_item(r, it, stage, desire, bot, ctx, rng, force=0):
     return it
 
 # ---------------------------------------------------------------- stage
-def pick_revelation(r, stage, rng, bot):
+def pick_revelation(r, stage, rng, bot, target=0.0):
     avail = [n for n, (g, s0, mx, _) in REV.items() if stage >= s0 and r.rev[n] < mx]
-    offers = []
-    while len(offers) < 3:
-        need_common = len(offers) == 2 and not any(REV[o][0] == "일반" for o in offers)
-        grades = ["일반"] if need_common else [g for g in REV_GRADE_W if any(REV[n][0] == g for n in avail)]
-        g = rng.choices(grades, [REV_GRADE_W[x] for x in grades])[0]
-        cands = [n for n in avail if REV[n][0] == g and n not in offers]
-        if cands: offers.append(rng.choice(cands))
+    def roll():
+        offers = []
+        while len(offers) < 3:
+            need_common = len(offers) == 2 and not any(REV[o][0] == "일반" for o in offers)
+            grades = ["일반"] if need_common else [g for g in REV_GRADE_W if any(REV[n][0] == g for n in avail)]
+            g = rng.choices(grades, [REV_GRADE_W[x] for x in grades])[0]
+            cands = [n for n in avail if REV[n][0] == g and n not in offers]
+            if cands: offers.append(rng.choice(cands))
+        return offers
     def score(n):
         if not bot.get("combo"): return REV[n][3]
         return {"증폭": 12, "공명": 10 if GROW & r.relics else 2,
                 "결속": 9 if any(isinstance(x["special"], tuple) for x in r.storage) else 2}.get(n, REV[n][3])
+    offers = roll()
+    for _ in range(REV_REROLLS if JAIL and bot.get("combo") else 0):   # v0.9: paid rerolls, 5% of the target each
+        if max(map(score, offers)) >= REV_REROLL_BELOW or r.G < .05 * target: break
+        r.G -= .05 * target; r.log["rev_reroll"] += 1; offers = roll()
     return max(offers, key=lambda n: (score(n), rng.random()))
 
 def apply_revelation(r, n, target, rng):
@@ -293,7 +307,7 @@ def apply_revelation(r, n, target, rng):
     elif n == "정화": r.cons["정화"] += 1
 
 def shop(r, stage, bot, rng, target):
-    kinds = ["유물", "유물", "소모품", "장비"] + [rng.choice(("유물", "소모품", "장비")) for _ in range(2)]   # ASSUMPTION: random slots pick a kind uniformly
+    kinds = ["유물", "유물", "소모품", "장비"] + [rng.choice(("유물", "장비") if JAIL else ("유물", "소모품", "장비")) for _ in range(2)]   # ASSUMPTION: random slots pick a kind uniformly; v0.9: 1 consumable slot only
     pool = [x for x in RELICS if x not in r.relics and x != r.asleep and (stage >= MULT_FROM or x not in MULT_RELICS)]
     w, slots = [GROW_W if x in GROW else 1 for x in pool], []
     for k in kinds:
@@ -303,7 +317,7 @@ def shop(r, stage, bot, rng, target):
         elif k == "소모품": slots.append({"kind": k, "x": rng.choice(CONS), "base": PRICE[k], "max": 3, "n": 0})
         elif k == "장비":
             it = new_item(r, rng); opt = rng.random() < OPT_EQUIP
-            if opt: set_t(it, rng.choice(list(TYPES[it["type"]][1])), tier_floor(stage + 1), rng)
+            if opt: set_t(it, rng.choice(list(TYPES[it["type"]][1])), tier_floor(stage if JAIL else stage + 1), rng)   # v0.9: used this very stage
             slots.append({"kind": k, "x": it, "base": PRICE["장비+옵션" if opt else "장비"], "max": 3, "n": 0})
     disc = max(.4, 1 - .1 * r.rev["흥정"])
     rpri = (lambda x: COMBO_PRI.get(x, 1 + RELICS[x][1])) if bot.get("combo") else (lambda x: RELICS[x][1])
@@ -319,6 +333,16 @@ def shop(r, stage, bot, rng, target):
         if c["kind"] == "유물": r.relics.add(c["x"]); r.log["relic:" + c["x"]] += 1
         elif c["kind"] == "소모품": r.cons[c["x"]] += 1; r.log["buy_cons"] += 1
         else: r.floor.append(copy.deepcopy(c["x"])); r.log["buy_equip"] += 1
+
+def jailer(r, stage, bot, rng, target):
+    disc = max(.4, 1 - .1 * r.rev["흥정"])
+    offers = rng.sample(CONS, JAIL_N)
+    for _ in range(JAIL_REROLLS):
+        if any(c in JAIL_BUY for c in offers): break
+        offers = rng.sample(CONS, JAIL_N)
+    for c in sorted((c for c in offers if c in JAIL_BUY), key=JAIL_BUY.index):
+        p = jail_price(target, disc)
+        if r.G >= p: r.G -= p; r.cons[c] += 1; r.log["buy_cons"] += 1; r.log["jail_cons"] += 1
 
 def play_stage(r, stage, base_target, bot, rng):
     """Mutates r. Returns (cleared, tribute/target). v0.7: draws hard-mode debuffs first (bots don't adapt their picks to them)."""
@@ -340,8 +364,11 @@ def _play_stage(r, stage, base_target, bot, rng):
         for x in r.storage:
             for o in x["opts"]: x["opts"][o] = min(tier_cap(stage), x["opts"][o] + up)
     if bot["rev"] and r.rev["이자"]: r.G += min(.1 * r.rev["이자"] * r.G, .05 * r.rev["이자"] * base_target)   # cap 5% of the target per stack
-    if bot["rev"] and stage >= 2: apply_revelation(r, pick_revelation(r, stage, rng, bot), target, rng)
+    if bot["rev"] and stage >= 2: apply_revelation(r, pick_revelation(r, stage, rng, bot, target), target, rng)
     target = base_target * r.tmult
+    if bot["shop"] and JAIL:   # v0.9: both shops open at the stage start; the merchant's equipment joins this stage's floor
+        if stage % 3 == 0 and stage < 20: shop(r, stage, bot, rng, base_target)
+        jailer(r, stage, bot, rng, base_target)
     n_items = 3
     if r.hunger: r.hunger = False; target *= .65; n_items = 2
     ctx = {"guard_used": "잠든 부적" in r.deb, "ember": 0.0, "target": target, "chain": 0.0, "count": 0}
@@ -396,7 +423,7 @@ def _play_stage(r, stage, base_target, bot, rng):
     r.mults[stage] = st.median([item_mult(r, x) for g in groups for x in g]) if groups else 1.0
     if "탐식의 석상" in r.relics: r.grow["탐식의 석상"] += sum(map(len, groups))
     r.G += .25 * (paid - target) * (1 + .5 * ("수전노의 동전" in r.relics) + .2 * r.rev["넘치는 잔"])   # 25% of the excess, in gold; no cap (7-B)
-    if bot["shop"] and stage % 3 == 0 and stage < 20: shop(r, stage, bot, rng, base_target)
+    if bot["shop"] and not JAIL and stage % 3 == 0 and stage < 20: shop(r, stage, bot, rng, base_target)
     r.reached = stage
     return True, paid / target
 
@@ -505,14 +532,43 @@ def _selfcheck():
     it["opts"]["화염 피해"] = 3; assert abs(item_mult(r, it) - 1.8 * 1.5625 * 1.4 * 2.5) < 1e-9
     assert shop_price(15, 3, 0, 9430) == 1400 and shop_price(8, 18, 2, 2.63e9, .9) == 7.8e8 * 4 * .9   # 15% of 9,430 = 1,414 -> 1,400; 8% of 26.3억 x 1.3^5 = 7.81억 -> 7.8억, 3rd copy x4, 흥정 x.9
     assert (kr(59), kr(28172950), kr(2.8e8)) == ("59", "2,817만", "2.8억")
+    assert jail_price(9600) == 380 and jail_price(9600, .9) == 380 * .9   # 4% of 9,600 = 384 -> 380
     for st_ in range(1, 21):
         ds = pick_debuffs(st_, random.Random(st_))
         assert len(ds) == (0 if st_ < 2 else 2 if st_ >= 11 else 1) and len({DEBUFFS[d][0] for d in ds}) == len(ds)
         assert any(DEBUFFS[d][1] == "강" for d in ds) == (st_ in GATES)
     a, b, c = quadfit([1, 2, 3, 4], [1 + 2 * x + 3 * x * x for x in (1, 2, 3, 4)]); assert max(abs(a - 1), abs(b - 2), abs(c - 3)) < 1e-6
 
+def compare(N=4000, seed=99):
+    """v0.9: the game's current targets (game/rules.js TARGETS), played under the v0.8 shops and under the v0.9 jailer rules"""
+    global JAIL
+    import re
+    src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "game", "rules.js"), encoding="utf-8").read()
+    targets = json.loads(re.search(r"export const TARGETS = (\[[^\]]*\])", src)[1])
+    print("목표액(게임 현재):", " ".join(f"{s}:{kr(t)}" for s, t in enumerate(targets, 1)))
+    for hard in (False, True):
+        print(f"\n# {'하드 모드' if hard else '일반 모드'}: 스테이지별 통과율 (그 스테이지에 도달한 런 중 통과한 비율)")
+        for name, bot in list(BOTS.items())[:4] + ([] if hard else list(BOTS.items())[4:]):
+            rows = {}
+            for JAIL in (False, True):
+                runs = run_many(targets, {**bot, "hard": hard}, N, seed)[0]
+                surv = [sum(r.reached >= s for r in runs) / N for s in range(1, 21)]
+                clear = [surv[0]] + [surv[s] / surv[s - 1] if surv[s - 1] else 0 for s in range(1, 20)]
+                tot = Counter()
+                for r in runs: tot.update(r.log)
+                rows[JAIL] = (clear, surv, tot)
+            print(f"\n## {name}")
+            for j, label in ((False, "v0.8 (간수 없음)"), (True, "v0.9 (간수·상인 변경)")):
+                clear, surv, tot = rows[j]
+                print(f"  {label}")
+                print("    통과율:", " ".join(f"{s}:{clear[s-1]:.0%}" for s in range(1, 21)))
+                print("    생존:  ", " ".join(f"{s}:{surv[s-1]:.0%}" for s in (1, 3, 5, 7, 10, 15, 20)))
+                print(f"    런당 산 소모품 {tot['buy_cons'] / N:.1f} (간수 {tot['jail_cons'] / N:.1f}), 산 장비 {tot['buy_equip'] / N:.1f}, 계시 리롤 {tot['rev_reroll'] / N:.2f}")
+    JAIL = True
+
 if __name__ == "__main__":
     _selfcheck()
+    if sys.argv[1:] == ["compare"]: compare(); sys.exit()
     raw = calibrate(COMBO, GOALS)
     print("보정값(들쭉날쭉)", raw)
     targets = smooth(raw, COMBO, goal=math.prod(GOALS))

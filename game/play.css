@@ -232,3 +232,8 @@ img.fx5{filter:drop-shadow(0 0 6px var(--fxc)) drop-shadow(0 0 3px #fff);animati
 #view.port #pModal.bare .cards{grid-template-columns:minmax(0,1fr);width:min(420px,100%);margin:0 auto 12px}
 #view.port #pModal.bare .card{min-height:0}
 #view.port #pModal h2{font-size:24px}
+
+/* option tier 20: the text cycles the rainbow (play.js TIER_COL holds T1-19) */
+.t20{animation:t20 1.2s steps(6) infinite;text-shadow:0 0 6px currentColor}
+@keyframes t20{0%{color:#ff4a4a}17%{color:#ffb43a}33%{color:#ffe04a}50%{color:#3fdc7a}67%{color:#3fd0ff}83%{color:#a678ff}}
+@media (prefers-reduced-motion:reduce){.t20{animation:none;color:#ffe04a}}

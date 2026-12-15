@@ -101,10 +101,64 @@
     "ast_hash": "52ae4f782e91d7d4aabd8e5d85652ab9",
     "semantic_hash": ""
   },
-  "game/dbg.html": {
-    "mtime": 1797342019.1235287,
-    "seen": 1797342414.6170905,
-    "ast_hash": "51602cf548dd159ef69177cd9aa4011a",
+  "tests/e2e/altar_cons.cjs": {
+    "mtime": 1797343808.960826,
+    "seen": 1797343988.8342788,
+    "ast_hash": "435d2dc66b584fd5fbb38f24d685d3a9",
+    "semantic_hash": ""
+  },
+  "tests/e2e/altar_layout.cjs": {
+    "mtime": 1797343808.9621525,
+    "seen": 1797343988.8342805,
+    "ast_hash": "8d5a93a0945c992809021baed1853a1f",
+    "semantic_hash": ""
+  },
+  "tests/e2e/cam.cjs": {
+    "mtime": 1797343808.955148,
+    "seen": 1797343988.8342814,
+    "ast_hash": "ae962981c1cc92918887882c78e7caca",
+    "semantic_hash": ""
+  },
+  "tests/e2e/carry.cjs": {
+    "mtime": 1797343808.9581387,
+    "seen": 1797343988.8342824,
+    "ast_hash": "3811133a8ad4434a7567daee0a66a73b",
+    "semantic_hash": ""
+  },
+  "tests/e2e/death.cjs": {
+    "mtime": 1797343808.9595025,
+    "seen": 1797343988.8342838,
+    "ast_hash": "3fbc1d3e8668dae33c3a2a00d10abf9e",
+    "semantic_hash": ""
+  },
+  "tests/e2e/hover.cjs": {
+    "mtime": 1797343808.9567478,
+    "seen": 1797343988.834285,
+    "ast_hash": "574fb7597322b2dea3f763c44d3cce2c",
+    "semantic_hash": ""
+  },
+  "tests/e2e/run.sh": {
+    "mtime": 1797343808.9661107,
+    "seen": 1797343988.8342857,
+    "ast_hash": "561d9691184d796a757b118320e2fd1e",
+    "semantic_hash": ""
+  },
+  "tests/e2e/short_layout.cjs": {
+    "mtime": 1797343808.9638767,
+    "seen": 1797343988.8342867,
+    "ast_hash": "002df84ddfe85e0483c3215c20ad688e",
+    "semantic_hash": ""
+  },
+  "tests/e2e/short_options.cjs": {
+    "mtime": 1797343808.9652488,
+    "seen": 1797343988.8342874,
+    "ast_hash": "c1d1f8f42a678db1b0bf32f2e0981f7d",
+    "semantic_hash": ""
+  },
+  "tests/e2e/smoke.cjs": {
+    "mtime": 1797343808.9537346,
+    "seen": 1797343988.8342884,
+    "ast_hash": "3ea97c13a37e1c6bdddd068f3a0bd4eb",
     "semantic_hash": ""
   }
 }

@@ -1,0 +1,26 @@
+const {chromium} = require('playwright');
+const SP = require('path').join(__dirname, 'out') + '/'; require('fs').mkdirSync(SP, {recursive: true});
+(async () => {
+  const b = await chromium.launch({args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader']});
+  const p = await b.newPage({viewport: {width: 1440, height: 900}, deviceScaleFactor: 1});
+  const errs = []; p.on('pageerror', e => errs.push('PAGEERR ' + e.message));
+  await p.goto('http://localhost:8765/dbg.html', {waitUntil: 'networkidle', timeout: 60000});
+  await p.waitForTimeout(2500);
+  await p.click('[data-a=begin]'); await p.waitForTimeout(2000);
+  const at = (x, z) => p.evaluate(([x, z]) => { __d.hero.position.x = x; __d.hero.position.z = z; }, [x, z]);
+  await p.evaluate(() => { game.floor = []; game.altar = null; dispatchEvent(new Event('room-sel')); });
+  await at(4.1, -3.9); await p.waitForTimeout(300); await p.keyboard.press('Space'); await p.waitForTimeout(1200);
+  console.log('close before:', await p.evaluate(() => room.state.close));
+  const t0 = Date.now();
+  await p.click('#pStation [data-a=confirm]');
+  for (const ms of [300, 1300, 2000, 2600, 3200, 4000, 5800]) {
+    await p.waitForTimeout(ms - (Date.now() - t0));
+    const s = await p.evaluate(() => ({close: room.state.close, dead: !!__d.dead, hero: __d.hero.visible, cy: +__d.cy.toFixed(2), pool: __d.pool.visible ? +__d.pool.scale.x.toFixed(2) : 0, over: !document.getElementById('over').hidden, modal: !document.getElementById('pModal').hidden}));
+    console.log(String(ms).padStart(5), JSON.stringify(s));
+    await p.screenshot({path: SP + `death_${ms}.png`});
+  }
+  await p.click('[data-a=again]'); await p.waitForTimeout(600);
+  console.log('after again:', JSON.stringify(await p.evaluate(() => ({dead: !!__d.dead, pool: __d.pool.visible, phase: game.phase}))));
+  console.log('ERRORS:', errs.join('\n') || 'none');
+  await b.close();
+})();

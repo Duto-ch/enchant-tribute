@@ -1,0 +1,21 @@
+#!/bin/bash
+# Browser tests for game/ (Playwright + headless Chromium with software GL).
+# Usage: tests/e2e/run.sh [name ...]   (default: the regression set below; names are file names without .cjs)
+# Builds game/dbg.html (index.html plus a window.__d hook the tests read), serves game/ on :8765, runs each test, then cleans up.
+# Screenshots go to tests/e2e/out/. A test fails on a non-zero exit or a page error.
+cd "$(dirname "$0")/../.." || exit 1
+tests=("$@"); [ ${#tests[@]} -eq 0 ] && tests=(smoke cam hover carry death altar_cons)
+hook='window.__d = {hero, outline, state, CU, PICK, camera, flames, pool, get zoom() { return zoom; }, get goal() { return goal; }, get padV() { return padV; }, get moveTo() { return moveTo; }, get dead() { return dead; }, get cy() { return cy; }, ndc() { const p = new THREE.Vector3(hero.position.x, .8, hero.position.z).project(camera); return [+p.x.toFixed(2), +p.y.toFixed(2)]; }, scr(x, y, z) { const v = new THREE.Vector3(x, y, z).project(camera), r = view.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; }, sel: () => Object.keys(PICK).find(k => PICK[k].length && PICK[k].every(o => outline.selectedObjects.includes(o))) || null, flash(id) { flashId = id; flashT = performance.now() + 1e5; }};'
+awk -v L="$hook" '/^dispatchEvent\(new Event\(.room-ready.\)\);/ && !d {print L; d=1} {print}' game/index.html > game/dbg.html
+grep -q 'window.__d = ' game/dbg.html || { echo "hook not injected: room-ready line not found in game/index.html"; rm -f game/dbg.html; exit 1; }
+(cd game && exec python3 -m http.server 8765 >/dev/null 2>&1) & srv=$!
+trap 'kill $srv 2>/dev/null; rm -f game/dbg.html' EXIT
+until curl -s -o /dev/null http://localhost:8765/; do sleep .2; done
+fail=0
+for t in "${tests[@]}"; do
+  echo "== $t"
+  out=$(timeout 400 node "tests/e2e/$t.cjs" 2>&1); rc=$?
+  echo "$out" | grep -v '404 (File not found)'   # missing optional icons are expected
+  if [ $rc -ne 0 ] || grep -q PAGEERR <<<"$out"; then echo "FAIL: $t"; fail=1; fi
+done
+exit $fail

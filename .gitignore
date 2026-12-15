@@ -11,3 +11,7 @@ graphify-out/.graphify_build_state.json
 graphify-out/.graphify_partition_cache.json
 graphify-out/.graphify_labels.pending.json
 graphify-out/.graphify_labels.json.sig
+
+# browser tests: generated hook page and screenshots
+game/dbg.html
+tests/e2e/out/

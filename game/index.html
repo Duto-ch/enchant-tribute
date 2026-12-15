@@ -552,21 +552,28 @@ function lightHero() {
   const soft = v => 1.05 * (1 - Math.exp(-1.6 * (.22 + v)));   // bright light eases off toward the sprite's own colours instead of washing it out
   hero.material.color.setRGB(soft(r), soft(g), soft(b));
 }
-// the character's dots stay square: each frame the sprite is sized so one dot is a whole number of game pixels at the hero's depth
-// (2 in the normal view, more when zoomed in); left to perspective it was ~1.7, so dots came out 1 or 2 pixels wide
-const _hv = new THREE.Vector3(); let heroK = 0;
-function snapHero() {
+// the character's dots stay square and even: each frame one dot is sized to a whole number of game pixels and the sprite is pinned to the pixel grid
+// (left to perspective a dot was ~2.2 px and sat between pixels, so some dots drew 3 px wide and others 2, shifting as the hero walked)
+const _hv = new THREE.Vector3(), heroAt = new THREE.Vector3(); let heroK = 0, heroDot = 0, heroSnapped = false;
+function snapHero() {   // for the render only: unsnapHero() puts the walking position back right after
   if (!hero.visible) return;
   camera.updateMatrixWorld();
-  const ppuAt = (x, y, z) => camera.projectionMatrix.elements[5] / -_hv.set(x, y, z).applyMatrix4(camera.matrixWorldInverse).z * BASE[1] / 2;   // game pixels per world unit at a point
+  const e = camera.projectionMatrix.elements, [W, H] = BASE;
+  const ppuAt = (x, y, z) => e[5] / -_hv.set(x, y, z).applyMatrix4(camera.matrixWorldInverse).z * H / 2;   // game pixels per world unit at a point
   const ppu = ppuAt(hero.position.x, hero.position.y, hero.position.z);
   const ref = ppuAt(panX, 0, .4 + panZ);   // the altar's spot in the unpanned view, moved with the camera's follow (the altar itself can end up right by the camera)
   const a = .065 * ref;   // dot size taken there, so the hero keeps one size anywhere in the room
-  if (!heroK && Math.abs(zoom - ZMAX) < 1e-3 && !cuE) heroK = Math.max(1, Math.round(a)) / a;   // square dots in the opening view
-  const m = a * (heroK || 1);   // zooming scales the hero smoothly with the room instead of jumping a whole dot at a time
-  const d = Math.sqrt(ppu / ref);   // half the room's perspective: a little smaller toward the back, a little larger toward the front, never as much as the furniture
-  hero.scale.set(56 * m * d / ppu, 40 * m * d / ppu, 1);
+  if (!heroK && Math.abs(zoom - ZMAX) < 1e-3 && !cuE) heroK = Math.max(1, Math.round(a)) / a;
+  const t = a * (heroK || 1) * Math.sqrt(ppu / ref);   // wanted dot size: a little smaller toward the back, larger toward the front, following the zoom
+  heroDot = Math.abs(t - heroDot) > .65 ? Math.max(1, Math.round(t)) : heroDot;   // but always a whole number of game pixels, changed only well past the halfway point so a walk doesn't flip it
+  const z = -_hv.copy(hero.position).applyMatrix4(camera.matrixWorldInverse).z;
+  hero.scale.set(56 * heroDot / (e[0] / z * W / 2), 40 * heroDot / (e[5] / z * H / 2), 1);
+  heroAt.copy(hero.position); heroSnapped = true;   // the anchor (pivot column, foot row) sits a whole number of dots from the sprite's edges, so on a pixel corner every dot lands on whole pixels
+  _hv.copy(hero.position).project(camera);
+  _hv.x = Math.round((_hv.x + 1) / 2 * W) / W * 2 - 1; _hv.y = Math.round((_hv.y + 1) / 2 * H) / H * 2 - 1;
+  hero.position.copy(_hv.unproject(camera));
 }
+function unsnapHero() { if (heroSnapped) { hero.position.copy(heroAt); heroSnapped = false; } }
 // a flame is only a few game pixels: left to perspective, the camera's sub-pixel moves (the follow, the zoom) dropped and doubled its texels, and the bloom turned each change into a blink.
 // so each frame it is pinned to the game-pixel grid with a whole number of pixels per texel, like the hero's dots
 const _fv = new THREE.Vector3();
@@ -1554,7 +1561,7 @@ function frame(t) {
   const hov = hovItem == null && hoverXY && canGo() ? stationAt(hoverXY.x, hoverXY.y) : null;   // the station under the mouse: outlined and named like the one the character stands at
   const olIds = flashT > performance.now() ? [flashId] : [...new Set([hov, !state.close && state.near].filter(Boolean))];   // the hovered station and the one the character stands at both keep their outline
   outline.selectedObjects = olIds.length ? olIds.flatMap(i => PICK[i]) : NONE; renderer.shadowMap.needsUpdate = true;
-  snapHero(); snapFlames(); composer.render(); crt.uniforms.on.value = crt.enabled ? 1 : 0; crt.render(renderer, null, composer.readBuffer);
+  snapHero(); snapFlames(); composer.render(); unsnapHero(); crt.uniforms.on.value = crt.enabled ? 1 : 0; crt.render(renderer, null, composer.readBuffer);
   // interact prompt
   {
     const act = $('act');

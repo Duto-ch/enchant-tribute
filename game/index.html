@@ -406,8 +406,10 @@ for (const x of [-W / 2 + .2, W / 2 - .2]) for (const z of [-D / 2 + .2]) box(.4
 // candles & flames
 const flames = [];
 function candle(x, y, z, power = 5) {
-  box(.09, .22, .09, new THREE.MeshStandardMaterial({color: 0xe8dcc0, roughness: .8}), [x, y + .11, z]);
-  const f = sprite(...SP.flame, .028, {mat: {blending: THREE.AdditiveBlending, depthWrite: false}}); f.position.set(x, y + .22, z); room.add(f);
+  const c = box(.09, .22, .09, new THREE.MeshStandardMaterial({color: 0xe8dcc0, roughness: .8}), [x, y + .11, z]);
+  // no top face: the flame's light sits right over it, so that sliver (under a pixel tall) came out ~15x the bloom threshold and flashed the bloom on and off as the view moved; the flame covers the spot anyway
+  c.material = [c.material]; c.geometry.groups = c.geometry.groups.filter((g, i) => i !== 2).map(g => ({...g, materialIndex: 0}));   // BoxGeometry face 2 is +y
+  const f = sprite(...SP.flame, .028, {mat: {blending: THREE.AdditiveBlending, depthWrite: false, color: new THREE.Color().setScalar(2.5)}}); f.position.set(x, y + .22, z); room.add(f);   // brighter than white: the flame itself feeds the bloom (the glow used to come from the wax top below)
   const l = new THREE.PointLight(0xffa050, power, 6, 2); l.position.set(x, y + .4, z); room.add(l);
   flames.push({f, l, base: power, ph: rnd() * 9, p: f.position.clone(), h: 6, k: 1});   // p: where the flame stands, h: its height in texels, k: game px per texel (snapFlames draws it from these)
 }
@@ -709,7 +711,7 @@ candle(-W / 2 + .4, 2.7, .4, 2.5);
 // relic cabinet
 const cab = new THREE.Group(); cab.position.set(-3.4, 0, -D / 2 + .3); room.add(cab);
 // wooden display cabinet: 2 rows x 4 cubbies behind glass, each relic on a velvet cushion
-const jarM = new THREE.MeshStandardMaterial({color: 0x9fd8ff, transparent: true, opacity: .14, roughness: .1, depthWrite: false, side: THREE.DoubleSide});
+const jarM = new THREE.MeshStandardMaterial({color: 0x9fd8ff, transparent: true, opacity: .14, roughness: .4, depthWrite: false, side: THREE.DoubleSide});   // not glossier: at .1 the cabinet light's glint was one pixel ~30x the bloom threshold and blinked as the view moved
 const velvetM = new THREE.MeshStandardMaterial({color: 0x5a1424, roughness: 1});
 box(2.1, .5, .52, wM, [0, .25, 0], cab);
 for (const x of [-.5, 0, .5]) box(.12, .03, .02, ironM, [x, .32, .27], cab);

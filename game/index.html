@@ -188,7 +188,7 @@ output{font:16px/1.2 var(--f);min-width:3.2em;color:var(--hi)}
     <div id="gBar">
       <section id="gCons" aria-label="소모품"><div class="slots" id="gConsS"></div></section>
       <section id="gItem" class="gp" aria-label="제단 위 아이템" hidden>
-        <div class="gHead"><div class="slot big" id="gItemI"></div><div><h3>제단 위의 검</h3><div class="gSub">새 옵션 <b id="gTier">T1~T4</b> · 파괴 확률 <b id="gRisk">10%</b></div></div></div>
+        <div class="gHead"><div class="slot big" id="gItemI"></div><div><h3>제단 위의 검</h3><div class="gSub">옵션 <b id="gTier">T1~T4</b><span class="gRiskS"> · 파괴 확률 <b id="gRisk">10%</b></span></div></div></div>
         <ul class="gOpts"><li>빈 옵션 칸</li><li>빈 옵션 칸</li><li>빈 옵션 칸</li></ul>
         <div class="gAct"><button data-go="altar">부여</button><button data-go="statue">상납</button><button data-go="shelf">보관</button></div>
       </section>
@@ -732,10 +732,10 @@ box(2.3, .14, .62, wM, [0, 2.0, .02], cab);
 box(1.1, .1, .5, wM, [0, 2.12, .02], cab);
 const pane = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 1.4), jarM); pane.position.set(0, 1.2, .25); cab.add(pane);
 for (const y of [.86, 1.55]) box(2.0, .03, .03, ironM, [0, y - .32, .26], cab);
-const relics = [0xff5a5a, 0x5affc0, 0xffd84a, 0xb07aff, 0x5ab0ff, 0xff8ad8, 0xffffff, 0xff9a3a].map((c, i) => {
+const relics = Array.from({length: 8}, (_, i) => {
   const x = -.75 + (i % 4) * .5, y = i < 4 ? 1.23 : .55;
   box(.3, .06, .26, velvetM, [x, y + .03, 0], cab);
-  const g = gem('#' + c.toString(16).padStart(6, '0')); g.scale.multiplyScalar(.6); g.position.set(x, y + .06, 0); g.visible = false; cab.add(g); return g;   // shown one per owned relic (setRelics)
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({map: new THREE.Texture(), transparent: true, alphaTest: .4})); s.center.set(.5, 0); s.position.set(x, y + .06, .02); s.visible = false; cab.add(s); return s;   // one owned relic's icon each (setRelics)
 });
 const cabL = new THREE.PointLight(0xffc890, 2.5, 4, 2); cabL.position.set(0, 1.9, .7); cab.add(cabL);
 
@@ -1392,10 +1392,11 @@ function cuFit() {  // free rects around the info panel and the bottom UI; the b
   const bp = [$('gItem'), $('pStation')].find(el => el && !el.hidden && el.offsetParent), ir = rel($('info')), gi = bp ? rel(bp) : null;   // pStation: play.js's shelf / tribute window panel
   let x1 = W, y0 = 0;
   if (!ir.w) {} else if (ir.w < W * .6) x1 = ir.l - 8; else y0 = ir.b + 8;   // panel on the right, or across the top on a phone; none when CSS hides it
+  const rb = $('pRate'); if (rb && !rb.hidden && rb.offsetParent) y0 = Math.max(y0, rel(rb).b + 6);   // the enchant odds bar along the top
   const rects = [[x1, y0, Math.min(top($('hint')), top($('act')), gi ? gi.t : H) - 8]];   // [right edge, top, bottom], left edge 0
   if (gi && bp !== $('pStation')) rects.push([Math.min(x1, gi.l - 8), y0, top($('hint')) - 8]);   // beside the enchant panel; a station panel keeps its station centred above it
   const strip = cuSt.top && bp === $('gItem') && gi;   // the floating panel would cover the altar's item, so the slab and item go in the strip above it (too thin a strip: whole view, below)
-  if (strip) rects.splice(0, rects.length, [W, 0, top($('act')) - 16 - bp.offsetHeight]);
+  if (strip) { const yb = top($('act')) - 16 - bp.offsetHeight; rects.splice(0, rects.length, [W, yb - y0 >= 40 ? y0 : 0, yb]); }   // a short screen: the strip runs up under the odds bar rather than lose the item behind the panel
   else if (cuSt.centre) rects.length = 0;   // whole view: the station sits in the screen centre
   const [a, b] = strip ? cuSt.top : cuSt.box; cuAt.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
   fitCam.fov = 36; fitCam.aspect = W / H; fitCam.zoom = camera.zoom; fitCam.updateProjectionMatrix();
@@ -1536,7 +1537,7 @@ function frame(t) {
     camera.position.copy(dioAt).add(v); baseAt.copy(dioAt).add(_pan.set(panX, panY, panZ)); camera.position.add(_pan);
     cuK += ((state.close ? 1 : 0) - cuK) * (reduce ? 1 : Math.min(1, dt * 4.5)); if (Math.abs(cuK - (state.close ? 1 : 0)) < .002) cuK = state.close ? 1 : 0;
     cuE = cuK * cuK * (3 - 2 * cuK);
-    if (state.close) { const k = `${state.close}|${state.stage}|${view.clientWidth}|${view.clientHeight}|${$('info').offsetTop}|${$('info').offsetHeight}|${$('gItem').hidden}|${$('gItem').offsetHeight}|${$('pStation')?.offsetHeight}|${Math.round($('pStation')?.getBoundingClientRect().top ?? 0)}|${$('act').className}|${$('hint').offsetHeight}`; if (k !== cuKey) { cuKey = k; cuFit(); } }
+    if (state.close) { const k = `${state.close}|${state.stage}|${view.clientWidth}|${view.clientHeight}|${$('info').offsetTop}|${$('info').offsetHeight}|${$('gItem').hidden}|${$('gItem').offsetHeight}|${$('pStation')?.offsetHeight}|${Math.round($('pStation')?.getBoundingClientRect().top ?? 0)}|${$('act').className}|${$('hint').offsetHeight}|${$('pRate')?.hidden}`; if (k !== cuKey) { cuKey = k; cuFit(); } }
     if (cuE > 0 && cuSt) { camera.position.lerp(cuPos, cuE); baseAt.lerp(cuAt, cuE); }
     camera.lookAt(baseAt);
     const ox = cuOff[0] * cuE, oy = cuOff[1] * cuE;   // slide the picture so the station sits in the free rect
@@ -1617,7 +1618,7 @@ function setFloor(list) {
     const used = new Set([...floorItems.values()].map(o => o.spot));
     let spot = SPOTS.findIndex((_, i) => !used.has(i)); if (spot < 0) spot = floorItems.size % SPOTS.length;
     const s = new THREE.Sprite(new THREE.SpriteMaterial({map: new THREE.Texture(), transparent: true, alphaTest: .4, color: 0xddd0d8}));
-    s.center.set(.5, .5); setTex(s, icon(...SP[CODE_SP[x.icon] || 'sword'], 64, 64), ITEM_SZ); loadIcon(x.icon, im => setTex(s, im, ITEM_SZ));
+    s.center.set(.5, .5); setTex(s, icon(...SP[CODE_SP[x.icon.split('_')[0]] || 'sword'], 64, 64), ITEM_SZ); loadIcon(x.icon, im => setTex(s, im, ITEM_SZ));
     const drop = dropIds.delete(x.id);
     const [fx, fz] = drop ? [(Math.random() < .5 ? -1 : 1) * (.5 + Math.random() * .5), 1.9 + Math.random() * .3] : SPOTS[spot], o = {s, spot: drop ? -1 : spot, x: fx + (Math.random() - .5) * .2, z: fz + (Math.random() - .5) * .2, d: drop ? 0 : .25 + (cuK > .05 ? .5 : 0) + k * .45, k: 0, b: 0, dir: Math.random() < .5 ? -1 : 1, launched: false, name: x.name || '', from: drop ? ALTAR_AT : null};
     if (!drop) k++; room.add(s); floorItems.set(x.id, o); setItemFx(s, x.fx);
@@ -1647,10 +1648,10 @@ function updateThrows(dt) {
 let altarTok = 0;
 function showOnAltar(id) {   // id: an icon id (art/icons/<id>.png, code sprite while it is missing) or null for an empty altar
   const tok = ++altarTok; item.visible = !!id; if (!id) return;
-  setTex(item, icon(...SP[CODE_SP[id]], 64, 64), 1);
+  setTex(item, icon(...SP[CODE_SP[id.split('_')[0]] || 'sword'], 64, 64), 1);
   loadIcon(id, im => tok === altarTok && setTex(item, im, 1));
 }
-// ---------- item FX by enchant level (play.js fxOf): 1 halo, 2 twinkles, 3 rising motes, 4 element, 5 light pillar; each level keeps the ones below
+// ---------- item FX by enchant level (play.js fxOf): 1 halo, 2 twinkles, 3 rising motes, 4 element, 5 light pillar, 6 crown of stars; each level keeps the ones below
 const FXT = (() => {
   const t = (w, h, f) => { const x = ctex(w, h, f); x.wrapS = x.wrapT = THREE.ClampToEdgeWrapping; return x; };
   const put = (g, x, y, a) => { g.fillStyle = `rgba(255,255,255,${a})`; g.fillRect(x, y, 1, 1); };
@@ -1701,6 +1702,12 @@ function makeFx({lv, col, el}) {   // in item units: the item spans y -.5 .. .5;
   if (lv >= 5) {   // a pillar of light from the item's base and a glow pool under it
     const beam = sp(FXT.beam, .7, 6, pale), pool = sp(FXT.glow, 2, .4); beam.center.set(.5, 0); beam.position.set(0, -.5, -.1); pool.position.set(0, -.5, -.1);
     ups.push(t => { beam.material.opacity = .45 + .15 * Math.sin(t * 3); beam.scale.x = .6 + .1 * Math.sin(t * 5); pool.material.opacity = .6 + .3 * Math.sin(t * 3); });
+  }
+  if (lv >= 6) {   // a crown of stars circling above the item, and rings of light pulsing out from its base
+    for (let i = 0; i < 8; i++) { const s = sp(FXT.star, .2, .2, 0xffffff), a0 = i / 8 * Math.PI * 2;
+      ups.push(t => { const a = t * .9 + a0; s.position.set(.5 * Math.cos(a), .72 + .05 * Math.sin(t * 3 + i), .3 * Math.sin(a)); s.material.opacity = Math.round((.6 + .4 * Math.sin(t * 4 + i * 1.7)) * 3) / 3; }); }
+    for (let i = 0; i < 2; i++) { const r = sp(FXT.ring, 1, .3, pale);
+      ups.push(t => { const u = (t * .6 + i / 2) % 1; r.position.set(0, -.5, -.05); r.scale.set(.4 + 2.2 * u, (.4 + 2.2 * u) * .28, 1); r.material.opacity = Math.ceil((1 - u) * 3) / 3 * .8; }); }
   }
   return {g, upd: t => ups.forEach(u => u(t))};
 }
@@ -1800,7 +1807,7 @@ addEventListener('keydown', e => {
 function setShelf(list) {   // list: [{icon, set}] in storage order; same-set neighbours on one board get the cyan link
   shelfSlots.forEach((o, i) => {
     const id = list[i]?.icon ?? null; o.s.visible = !!id;
-    if (id && id !== o.id) { o.id = id; setTex(o.s, icon(...SP[CODE_SP[id] || 'sword'], 64, 64), .7); loadIcon(id, im => o.id === id && setTex(o.s, im, .7)); }
+    if (id && id !== o.id) { o.id = id; setTex(o.s, icon(...SP[CODE_SP[id.split('_')[0]] || 'sword'], 64, 64), .7); loadIcon(id, im => o.id === id && setTex(o.s, im, .7)); }
   });
   let pair = null;
   for (let i = 0; i < shelfSlots.length && !pair; i++) for (let j = i + 1; j < shelfSlots.length; j++) {
@@ -1810,7 +1817,7 @@ function setShelf(list) {   // list: [{icon, set}] in storage order; same-set ne
   setLine.visible = !!pair;
   if (pair) { setLine.position.set((pair[0].x + pair[1].x) / 2, pair[0].y + .26, .2); setLine.scale.x = (pair[1].x - pair[0].x) / .96; }
 }
-const setRelics = n => relics.forEach((g, i) => { g.visible = i < n; });
+const setRelics = ids => relics.forEach((s, i) => { const id = ids[i]; s.visible = !!id; if (id && id !== s.userData.id) { s.userData.id = id; loadIcon(id, im => s.userData.id === id && setTex(s, im, .3)); } });   // ids: art/icons names of the owned relics
 const setBench = kinds => benchItems.forEach((o, i) => { o.potion.visible = kinds[i] === 'potion'; o.scroll.visible = kinds[i] === 'scroll'; });
 window.room = {state, apply, leave: () => closeUp(null), showOnAltar, setAltarFx, setFloor, setShelf, setRelics, setBench, dropFromAltar: id => dropIds.add(id), kr, icon, SP, loadIcon, CODE_SP, hold, held: () => carried,
   swing() { if (rtd.c) { rtd.anim = 'atk'; rtd.t0 = performance.now(); } },

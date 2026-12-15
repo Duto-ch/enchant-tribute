@@ -137,7 +137,8 @@ export class Game {
   storageCap() { return Math.max(0, 6 + 2 * this.relics.has('유령의 가방') + count(this.rev, '빈 선반') - 2 * this.relics.has('유령 계약서') - count(this.rev, '공허 계약')); }
   newItem() {
     const t = this.R.pick(TYPE_KEYS), cat = TYPES[t][0];
-    return {id: nextId++, type: t, cat, opts: {}, slots: 3 + this.relics.has('확장의 룬') + this.relics.has('무기고 열쇠:' + cat), special: null, p: 0, n: 0, q: this.R.uni(.9, 1.1), roll: {}};
+    const id = nextId++;   // art: picks the item's picture among its type's variants (play.js), kept when a shop copy gets a new id
+    return {id, art: id, type: t, cat, opts: {}, slots: 3 + this.relics.has('확장의 룬') + this.relics.has('무기고 열쇠:' + cat), special: null, p: 0, n: 0, q: this.R.uni(.9, 1.1), roll: {}};
   }
   value(it) {
     let s = 0;

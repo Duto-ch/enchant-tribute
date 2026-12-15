@@ -8,23 +8,29 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', 
 const G = n => room.kr(Math.round(n)) + 'G', pct = x => Math.round(x * 100) + '%';
 const GRADE = {'일반': 'g1', '희귀': 'g2', '전설': 'g3', '성장': 'g4', '저주': 'g5'};
 
-// item icons: art/icons/<id>.png, the room's code sprite while a file is missing
+// item icons: art/icons/<id>.png, the room's code sprite while a file is missing. Weapons have picture variants (RTD weapon art, tools/pack_rtd_icons.py): <type>, <type>_1.._n, picked by the item's art number
+const VARIANTS = {melee: 13, ranged: 9, magic: 14};
+const iconId = it => { const t = TYPE_ICON[it.type], n = VARIANTS[t] || 1, v = (it.art ?? it.id ?? 0) % n; return v ? `${t}_${v}` : t; };
 const ICON = {};
-for (const id of Object.values(TYPE_ICON)) {
-  ICON[id] = room.icon(...room.SP[room.CODE_SP[id]], 64, 64).toDataURL();
-  room.loadIcon(id, im => { ICON[id] = im.src; render(); });
-}
-// item FX: what the options add to the price, as a share of this stage's target, picks a level; each level adds an effect
-const FX_AT = [.1, .25, .5, 1, 2], FX_NAME = ['', '은은한 빛', '룬 반짝임', '마력 오라', '원소 폭주', '빛기둥'];
+const iconSrc = id => ICON[id] ?? (ICON[id] = room.icon(...room.SP[room.CODE_SP[id.split('_')[0]]], 64, 64).toDataURL(), room.loadIcon(id, im => { ICON[id] = im.src; render(); }), ICON[id]);
+// relics: RTD's relic art (art/icons/relic_<rtd id>.png)
+const RELIC_ICON = {'수호의 부적': 'aegis', '확장의 룬': 'royal_seal_box', '축복의 성배': 'golden_grail', '고요한 마법진': 'blue_orb', '견습생의 마법서': 'guild_ledger',
+  '무기고 열쇠:무기': 'hero_sword', '무기고 열쇠:방어구': 'knight_shield', '무기고 열쇠:악세사리': 'assassin_mask', '대마법사의 인장': 'merchant_seal', '수전노의 동전': 'lucky_coin',
+  '매듭 부적': 'hexer_doll', '수집가의 문장': 'warrior_banner', '혈통서': 'estate_deed', '유령의 가방': 'gunner_keg', '이른 각성': 'north_horn',
+  '원소 숭배:화염': 'red_orb', '원소 숭배:냉기': 'frost_crown', '원소 숭배:번개': 'war_drum', '원소 숭배:독': 'green_orb', '고물상의 저울': 'anvil_charm',
+  '별똥별 파편': 'star_dust', '광기의 수정구': 'hawk_eye', '유령 계약서': 'contract', '탐식의 석상': 'stone_heart', '파멸의 성배': 'mana_chalice', '순수의 결정': 'lake_pearl'};
+const relicIcon = r => 'relic_' + (RELIC_ICON[r] || 'star_dust');
+// item FX: the sum of the option tiers picks a level; each level adds an effect
+const FX_AT = [6, 12, 20, 30, 45, 60], FX_NAME = ['', '은은한 빛', '룬 반짝임', '마력 오라', '원소 폭주', '빛기둥', '별의 관'];
 const EL_COL = {'화염': '#ff7a2a', '냉기': '#8ad8ff', '번개': '#ffe45a', '독': '#7dff5a'};
 function fxOf(it) {
-  const t = g.phase === 'play' ? g.target : g.baseTarget * g.tmult, r = (g.value(it) - g.value({...it, opts: {}})) / t;
-  const lv = FX_AT.filter(x => r >= x).length, eo = Object.keys(it.opts).filter(o => OPT[o].el).sort((a, b) => it.opts[b] - it.opts[a])[0];
+  const sum = Object.values(it.opts).reduce((a, t) => a + t, 0);
+  const lv = FX_AT.filter(x => sum >= x).length, eo = Object.keys(it.opts).filter(o => OPT[o].el).sort((a, b) => it.opts[b] - it.opts[a])[0];
   const el = lv >= 4 && eo ? OPT[eo].el : null;   // the element shows from level 4 (its own effect)
-  const col = it.special === 'unique' ? '#ffcf5a' : Array.isArray(it.special) ? '#5cff7a' : el ? EL_COL[el] : ['', '#7f9cff', '#7f9cff', '#ffe066', '#c07bff', '#ff9a3a'][lv];
+  const col = it.special === 'unique' ? '#ffcf5a' : Array.isArray(it.special) ? '#5cff7a' : el ? EL_COL[el] : ['', '#7f9cff', '#7f9cff', '#ffe066', '#c07bff', '#ff9a3a', '#ff7ae0'][lv];
   return {lv, el, col};
 }
-const img = it => { const f = fxOf(it); return `<img src="${ICON[TYPE_ICON[it.type]]}" alt=""${f.lv ? ` class="fx${f.lv}" style="--fxc:${f.col}"` : ''}>`; };
+const img = it => { const f = fxOf(it); return `<img src="${iconSrc(iconId(it))}" alt=""${f.lv ? ` class="fx${f.lv}" style="--fxc:${f.col}"` : ''}>`; };
 const nameOf = it => { const f = fxOf(it); return `<span class="iname"${f.lv ? ` style="color:${f.col}"` : ''}>${esc(itemName(it))}</span>`; };
 const tag = it => it.special === 'unique' ? '<em class="uq">고유</em>' : Array.isArray(it.special) ? `<em class="st">세트 ${SET_NAME[it.special[1]]}</em>` : '';
 // option text colour by tier: T1-2 grey, T3 white, T4 blue, then up the spectrum; from T17 the text glows, T20 cycles the rainbow (play.css .t20)
@@ -50,7 +56,8 @@ view.classList.add('play'); gui.append($('pAltar'));
 // station panel: the shelf's and the tribute window's UI, shown only in their close-ups (walk there, E)
 $('gBar').insertAdjacentHTML('beforeend', '<section class="gp" id="pStation" aria-live="polite" hidden></section>');
 const CICON = {};
-const consIcon = c => CICON[c] ||= room.icon(...room.SP[/물약|마나|가루|정화|촛불/.test(c) ? 'potion' : 'scroll'], 44, 44).toDataURL();   // the altar panel only shows while the altar is called up
+const CONS_ICON = {'슬롯 확장 주문서': 'slot', '정화의 촛불': 'candle', '보호 두루마리': 'guard', '안정의 물약': 'stable', '축복 주문서': 'bless', '지정 주문서': 'aim', '응축된 마나': 'mana', '망각의 가루': 'forget', '문장 덧칠': 'recrest', '면죄부': 'pardon', '정화': 'purify'};
+const consIcon = c => CONS_ICON[c] ? `art/icons/c_${CONS_ICON[c]}.png` : CICON[c] ||= room.icon(...room.SP[/물약|마나|가루|정화|촛불/.test(c) ? 'potion' : 'scroll'], 44, 44).toDataURL();   // drawn icons (art/consumables/draw.py); the code sprite for anything new
 for (const id of ['stage', 'risk', 'hard', 'fall']) { const el = $(id), grp = el.closest('.grp'); (id === 'stage' || id === 'risk' ? grp : el).style.display = 'none'; }
 
 let optFx = null, revBusy = false, wasCalled = false;
@@ -97,7 +104,7 @@ function render() {
   const row = (x, a) => `<button class="irow" data-a="${a}" data-id="${x.id}" ${play && held == null ? '' : 'disabled'}>${img(x)}<span><b>${nameOf(x)}</b> ${tag(x)}<small>${optsLine(x)}</small></span><i>${G(g.value(x))}</i></button>`;
   // a shop row: the merchant's (relic, consumable, equipment) or the jailer's (consumable); sold-out and unaffordable rows are disabled
   const ware = (c, a, i, p) => { const out = c.n >= c.max, rel = c.kind === '유물', eq = c.kind === '장비';
-    return `<button class="irow ${rel ? GRADE[RELICS[c.x][0]] : ''}" data-a="${a}" data-i="${i}" ${play && !out && g.G >= p ? '' : 'disabled'}>${eq ? img(c.x) : rel ? '<span aria-hidden="true"></span>' : `<img src="${consIcon(c.x)}" alt="">`}<span><b>${eq ? nameOf(c.x) : esc(c.x)}</b> <small>${c.kind}${rel ? ' · ' + RELICS[c.x][0] : ''}${c.max > 1 ? ` · ${c.n}/${c.max}` : ''}</small><small>${rel ? esc(RELICS[c.x][1]) : eq ? optsLine(c.x) : esc(CONS[c.x][1])}</small></span><i>${out ? '다 팔림' : p ? G(p) : '무료'}</i></button>`; };
+    return `<button class="irow ${rel ? GRADE[RELICS[c.x][0]] : ''}" data-a="${a}" data-i="${i}" ${play && !out && g.G >= p ? '' : 'disabled'}>${eq ? img(c.x) : rel ? `<img src="art/icons/${relicIcon(c.x)}.png" alt="">` : `<img src="${consIcon(c.x)}" alt="">`}<span><b>${eq ? nameOf(c.x) : esc(c.x)}</b> <small>${c.kind}${rel ? ' · ' + RELICS[c.x][0] : ''}${c.max > 1 ? ` · ${c.n}/${c.max}` : ''}</small><small>${rel ? esc(RELICS[c.x][1]) : eq ? optsLine(c.x) : esc(CONS[c.x][1])}</small></span><i>${out ? '다 팔림' : p ? G(p) : '무료'}</i></button>`; };
   const hand = (a, ok, no) => hi ? `<button class="irow" data-a="${a}" ${ok ? '' : 'disabled'}>${img(hi)}<span><b>${ok ? a === 'store' ? '보관하기' : '상납하기' : no}</b> ${nameOf(hi)}</span><i>${G(g.value(hi))}</i></button>` : '';
   // altar
   if (!it) $('pAltar').innerHTML = `<h3>부여 제단</h3><p class="dim">${play ? (g.floor.length ? '바닥의 장비를 F로 주워 와 제단 앞에서 다시 F로 올리세요. 보관 선반에서 꺼내 올 수도 있습니다.' : '바닥이 비었습니다. 상납 창구에서 상납을 확정하세요.') : ''}</p>`;
@@ -140,15 +147,19 @@ function render() {
   // altar panel: the room's own enchant panel (#gItem), shown while the altar is called up
   {
     const gi = $('gItem'), cap = g.cap();
-    if (!$('pASub')) { gi.querySelector('.gHead .gSub').insertAdjacentHTML('afterend', '<div class="gSub" id="pASub"></div>'); gi.querySelector('.gAct').insertAdjacentHTML('beforebegin', '<div id="pANote"></div>'); }
+    if (!$('pAVal')) { gi.insertAdjacentHTML('afterbegin', '<div id="pAVal"></div>'); gi.querySelector('.gAct').insertAdjacentHTML('afterend', '<div id="pANote"></div>'); gui.insertAdjacentHTML('beforeend', '<div id="pRate" hidden></div>'); }
     gi.querySelector('.gHead h3').innerHTML = it ? `${nameOf(it)} <small>${TYPE_NAME[it.type]}</small> ${tag(it)}` : '부여 제단';
     $('gItemI').innerHTML = it ? img(it) : '';
-    $('pASub').innerHTML = it ? `값 <b class="val">${G(g.value(it))}</b> · 성공률 <b>${pct(g.successRate(it))}</b>${it.blessed ? ' (축복)' : ''} · 부여 ${it.n}회 · 상한 T${cap}` : '';
+    $('pAVal').innerHTML = it ? `<b class="val">${G(g.value(it))}</b>` : '';
+    // the next enchant's odds in one bar at the top: destruction is rolled first, then success
+    const rb = $('pRate'); rb.hidden = !(it && called);
+    if (it) { const d = g.relics.has('견습생의 마법서') && it.n < 3 ? 0 : Math.min(1, it.p), sr = g.successRate(it), seg = [['ok', '성공', (1 - d) * sr], ['bad', '실패', (1 - d) * (1 - sr)], ['die', '파괴', d]];
+      rb.innerHTML = seg.filter(([, , x]) => x > 0).map(([c, n, x]) => `<span class="${c}" style="flex-grow:${x}">${n} <b>${pct(x)}</b></span>`).join('') + (it.blessed ? '<i>축복</i>' : ''); }
     const ol = it ? Object.entries(it.opts).map(([o, t]) => `<li><button data-a="sel" data-o="${esc(o)}" aria-pressed="${g.sel === o}">${optFull(it, o)}${t >= cap ? ' <small>최대</small>' : ''}${it.aim === o ? ' <small>◎ 지정</small>' : ''}</button></li>`) : [`<li>${play ? (g.floor.length ? '바닥의 장비를 F로 주워 와 올리세요 · 보관 선반에서 꺼내 와도 됩니다' : '바닥이 비었습니다 · 상납 창구에서 상납을 확정하세요') : '빈 제단'}</li>`];
     if (it) for (let i = ol.length; i < it.slots; i++) ol.push('<li>빈 옵션 칸</li>');
     gi.querySelector('.gOpts').innerHTML = ol.join('');
     if (optFx) { const b = [...gi.querySelectorAll('.gOpts button')].find(x => x.dataset.o === optFx.o); b?.classList.add(optFx.cls); if (b && optFx.t >= 4) tierFx(b, optFx.t); optFx = null; }
-    $('pANote').innerHTML = it?.mustEnchant ? '<p class="warn">보관함에서 꺼낸 아이템: 한 번 부여해야 상납할 수 있습니다.</p>' : it ? '<p class="dim">다 되면 제단 앞에서 F로 다시 들어 상납 창구나 보관 선반으로 가져가세요.</p>' : '';
+    $('pANote').innerHTML = it?.mustEnchant ? '<p class="warn">보관함에서 꺼낸 아이템: 한 번 부여해야 상납할 수 있습니다</p>' : it ? '<p class="dim">다 되면 F로 들어 상납 창구나 보관 선반으로 가져가세요</p>' : '';
     gi.querySelector('.gAct').innerHTML = `<button data-a="enchant" ${it && g.canEnchant() && called ? '' : 'disabled'}>${it && g.maxed(it) ? '더 오를 수 없음' : '부여'}</button>`;
     if (called && !wasCalled) pop(gi); wasCalled = called;
   }
@@ -171,13 +182,13 @@ function render() {
   S.risk = it ? Math.min(80, Math.round(it.p * 100)) : 0;
   room.apply();
   if (it) $('gRisk').textContent = g.relics.has('견습생의 마법서') && it.n < 3 ? '0% (마법서)' : pct(it.p);
-  room.setFloor?.(!intro && play ? g.floor.map(x => ({id: x.id, icon: TYPE_ICON[x.type], name: itemName(x), fx: fxOf(x)})) : []);
+  room.setFloor?.(!intro && play ? g.floor.map(x => ({id: x.id, icon: iconId(x), name: itemName(x), fx: fxOf(x)})) : []);
   const aid = it ? it.id : 0;
-  if (aid !== lastAltar) { lastAltar = aid; room.showOnAltar(it ? TYPE_ICON[it.type] : null); }
+  if (aid !== lastAltar) { lastAltar = aid; room.showOnAltar(it ? iconId(it) : null); }
   room.setAltarFx?.(it ? fxOf(it) : null);
   // the room's furniture shows what is held: stored items on the shelf, relics in the cabinet, consumables on the bench
-  room.setShelf?.(g.storage.map(x => ({icon: TYPE_ICON[x.type], set: Array.isArray(x.special) ? x.special[1] : null})));
-  room.setRelics?.(g.relics.size);
+  room.setShelf?.(g.storage.map(x => ({icon: iconId(x), set: Array.isArray(x.special) ? x.special[1] : null})));
+  room.setRelics?.([...g.relics].map(relicIcon));
   room.setBench?.(Object.entries(g.cons).flatMap(([c, n]) => Array(Math.max(0, n)).fill(/물약|마나|가루|정화|촛불/.test(c) ? 'potion' : 'scroll')));
 }
 // picking (or skipping) a revelation: the cards leave first, then the close-up closes by itself, the stage starts and the window tosses out the items
@@ -277,7 +288,7 @@ gui.addEventListener('click', e => {
 });
 addEventListener('room-sel', render);
 // numbers: when one changes it counts up (or down) to its new value, stretched tall while counting, then squashes as it lands (steps, like the panels)
-const NUM_SEL = '.hs>b,#pASub b,.ptot>b,#gRisk,.astat b,.irow>i,#pModal .score b,#pModal h2 small', NUM = {}, NUM_MS = 800, NUM_RX = /\d[\d,]*(?:\.\d+)?/;
+const NUM_SEL = '.hs>b,#pAVal b,.ptot>b,#gRisk,.astat b,.irow>i,#pModal .score b,#pModal h2 small', NUM = {}, NUM_MS = 800, NUM_RX = /\d[\d,]*(?:\.\d+)?/;
 const numNode = el => { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); for (let n; (n = w.nextNode());) if (/\d/.test(n.data)) return n; };
 const SQ = [[0, 1, 1], [.15, .9, 1.14], [.55, .92, 1.12], [.68, 1.28, .76], [.82, .94, 1.08], [.92, 1.03, .97], [1, 1, 1]];
 const sq = t => { let i = 1; while (i < SQ.length - 1 && SQ[i][0] < t) i++; const [a, ax, ay] = SQ[i - 1], [b, bx, by] = SQ[i], k = Math.min(1, (t - a) / (b - a || 1)); return [ax + (bx - ax) * k, ay + (by - ay) * k]; };

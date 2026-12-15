@@ -185,7 +185,7 @@
     win: () => { shim(262, {dur: 2.5, vol: .4, sw: .5}); shim(392, {dur: 2.5, vol: .35, sw: .5, at: .2}); shim(523, {dur: 2.5, vol: .3, sw: .5, at: .4}); tone(55, 2.5, {vol: .2, atk: .5}); },
     // the room's small life
     squeak: () => { tone(2600 * jit(), .07, {to: 3400, vol: .03}); tone(3100 * jit(), .06, {to: 2400, vol: .022, at: .09}); },
-    scurry: () => noise(.025, {f: 3500 * jit(), type: 'bandpass', q: 2, vol: .035}),
+    scurry: () => noise(.025, {f: 3500 * jit(), type: 'bandpass', q: 2, vol: .0175}),   // halved (asked for)
     drip: () => tone(1500 * jit(), .1, {to: 2800, vol: .07}),   // a clear water plink that bends up, ringing in the room
   };
   // level trims so the new, longer sounds sit about as loud as the old beeps did (measured by peak, then eased for length)

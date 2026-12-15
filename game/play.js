@@ -168,10 +168,10 @@ function render() {
   room.setRelics?.(g.relics.size);
   room.setBench?.(Object.entries(g.cons).flatMap(([c, n]) => Array(Math.max(0, n)).fill(/물약|마나|가루|정화|촛불/.test(c) ? 'potion' : 'scroll')));
 }
-// picking (or skipping) a revelation: the cards leave first, then the stage starts and the window tosses out the items
+// picking (or skipping) a revelation: the cards leave first, then the close-up closes by itself, the stage starts and the window tosses out the items
 function revOut(n) {
   if (revBusy) return;
-  const m = $('pModal'), go = () => { revBusy = false; m.classList.remove('leaving'); g.chooseRev(n); render(); };
+  const m = $('pModal'), go = () => { revBusy = false; m.classList.remove('leaving'); room.leave?.(); g.chooseRev(n); render(); };
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return go();
   revBusy = true; m.classList.add('leaving');
   m.querySelectorAll('.card').forEach(c => c.classList.add(c.dataset.n === n ? 'pick' : 'drop'));

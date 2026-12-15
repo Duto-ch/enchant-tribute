@@ -1590,7 +1590,7 @@ const dropIds = new Set(), ALTAR_AT = new THREE.Vector3(0, 1.15, .4);   // items
 function setFloor(list) {
   const want = new Set(list.map(x => x.id));
   for (const [id, o] of floorItems) if (!want.has(id)) { setItemFx(o.s, null); room.remove(o.s); o.s.material.map?.dispose(); o.s.material.dispose(); floorItems.delete(id); if (carried === id) carried = null; }
-  let k = 0;
+  let k = 0;   // still pulling back from a close-up (a revelation was just picked): the throws wait until the room is in view
   for (const x of list) {
     if (floorItems.has(x.id)) { setItemFx(floorItems.get(x.id).s, x.fx); continue; }
     const used = new Set([...floorItems.values()].map(o => o.spot));
@@ -1598,7 +1598,7 @@ function setFloor(list) {
     const s = new THREE.Sprite(new THREE.SpriteMaterial({map: new THREE.Texture(), transparent: true, alphaTest: .4, color: 0xddd0d8}));
     s.center.set(.5, .5); setTex(s, icon(...SP[CODE_SP[x.icon] || 'sword'], 64, 64), ITEM_SZ); loadIcon(x.icon, im => setTex(s, im, ITEM_SZ));
     const drop = dropIds.delete(x.id);
-    const [fx, fz] = drop ? [(Math.random() < .5 ? -1 : 1) * (.5 + Math.random() * .5), 1.9 + Math.random() * .3] : SPOTS[spot], o = {s, spot: drop ? -1 : spot, x: fx + (Math.random() - .5) * .2, z: fz + (Math.random() - .5) * .2, d: drop ? 0 : .25 + k * .45, k: 0, b: 0, dir: Math.random() < .5 ? -1 : 1, launched: false, name: x.name || '', from: drop ? ALTAR_AT : null};
+    const [fx, fz] = drop ? [(Math.random() < .5 ? -1 : 1) * (.5 + Math.random() * .5), 1.9 + Math.random() * .3] : SPOTS[spot], o = {s, spot: drop ? -1 : spot, x: fx + (Math.random() - .5) * .2, z: fz + (Math.random() - .5) * .2, d: drop ? 0 : .25 + (cuK > .05 ? .5 : 0) + k * .45, k: 0, b: 0, dir: Math.random() < .5 ? -1 : 1, launched: false, name: x.name || '', from: drop ? ALTAR_AT : null};
     if (!drop) k++; room.add(s); floorItems.set(x.id, o); setItemFx(s, x.fx);
     if (reduce) { o.k = 1; o.b = 1; o.launched = true; s.position.set(o.x, ITEM_SZ / 2, o.z); }
     else { s.visible = false; s.position.copy(THROW_FROM); }
@@ -1786,7 +1786,7 @@ function setShelf(list) {   // list: [{icon, set}] in storage order; same-set ne
 }
 const setRelics = n => relics.forEach((g, i) => { g.visible = i < n; });
 const setBench = kinds => benchItems.forEach((o, i) => { o.potion.visible = kinds[i] === 'potion'; o.scroll.visible = kinds[i] === 'scroll'; });
-window.room = {state, apply, showOnAltar, setAltarFx, setFloor, setShelf, setRelics, setBench, dropFromAltar: id => dropIds.add(id), kr, icon, SP, loadIcon, CODE_SP, hold, held: () => carried,
+window.room = {state, apply, leave: () => closeUp(null), showOnAltar, setAltarFx, setFloor, setShelf, setRelics, setBench, dropFromAltar: id => dropIds.add(id), kr, icon, SP, loadIcon, CODE_SP, hold, held: () => carried,
   swing() { if (rtd.c) { rtd.anim = 'atk'; rtd.t0 = performance.now(); } },
   fall: startFall, revive,
   enchantFx() { if (reduce) return; placeFlash = 1; for (let i = 0; i < 10; i++) { const a = i / 10 * 6.28, d = puff(Math.cos(a) * .5, .4 + Math.sin(a) * .4, Math.cos(a), Math.sin(a)); if (d) d.p.position.y = 1.3; } }};

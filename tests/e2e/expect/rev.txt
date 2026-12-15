@@ -1,0 +1,3 @@
+^rev shown: \{"close":"statue","phase":"rev","stage":2\}$
+^after pick: \{"close":null,"phase":"play","stage":2,"floor":3,"modal":false\}$
+^ERRORS: none$

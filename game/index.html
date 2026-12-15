@@ -634,29 +634,6 @@ function drawHero(fi) {
   hcx.drawImage(I.body, fi * 56, c.row * 40, 56, 40, 0, 0, 56 * S, 40 * S);
   hcx.restore(); heroTex.needsUpdate = true;
 }
-// voxel prototype (?vox in the address): each dot of the drawn frame becomes a little box, thicker toward the middle of the body,
-// lit by the room's lights and casting a shadow; the flat sprite stays the logic's hero but is not drawn
-const VOX = new URLSearchParams(location.search).has('vox'), VU = .065;
-const vox = new THREE.InstancedMesh(new THREE.BoxGeometry(VU, VU, VU), new THREE.MeshStandardMaterial({roughness: .85, metalness: 0}), 56 * 40);
-vox.material.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += vColor.rgb * .6;'); };   // the dots' own colour shows even in the dark room; the lights add shading on top
-vox.castShadow = vox.receiveShadow = true; vox.visible = false; vox.frustumCulled = false; room.add(vox);
-if (VOX) hero.material.visible = false;
-const _vm = new THREE.Matrix4(), _vc = new THREE.Color(); let voxKey = '';
-function drawVox(fi) {
-  vox.visible = hero.visible; vox.position.copy(hero.position); vox.position.y = hero.position.y;
-  const key = rtd.c.id + fi + face; if (key === voxKey) return; voxKey = key;
-  const d = hcx.getImageData(0, 0, hcv.width, hcv.height).data, a = (x, y) => x >= 0 && y >= 0 && x < 56 && y < 40 && d[((y * HS + 2) * hcv.width + x * HS + 2) * 4 + 3] > 100;
-  const ax = face < 0 ? rtd.c.pv[0] : 56 - rtd.c.pv[0], foot = rtd.c.foot + 1;
-  let n = 0;
-  for (let y = 0; y < 40; y++) for (let x = 0; x < 56; x++) {
-    if (!a(x, y)) continue;
-    let r = 1; while (r < 4 && a(x - r, y) && a(x + r, y) && a(x, y - r) && a(x, y + r)) r++;   // dots from the edge: 1 at the outline, up to 4 inside
-    const i = ((y * HS + 2) * hcv.width + x * HS + 2) * 4;
-    _vm.makeScale(1, 1, 2 * r - 1).setPosition((x + .5 - ax) * VU, (foot - y - .5) * VU, 0);
-    vox.setMatrixAt(n, _vm); vox.setColorAt(n, _vc.setRGB(d[i] / 255, d[i + 1] / 255, d[i + 2] / 255, THREE.SRGBColorSpace)); n++;
-  }
-  vox.count = n; vox.instanceMatrix.needsUpdate = true; if (vox.instanceColor) vox.instanceColor.needsUpdate = true;
-}
 function heroFrame(now) {  // current frame index of the playing animation; attack falls back to idle when done
   const c = rtd.c, list = c[rtd.anim], ms = c[rtd.anim + 'Ms'];
   let t = now - rtd.t0;
@@ -1513,7 +1490,8 @@ function fitUI() {  // keep the info panel off the bottom UI on any screen shape
 const setAct = t => { const ls = [].concat(t), key = ls.join('\n'); if (key !== actTxt) { actTxt = key; $('act').replaceChildren(...ls.map(l => { const [k, ...r] = l.split(' '), s = document.createElement('span'), kb = document.createElement('kbd'); s.dataset.k = k; kb.textContent = k; s.append(kb, ' ' + r.join(' ')); return s; })); } };   // one line per prompt (Space and E can both apply)
 
 // ---------- loop
-const v = new THREE.Vector3(), dioPos = new THREE.Vector3(0, 3.7, 11.5), dioAt = new THREE.Vector3(0, 2.3, -1);
+// the diorama camera looks down about 16° (was ~6°): a higher angle flattens the room's depth
+const v = new THREE.Vector3(), dioPos = new THREE.Vector3(0, 5.6, 11.1), dioAt = new THREE.Vector3(0, 2.3, -1);
 let cy = ceilY(1), lastT = 0, panX = 0, panY = 0, panZ = 0; const _pan = new THREE.Vector3();
 function frame(t) {
   requestAnimationFrame(frame);
@@ -1538,7 +1516,7 @@ function frame(t) {
   } else cy += (target - cy) * .08;
   ceil.position.y = cy;
   if (state.mode === 'dio') hero.visible = !!rtd.c && cuE < .35 && !dead;
-  if (rtd.c && hero.visible) { const fi = reduce ? rtd.c.idle[0] : heroFrame(t); drawHero(fi); if (VOX) drawVox(fi); } else vox.visible = false;
+  if (rtd.c && hero.visible) drawHero(reduce ? rtd.c.idle[0] : heroFrame(t));
   if (!reduce) {
     flames.forEach(o => { const n = .82 + .18 * Math.sin(s * 11 + o.ph) * Math.sin(s * 7.3 + o.ph * 2); o.l.intensity = o.base * n; o.h = 6 * n + .714; });
     item.position.y = 1.15 + Math.sin(s * 1.6) * .05;

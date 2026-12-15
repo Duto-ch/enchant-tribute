@@ -18,15 +18,15 @@
     "semantic_hash": "c2d90021d86ff75e4421bc21c212e700"
   },
   "game/play.css": {
-    "mtime": 1797162145.4860027,
-    "seen": 1797162988.349712,
-    "ast_hash": "1945030eaa5908f233eb5be35d5e9a18",
+    "mtime": 1797341140.1486785,
+    "seen": 1797341313.1588793,
+    "ast_hash": "b56a7013024bf15ee5e7911c076768bb",
     "semantic_hash": ""
   },
   "game/play.js": {
-    "mtime": 1797163672.9261348,
-    "seen": 1797163930.5736732,
-    "ast_hash": "79a968e613ac17866e5a19d1a35e8417",
+    "mtime": 1797340853.843107,
+    "seen": 1797341313.1588807,
+    "ast_hash": "1c9c72f4ee5c5e1ca2a15444ada3d6fb",
     "semantic_hash": ""
   },
   "game/rtd/chars.json": {
@@ -96,9 +96,15 @@
     "semantic_hash": "ec22820639c307ad3819779f4c2ebeb9"
   },
   "game/index.html": {
-    "mtime": 1797333169.7945356,
-    "seen": 1797333367.6293707,
-    "ast_hash": "e67b07726d0d18f1fe9455231f2f354d",
+    "mtime": 1797341140.145229,
+    "seen": 1797341313.1588943,
+    "ast_hash": "5a3f52523225442122eb01e94206a145",
+    "semantic_hash": ""
+  },
+  "game/dbg.html": {
+    "mtime": 1797341279.897629,
+    "seen": 1797341313.1588933,
+    "ast_hash": "825d4929a702da4f2fc9a80aaeb75812",
     "semantic_hash": ""
   }
 }

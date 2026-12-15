@@ -1414,8 +1414,9 @@ function closeUp(id) {
   view.classList.toggle('close', !!state.close);
   dockEnchant(state.close === 'altar');
 }
-function dockEnchant(float) {  // altar close-up: the option slots float under the item on the altar instead of the bottom panel
+function dockEnchant(float) {  // altar close-up: the option slots float under the item on the altar instead of the bottom panel, the consumable slots ride along beside its button
   const g = $('gItem'); (float ? $('gui') : $('gBar')).append(g);
+  if (float) g.append($('gCons')); else $('gBar').prepend($('gCons'));
   if (!float) g.style.left = g.style.top = '';
 }
 // Esc menu: Esc (or the 메뉴 button on touch screens) opens it on the normal game screen; in a close-up Esc goes back instead (below)

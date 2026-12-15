@@ -29,7 +29,7 @@ export function itemName(it) {
   return [a && OPT[a].pre, b && OPT[b].suf + '의', DATA.types[it.type].noun].filter(Boolean).join(' ');
 }
 export const SET_NAME = ['Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ', 'Ⅴ'];   // placeholder set names until the designer names them
-export const TARGETS = [3000, 4830, 9600, 19300, 39400, 66100, 171000, 362000, 779000, 1910000, 3750000, 8380000, 19000000, 61100000, 102000000, 239000000, 572000000, 1940000000, 3400000000, 10000000000];
+export const TARGETS = [3000, 4830, 9600, 19300, 39400, 66100, 171000, 362000, 779000, 1910000, 3200000, 7200000, 16000000, 42000000, 68000000, 239000000, 572000000, 1940000000, 3400000000, 10000000000];
 export const tierFloor = s => 1 + Math.floor(3 * (s - 1) / 4);
 export const tierCap = s => tierFloor(s) + 3;
 
@@ -84,8 +84,8 @@ export const CONS = {
   '정화': ['item', '제단 아이템의 파괴 확률을 0으로'],
 };
 const SHOP_CONS = Object.keys(CONS).filter(c => c !== '정화');   // 정화 comes only from the revelation
-export const REV_REROLLS = 2, JAIL_N = 3, JAIL_REROLLS = 1;   // per stage: revelation rerolls (paid), the jailer's wares and his free rerolls
-export const jailPrice = (target, disc = 1) => +(PRICE['소모품'] / 100 * target).toPrecision(2) * disc;   // a consumable: 4% of this stage's target
+export const REV_REROLLS = 2, JAIL_N = 3, JAIL_REROLLS = 1, JAIL_PCT = 6, JAIL_REROLL_PCT = 3;   // per stage: revelation rerolls (paid), the jailer's wares and his paid rerolls; prices in % of this stage's target
+export const jailPrice = (target, disc = 1, pct = JAIL_PCT) => +(pct / 100 * target).toPrecision(2) * disc;   // a consumable: 6% of this stage's target, a reroll 3%
 
 // revelations: name -> [grade, first stage, max stacks, description]
 const TYPE_KEYS = Object.keys(TYPES);
@@ -420,7 +420,8 @@ export class Game {
 
   // ----- the jailer: behind the sealed door, every stage, 3 consumables smuggled in, one of each
   rollJail() { const xs = [...SHOP_CONS]; return Array.from({length: JAIL_N}, () => ({kind: '소모품', x: xs.splice(Math.floor(this.R() * xs.length), 1)[0], n: 0, max: 1})); }
-  jailCost() { return jailPrice(this.baseTarget, Math.max(.4, 1 - .1 * count(this.rev, '흥정'))); }
+  jailCost(pct) { return jailPrice(this.baseTarget, Math.max(.4, 1 - .1 * count(this.rev, '흥정')), pct); }
+  jailRerollCost() { return this.jailCost(JAIL_REROLL_PCT); }
   jailBuy(i) {
     const c = this.jail?.[i];
     if (this.phase !== 'play' || !c || c.n >= c.max) return false;
@@ -428,8 +429,9 @@ export class Game {
     this.G -= p; c.n++; this.cons[c.x] = count(this.cons, c.x) + 1; this.say(`간수에게서 샀다: ${c.x} −${Math.round(p)}G`); return true;
   }
   jailReroll() {
-    if (this.phase !== 'play' || !this.jail || !this.jailRerolls) return false;
-    this.jailRerolls--; this.jail = this.rollJail(); this.say('간수가 다른 물건을 꺼냈다'); return true;
+    const p = this.jailRerollCost();
+    if (this.phase !== 'play' || !this.jail || !this.jailRerolls || this.G < p) return false;
+    this.G -= p; this.jailRerolls--; this.jail = this.rollJail(); this.say(`간수가 다른 물건을 꺼냈다 −${Math.round(p)}G`); return true;
   }
 
   // ----- the ghost merchant (sim: shop)

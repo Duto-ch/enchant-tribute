@@ -67,11 +67,12 @@ CONS_PRIORITY = ["보호 두루마리", "망각의 가루", "면죄부", "축복
                  "안정의 물약", "지정 주문서", "문장 덧칠"]   # bot never buys 정화의 촛불 (no use without slot-clearing logic)
 # v0.9 (designer, 2026-12-15): the jailer behind the sealed door sells 3 random consumables every stage from its start (one of each,
 # 1 free reroll); the ghost merchant is open from the START of stages 3, 6, .. 18 with exactly 1 consumable slot; 2 revelation rerolls.
+# v0.10 (designer, 2026-12-15): the jailer charges 6% of the target per ware and 3% for his one reroll; stages 11-15 eased.
 # JAIL = False plays the v0.8 shops (merchant after stages 3, 6, .. , no jailer, no rerolls) for comparison.
 JAIL = True
-JAIL_N, JAIL_REROLLS, REV_REROLLS = 3, 1, 2
+JAIL_N, JAIL_REROLLS, REV_REROLLS, JAIL_PCT, JAIL_REROLL_PCT = 3, 1, 2, 6, 3
 JAIL_BUY = CONS_PRIORITY[:5]   # ASSUMPTION: bots buy only the five strongest consumables from the jailer, rerolling once if none is offered
-def jail_price(target, disc=1.0): return float(f"{PRICE['소모품'] / 100 * target:.2g}") * disc   # 4% of this stage's target, rounded to 2 digits
+def jail_price(target, disc=1.0, pct=JAIL_PCT): return float(f"{pct / 100 * target:.2g}") * disc   # 6% of this stage's target (a reroll 3%), rounded to 2 digits
 REV_REROLL_BELOW = 6   # ASSUMPTION: combo bots pay the 5% fee to reroll revelations while the best offer scores under 6
 
 # revelations: name -> (grade, first stage, max stacks, bot score)
@@ -338,8 +339,9 @@ def jailer(r, stage, bot, rng, target):
     disc = max(.4, 1 - .1 * r.rev["흥정"])
     offers = rng.sample(CONS, JAIL_N)
     for _ in range(JAIL_REROLLS):
-        if any(c in JAIL_BUY for c in offers): break
-        offers = rng.sample(CONS, JAIL_N)
+        p = jail_price(target, disc, JAIL_REROLL_PCT)
+        if any(c in JAIL_BUY for c in offers) or r.G < p + jail_price(target, disc): break   # pays to reroll only if it can still buy one
+        r.G -= p; r.log["jail_reroll"] += 1; offers = rng.sample(CONS, JAIL_N)
     for c in sorted((c for c in offers if c in JAIL_BUY), key=JAIL_BUY.index):
         p = jail_price(target, disc)
         if r.G >= p: r.G -= p; r.cons[c] += 1; r.log["buy_cons"] += 1; r.log["jail_cons"] += 1
@@ -532,7 +534,7 @@ def _selfcheck():
     it["opts"]["화염 피해"] = 3; assert abs(item_mult(r, it) - 1.8 * 1.5625 * 1.4 * 2.5) < 1e-9
     assert shop_price(15, 3, 0, 9430) == 1400 and shop_price(8, 18, 2, 2.63e9, .9) == 7.8e8 * 4 * .9   # 15% of 9,430 = 1,414 -> 1,400; 8% of 26.3억 x 1.3^5 = 7.81억 -> 7.8억, 3rd copy x4, 흥정 x.9
     assert (kr(59), kr(28172950), kr(2.8e8)) == ("59", "2,817만", "2.8억")
-    assert jail_price(9600) == 380 and jail_price(9600, .9) == 380 * .9   # 4% of 9,600 = 384 -> 380
+    assert jail_price(9600) == 580 and jail_price(9600, .9) == 580 * .9 and jail_price(9600, 1, 3) == 290   # 6% of 9,600 = 576 -> 580
     for st_ in range(1, 21):
         ds = pick_debuffs(st_, random.Random(st_))
         assert len(ds) == (0 if st_ < 2 else 2 if st_ >= 11 else 1) and len({DEBUFFS[d][0] for d in ds}) == len(ds)
@@ -558,12 +560,12 @@ def compare(N=4000, seed=99):
                 for r in runs: tot.update(r.log)
                 rows[JAIL] = (clear, surv, tot)
             print(f"\n## {name}")
-            for j, label in ((False, "v0.8 (간수 없음)"), (True, "v0.9 (간수·상인 변경)")):
+            for j, label in ((False, "v0.8 (간수 없음)"), (True, "v0.10 (간수 6%·리롤 유료)")):
                 clear, surv, tot = rows[j]
                 print(f"  {label}")
                 print("    통과율:", " ".join(f"{s}:{clear[s-1]:.0%}" for s in range(1, 21)))
                 print("    생존:  ", " ".join(f"{s}:{surv[s-1]:.0%}" for s in (1, 3, 5, 7, 10, 15, 20)))
-                print(f"    런당 산 소모품 {tot['buy_cons'] / N:.1f} (간수 {tot['jail_cons'] / N:.1f}), 산 장비 {tot['buy_equip'] / N:.1f}, 계시 리롤 {tot['rev_reroll'] / N:.2f}")
+                print(f"    런당 산 소모품 {tot['buy_cons'] / N:.1f} (간수 {tot['jail_cons'] / N:.1f}, 간수 리롤 {tot['jail_reroll'] / N:.2f}), 산 장비 {tot['buy_equip'] / N:.1f}, 계시 리롤 {tot['rev_reroll'] / N:.2f}")
     JAIL = True
 
 if __name__ == "__main__":

@@ -24,9 +24,9 @@
     "semantic_hash": ""
   },
   "game/play.js": {
-    "mtime": 1797355966.5625925,
-    "seen": 1797356391.7985995,
-    "ast_hash": "a7a9db8e180875ce5faf5fa027a08632",
+    "mtime": 1797356926.7025445,
+    "seen": 1797358276.846111,
+    "ast_hash": "765185cef2744b898e5ebee9e335cfcc",
     "semantic_hash": ""
   },
   "game/rtd/chars.json": {
@@ -36,21 +36,21 @@
     "semantic_hash": "fac9fa73c9cb6c26c2137d088e023c53"
   },
   "game/rules.js": {
-    "mtime": 1797355640.0324886,
-    "seen": 1797356391.7986026,
-    "ast_hash": "871168e5b3653dc13aa2c25487ea229f",
+    "mtime": 1797357216.5001676,
+    "seen": 1797358276.8461142,
+    "ast_hash": "17be45ef962ac3b23d627d45e8aea115",
     "semantic_hash": ""
   },
   "sim/rules_check.mjs": {
-    "mtime": 1797355648.2591085,
-    "seen": 1797356391.7986047,
-    "ast_hash": "b35cc0824b8064a810dd5fefbfc9e274",
+    "mtime": 1797356946.3857822,
+    "seen": 1797358276.8461168,
+    "ast_hash": "4ab30c6bc0eb015c53b74ff674576817",
     "semantic_hash": ""
   },
   "sim/sim.py": {
-    "mtime": 1797356046.8951986,
-    "seen": 1797356391.7986064,
-    "ast_hash": "35e0fc1ad67015dfdcfea5b8baa1864a",
+    "mtime": 1797356938.9577644,
+    "seen": 1797358276.846118,
+    "ast_hash": "ab2915e93e8eb8e29a8bdf57bee3109f",
     "semantic_hash": ""
   },
   "tools/pack_rtd.py": {
@@ -96,9 +96,9 @@
     "semantic_hash": "ec22820639c307ad3819779f4c2ebeb9"
   },
   "game/index.html": {
-    "mtime": 1797355694.3887868,
-    "seen": 1797356391.7986343,
-    "ast_hash": "3a213e6ba9f8ac25662dce2a18ea559d",
+    "mtime": 1797357216.5025034,
+    "seen": 1797358276.8461418,
+    "ast_hash": "eb62ba49e3be6414a380aba4a12e8637",
     "semantic_hash": ""
   },
   "tests/e2e/altar_cons.cjs": {
@@ -252,15 +252,15 @@
     "semantic_hash": ""
   },
   "tests/e2e/shops.cjs": {
-    "mtime": 1797355885.5571084,
-    "seen": 1797356391.7986188,
-    "ast_hash": "9a3f8fd45c230fee1ba43ba61b7e5562",
+    "mtime": 1797357913.686999,
+    "seen": 1797358276.8461287,
+    "ast_hash": "a7bada038dd81788a0345d2de8f74365",
     "semantic_hash": ""
   },
   "tests/e2e/expect/shops.txt": {
-    "mtime": 1797355708.3939908,
-    "seen": 1797356391.7986424,
-    "ast_hash": "b28a193aef053224abfbb91993e17588",
+    "mtime": 1797357913.6907241,
+    "seen": 1797358276.8461492,
+    "ast_hash": "40563be2fa87008b774eec580e7ea4b3",
     "semantic_hash": ""
   }
 }

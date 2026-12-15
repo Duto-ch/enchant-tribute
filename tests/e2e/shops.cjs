@@ -1,4 +1,4 @@
-// the jailer behind the sealed door (every stage, 3 consumables, one paid reroll) and the ghost merchant at the mirror (stage 3, 6, ..)
+// the jailer behind the sealed door (every stage, 3 consumables, one paid reroll) and the wandering ghost merchant (stage 3, 6, .., and stage 1 as a preview)
 const {chromium} = require('playwright');
 const SP = require('path').join(__dirname, 'out') + '/'; require('fs').mkdirSync(SP, {recursive: true});
 (async () => {
@@ -19,12 +19,14 @@ const SP = require('path').join(__dirname, 'out') + '/'; require('fs').mkdirSync
   const before = await p.evaluate(() => game.jail.map(c => c.x).join());
   await p.click('#pStation [data-a=jreroll]'); await p.waitForTimeout(400);
   console.log('reroll:', JSON.stringify({...await st(), left: await p.evaluate(() => game.jailRerolls), again: await p.evaluate(() => document.querySelector('#pStation [data-a=jreroll]').disabled)}));
-  await go(-4.6, -3.5);
-  console.log('mirror stage 1:', JSON.stringify(await st()));
+  const ghost = async () => { const [x, z] = await p.evaluate(() => __d.CU.ghost.near); await go(x + .6, z + .4); };
+  const clear = () => p.evaluate(() => { const [x, z] = __d.CU.ghost.near, [gx] = __d.scr(x, 1.25, z), r = document.querySelector('#pStation').getBoundingClientRect(); return r.right < gx; });   // her panel sits left of her
+  await ghost();
+  console.log('ghost stage 1:', JSON.stringify({...await st(), clear: await clear()}));
   await p.evaluate(() => { game.startStage(3); game.chooseRev(null); game.G = 1e9; dispatchEvent(new Event('room-sel')); }); await p.waitForTimeout(800);   // the new stage's log and throws settle first
-  await go(-4.6, -3.5);
-  console.log('mirror stage 3:', JSON.stringify({...await st(), kinds: await p.evaluate(() => game.slots.map(c => c.kind).filter(k => k === '소모품').length)}));
-  await p.screenshot({path: SP + 'shops_mirror.png'});
+  await ghost();
+  console.log('ghost stage 3:', JSON.stringify({...await st(), clear: await clear(), kinds: await p.evaluate(() => game.slots.map(c => c.kind).filter(k => k === '소모품').length)}));
+  await p.screenshot({path: SP + 'shops_ghost.png'});
   const n0 = await p.evaluate(() => game.floor.length), i = await p.evaluate(() => game.slots.findIndex(c => c.kind === '장비'));
   await p.click(`#pStation [data-a=buy][data-i="${i}"]`); await p.waitForTimeout(400);
   console.log('equipment to floor:', await p.evaluate(n0 => game.floor.length - n0, n0));

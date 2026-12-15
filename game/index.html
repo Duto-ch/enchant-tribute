@@ -69,7 +69,7 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);w
 #vhs{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 #vhs::before{content:"";position:absolute;inset:0;background:var(--noise) var(--np,0 0);opacity:.025;mix-blend-mode:soft-light;z-index:5}
 #vhs i{position:absolute;z-index:5;mix-blend-mode:overlay;top:50%;height:12px;margin-top:-6px;-webkit-backdrop-filter:blur(.7px) brightness(1.15) saturate(1.25);backdrop-filter:blur(.7px) brightness(1.15) saturate(1.25);background:linear-gradient(transparent,rgba(255,255,255,.04),transparent)}
-#crt{position:absolute;inset:0;z-index:6;pointer-events:none;overflow:hidden;mix-blend-mode:multiply;background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,rgba(255,60,60,.04) 0 1px,rgba(60,255,90,.04) 1px 2px,rgba(70,110,255,.04) 2px 3px)}
+#crt{position:absolute;inset:0;z-index:6;pointer-events:none;overflow:hidden}   /* the rounded dark rim only: scanlines and the RGB mask are drawn by the crt shader */
 #crt[hidden],#vhs[hidden],#vhs.off i{display:none}
 @media(prefers-reduced-motion:reduce){#vhs i{display:none}}
 /* destroy chance 70%+: the UI shudders with the glitching tube */
@@ -95,6 +95,7 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);w
 #act.back{left:50%!important;top:auto!important;bottom:16px;transform:translateX(-50%);min-height:44px;padding:6px 16px}
 #view.close #labels,#view.close #top,#view.close #gCons,#view.close #hint{display:none}
 #view.close #gBar{bottom:72px}
+#view[data-close=ghost] #gBar{justify-content:flex-start}   /* the merchant's panel on the left, so she stays in view */
 /* touch screens: the move pad in the bottom-left corner (pixel rings drawn in JS) */
 #pad{position:absolute;z-index:3;left:10px;bottom:10px;width:clamp(72px,30cqmin,120px);aspect-ratio:1;display:none;touch-action:none;background:var(--padB) 0 0/100% 100% no-repeat;image-rendering:pixelated}
 #pad i{position:absolute;left:30%;top:30%;width:40%;height:40%;background:var(--padK) 0 0/100% 100% no-repeat;image-rendering:pixelated;pointer-events:none}
@@ -739,18 +740,11 @@ const relics = [0xff5a5a, 0x5affc0, 0xffd84a, 0xb07aff, 0x5ab0ff, 0xff8ad8, 0xff
 });
 const cabL = new THREE.PointLight(0xffc890, 2.5, 4, 2); cabL.position.set(0, 1.9, .7); cab.add(cabL);
 
-// ghost mirror
-const mirror = new THREE.Group(); mirror.position.set(-W / 2 + .1, 2.0, -3.6); mirror.rotation.y = Math.PI / 2; room.add(mirror);
-const mframe = new THREE.Mesh(new THREE.TorusGeometry(.62, .09, 6, 18), new THREE.MeshStandardMaterial({color: 0xb08a3a, metalness: .6, roughness: .4})); mframe.scale.y = 1.45; mirror.add(mframe);
-const glassM = new THREE.MeshPhysicalMaterial({color: 0x0a1a22, emissive: 0x2a8aa8, emissiveIntensity: .25, roughness: .35, metalness: .15, clearcoat: 1, clearcoatRoughness: .35});   // not glossier: sharper, the candles' reflections were specks ~100x the bloom threshold that pulsed as the camera moved
-const mg = new THREE.Mesh(new THREE.CircleGeometry(.6, 18), glassM); mg.scale.y = 1.45; mg.position.z = .01; mirror.add(mg);
-// glass sheen: pixel diagonal glints that slowly sweep across the pane
-const shineTex = ctex(32, 32, g => { for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) { const d = (x + y) % 32; if (d >= 4 && d <= 8) { g.fillStyle = d === 6 ? '#ffffff' : '#bfefff'; g.fillRect(x, y, 1, 1); } else if (d === 13 || d === 14) { g.fillStyle = '#8fd8f0'; g.fillRect(x, y, 1, 1); } } });
-const shine = new THREE.Mesh(new THREE.CircleGeometry(.6, 18), new THREE.MeshBasicMaterial({map: shineTex, transparent: true, opacity: .3, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false}));
-shine.scale.y = 1.45; shine.position.z = .02; mirror.add(shine);
-const ghost = sprite(...SP.ghost, .085, {mat: {opacity: .75, depthWrite: false}}); ghost.position.set(-W / 2 + .8, .9, -3.6); room.add(ghost);
+// the ghost merchant: on merchant stages she drifts about the back-left corner until the hero talks to her (close-up "ghost")
+const ghost = sprite(...SP.ghost, .085, {mat: {opacity: .75, depthWrite: false}}); ghost.position.set(-4.7, .9, -3.55); room.add(ghost);
 { const im = new Image(); im.onload = () => { setTex(ghost, im, im.height * .065); ghost.material.color.set(0xb4bccc); }; im.src = 'art/merchant.png'; }   // the ghost merchant (pixellab, art/pixellab/merchant/): drawn at the hero's dot size; a missing file keeps the code ghost; dimmed so her white dress stays under the bloom threshold and her face keeps its features
-const mirrorL = new THREE.PointLight(0x6ad8ff, 0, 5, 2); mirrorL.position.set(-W / 2 + 1, 2, -3.6); room.add(mirrorL);
+const ghostL = new THREE.PointLight(0x6ad8ff, 0, 4, 2); room.add(ghostL);   // her own cold glow, follows her
+let ghostT = 0;   // her wander clock: it stops while she is talked to, so she does not jump when the close-up ends
 
 // consumable workbench
 const bench = new THREE.Group(); bench.position.set(W / 2 - .8, 0, .9); room.add(bench);
@@ -1048,23 +1042,36 @@ const glitch = new ShaderPass({
 glitch.enabled = false; composer.addPass(glitch);
 composer.addPass(vhs); vhs.enabled = false;   // starts with CRT only; the VHS button turns it on
 let vhsOn = false;   // the VHS button's state; a glitching item (destroy chance 60%+) also runs the VHS layer, so the glitch looks as designed
-// CRT look: curved glass, dark rounded edges, soft phosphor glow (fine RGB grille is the #crt overlay)
-// It is the last step and draws at full screen resolution: each screen pixel takes its game pixel whole (nearest), so the curve bends
-// square pixels smoothly instead of resampling the small picture (which smeared and stair-stepped it). With CRT off it only scales up.
+// CRT look: curved glass, each row blurred sideways only, scanlines whose lit beam widens on bright pixels, an RGB aperture mask
+// (off on phones: on small screens it mostly darkens), a soft glow round bright parts, dark rounded edges.
+// It is the last step and draws at full screen resolution. Rows are sampled at their game pixel's centre, so nothing bleeds up or down;
+// the curve bends square pixels smoothly instead of resampling the small picture. With CRT off it only scales up.
 const crt = new ShaderPass({
-  uniforms: {tDiffuse: {value: null}, res: {value: new THREE.Vector2(1, 1)}, crop: {value: new THREE.Vector2(1, 1)}, on: {value: 1}},
+  uniforms: {tDiffuse: {value: null}, res: {value: new THREE.Vector2(1, 1)}, crop: {value: new THREE.Vector2(1, 1)}, on: {value: 1}, mask: {value: matchMedia('(pointer: coarse)').matches ? 0 : 1}},
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 res, crop; uniform float on; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 res, crop; uniform float on, mask; varying vec2 vUv;
     vec2 curve(vec2 uv){ uv = uv * 2.0 - 1.0; vec2 o = abs(uv.yx) / vec2(4.0, 3.2); uv += uv * o * o; return uv * .5 + .5; }
-    vec3 px(vec2 uv){ return texture2D(tDiffuse, (floor(uv * crop * res) + .5) / res).rgb; }   // crop: the part of the buffer the screen shows
+    vec3 at(vec2 cell){ return texture2D(tDiffuse, (cell + .5) / res).rgb; }   // one game pixel, by its cell
     void main(){
-      if (on < .5) { gl_FragColor = vec4(px(vUv), 1.0); return; }
-      vec2 uv = curve(vUv);
-      uv = clamp(uv, .001, .999);
-      vec3 c = px(uv);
-      vec2 q = uv * crop;
-      vec3 glow = (texture2D(tDiffuse, q + vec2(.003, 0.)).rgb + texture2D(tDiffuse, q - vec2(.003, 0.)).rgb + texture2D(tDiffuse, q + vec2(0., .004)).rgb + texture2D(tDiffuse, q - vec2(0., .004)).rgb) * .25;
-      c += max(glow - .5, 0.0) * .18;
+      vec2 g0 = vUv * crop * res;   // crop: the part of the buffer the screen shows
+      if (on < .5) { gl_FragColor = vec4(at(floor(g0)), 1.0); return; }
+      vec2 uv = clamp(curve(vUv), .001, .999), g = uv * crop * res, cell = floor(g), f = g - cell - .5;   // f: -.5 .. .5 inside the game pixel
+      // 1. blur each row sideways only: a soft ramp to the left / right neighbour in the same row
+      vec3 l = at(cell - vec2(1., 0.)), m = at(cell), r = at(cell + vec2(1., 0.));
+      vec3 c = mix(m, f.x < 0. ? l : r, .35 * smoothstep(0., .5, abs(f.x)));
+      c += (l + r - 2. * m) * .06;   // a little of both neighbours everywhere: the beam is never perfectly sharp
+      // 4. soft glow: bright parts bleed a wide, faint halo (6 taps on a ring, turned each row so it reads round, not hexagonal)
+      vec3 glow = vec3(0.);
+      for (int k = 0; k < 6; k++) { float a = float(k) * 1.0472 + mod(cell.y, 2.) * .5236; glow += at(floor(g + vec2(cos(a), sin(a)) * 2.4)); }
+      glow /= 6.;
+      // 2. scanlines: the lit beam of each game row is a soft band; bright pixels widen it, so the dark gap shrinks
+      float lum = dot(c, vec3(.299, .587, .114)), w = mix(.24, .46, clamp(lum * 1.3, 0., 1.));
+      c *= mix(1.0, exp(-f.y * f.y / (2. * w * w)), .75) * 1.18;
+      c += max(glow - .35, 0.0) * .45;
+      // 3. RGB aperture mask, one screen pixel per phosphor stripe
+      float st = mod(floor(gl_FragCoord.x), 3.);
+      vec3 mk = st < 1. ? vec3(1., .72, .72) : st < 2. ? vec3(.72, 1., .72) : vec3(.72, .72, 1.);
+      c *= mix(vec3(1.), mk * 1.2, mask);
       float v = 16.0 * uv.x * uv.y * (1.0 - uv.x) * (1.0 - uv.y);
       c *= .72 + .34 * pow(v, .25);
       c *= 1.3;   // CRT brightness
@@ -1173,7 +1180,7 @@ const ST = [
   {id: 'statue', name: '상납 창구', at: () => [4.1, 3.7, -D / 2 + .35], look: [4.1, 1.8, -D / 2], info: '창구 투입구에 아이템을 넣어 상납합니다. 창구 아래 금빛 게이지가 이번 스테이지 목표액까지 남은 양입니다. 2스테이지부터 매 스테이지 시작 시 계시 세 개 중 하나를 내립니다.'},
   {id: 'shelf', name: '보관 선반', at: () => [-W / 2 + .4, 2.9, .5], look: [-W / 2, 1.7, -.8], info: '보관함 6칸. 상납하지 않은 완성 아이템을 둡니다. 같은 세트끼리는 빛줄기로 이어집니다. 보관 중인 세트는 방의 마력을 따라 함께 강해집니다(세트 공명, 제안 단계).'},
   {id: 'relic', name: '유물 진열장', at: () => [-3.4, 2.45, -D / 2 + .3], look: [-3.4, 1.2, -D / 2], info: '유리문 달린 진열장 8칸에 산 유물이 전시됩니다. 효과가 발동하면 그 유물이 반짝입니다.'},
-  {id: 'mirror', name: '유령 거울', at: () => [-W / 2 + .3, 3.45, -3.6], look: [-W / 2, 1.9, -3.6], info: '3, 6, 9…스테이지에는 시작부터 거울이 흐려지며 유령 상인이 나타나 그 스테이지 동안 유물·장비·소모품 한 가지를 팝니다.'},
+  {id: 'ghost', name: '유령 상인', at: () => [ghost.position.x, 2.2, ghost.position.z], get look() { return [ghost.position.x, 1, ghost.position.z]; }, info: '3, 6, 9…스테이지에는 시작부터 유령 상인이 방 안을 떠돌다가, 말을 걸면 그 스테이지 동안 유물·장비·소모품을 팝니다. (지금은 확인용으로 1스테이지에도 나옵니다)'},
   {id: 'bench', name: '시약 탁자', at: () => [W / 2 - .8, 1.55, .9], look: [W / 2 - .8, .9, .9], info: '소모품 서랍. 보호 두루마리, 망각의 가루, 슬롯 확장 주문서 같은 1회용 아이템을 둡니다.'},
   {id: 'debris', name: '잔해 더미', at: () => [-4.3, .85, 3.0], look: [-4.3, .3, 3.0], info: '파괴된 아이템이 쌓입니다. "고물상의 저울" 유물은 여기서 G를 건져 냅니다.'},
 ];
@@ -1217,9 +1224,9 @@ const state = {mode: 'dio', stage: 1, risk: 10, hard: false, tags: false, sel: n
 const riskCol = new THREE.Color();
 function riskColor(p) { const a = new THREE.Color(0x58ff8a), b = new THREE.Color(0xffd23a), c = new THREE.Color(0xff3030); return p < .5 ? riskCol.copy(a).lerp(b, p / .5) : riskCol.copy(b).lerp(c, Math.min(1, (p - .5) / .5)); }
 function apply() {
-  const s = state.stage, merchant = s % 3 === 0 && s < 20;
+  const s = state.stage, merchant = s === 1 || s % 3 === 0 && s < 20;   // stage 1: a preview for the designer (rules.js beginPlay too)
   seals.forEach((m, i) => { const open = i < s - 1; m.emissive.set(open ? 0xffcf6a : 0xff2a2a); m.emissiveIntensity = open ? .35 : 2.2; m.color.set(open ? 0x3a2a10 : 0x400808); });
-  ghost.visible = merchant; mirrorL.intensity = merchant ? 5 : 0; glassM.emissiveIntensity = merchant ? .55 : .25;   // not brighter: the glass's bloom washed the merchant standing before it out to white
+  ghost.visible = merchant; ghostL.intensity = merchant ? 2.5 : 0;   // not brighter: the glass's bloom washed the merchant standing before it out to white
   const col = riskColor(state.risk / 80); runeM.color.copy(col); altarL.color.copy(col);
   const tr = state.trib ?? .35, tm = Math.min(1, tr); gauge.scale.x = Math.max(.001, tm); gauge.position.x = -.5 + tm / 2;
   $('gProg').textContent = Math.round(tr * 100); $('gProgM').style.width = tm * 100 + '%';
@@ -1271,7 +1278,7 @@ view.addEventListener('pointerdown', e => { if (e.target.closest('button,aside,#
 view.addEventListener('pointermove', e => { if (!drag || !drag.rot) return; const k = state.mode === 'dio' ? .004 : .006; yaw = drag.yaw - (e.clientX - drag.x) * k; pitch = drag.pitch + (e.clientY - drag.y) * k; const lim = state.mode === 'dio' ? .35 : .9; yaw = Math.max(-lim, Math.min(lim, yaw)); pitch = Math.max(-.3, Math.min(.3, pitch)); });
 // stations under the pointer: the mouse outlines the one it is over; a click (a tap on touch screens, which flashes the outline)
 // walks the character there and opens it, as E does
-const PICK = {altar: [...altarM, item], door: [door], statue: [statue], shelf: [shelf], relic: [cab], mirror: [mirror, ghost], bench: [bench], debris: [...debris, broken]};
+const PICK = {altar: [...altarM, item], door: [door], statue: [statue], shelf: [shelf], relic: [cab], ghost: [ghost], bench: [bench], debris: [...debris, broken]};
 const NONE = [];
 let hoverXY = null, flashId = null, flashT = 0, goal = null;
 const canGo = () => state.mode === 'dio' && !state.close && cuK < .05 && !!rtd.c && hero.visible && !dead && !view.classList.contains('modal') && menu.hidden;
@@ -1352,7 +1359,7 @@ const padEnd = () => { padV = null; knob.style.transform = ''; };
 pad.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); pad.setPointerCapture(e.pointerId); padMove(e); });
 pad.addEventListener('pointermove', e => { if (pad.hasPointerCapture(e.pointerId)) padMove(e); });
 pad.addEventListener('pointerup', padEnd); pad.addEventListener('pointercancel', padEnd); pad.addEventListener('lostpointercapture', padEnd);
-const ring = ['debris', 'shelf', 'mirror', 'relic', 'door', 'statue', 'bench'];
+const ring = ['debris', 'shelf', 'ghost', 'relic', 'door', 'statue', 'bench'];
 addEventListener('keydown', e => {
   if (state.mode !== 'fp' || e.target.tagName === 'INPUT') return;
   const cur = ring.indexOf(state.sel); let id = null;
@@ -1371,7 +1378,7 @@ const CU = {
   door: {near: [0, -4.4], r: 1.4, dir: [0, .2, 3.7], box: [[-1.65, 0, -5], [1.65, 4.1, -4.6]]},
   statue: {near: [4.1, -4.2], r: 1.4, dir: [0, .3, 3.25], box: [[3.0, 0, -4.95], [5.2, 3.32, -3.92]]},
   relic: {near: [-3.4, -4.4], r: 1.3, dir: [0, .45, 3.1], box: [[-4.55, 0, -4.99], [-2.25, 2.17, -4.37]]},
-  mirror: {near: [-5.3, -3.6], r: 1.2, dir: [2.5, .3, .3], box: [[-5.99, .9, -4.31], [-5.1, 3.03, -2.89]]},   // mirror + ghost merchant
+  ghost: {r: 1.3, dir: [1.4, .5, 2.6], get near() { return [ghost.position.x, ghost.position.z]; }, get box() { const x = ghost.position.x, z = ghost.position.z; return [[x - .6, .1, z - .4], [x + .6, 1.75, z + .4]]; }},   // follows the wandering merchant; she stands still while talked to
   shelf: {near: [-5.3, -.8], r: 1.5, dir: [3.4, .2, 0], box: [[-5.96, .66, -2.29], [-5.45, 2.95, .69]]},
   bench: {near: [4.6, .9], r: 1.3, dir: [-2, 1.15, 1.1], box: [[4.7, 0, -.1], [5.7, 1.45, 1.9]]},
   debris: {near: [-4.3, 3.0], r: 1.3, dir: [1.2, 1.4, 1.7], box: [[-4.95, 0, 2.4], [-3.65, .55, 3.6]]},
@@ -1388,6 +1395,7 @@ function cuFit() {  // free rects around the info panel and the bottom UI; the b
   if (ir.w < W * .6) x1 = ir.l - 8; else y0 = ir.b + 8;   // panel on the right, or across the top on a phone
   const rects = [[x1, y0, Math.min(top($('hint')), top($('act')), gi ? gi.t : H) - 8]];   // [right edge, top, bottom], left edge 0
   if (gi) rects.push([Math.min(x1, gi.l - 8), y0, top($('hint')) - 8]);   // beside the enchant panel
+  if (gi && gi.l + gi.w < W / 2) rects.push([x1, y0, top($('hint')) - 8, gi.l + gi.w + 8]);   // right of a panel on the left (the merchant's)
   const strip = cuSt.top && bp === $('gItem') && gi;   // the floating panel would cover the altar's item, so the slab and item go in the strip above it (too thin a strip: whole view, below)
   if (strip) rects.splice(0, rects.length, [W, 0, top($('act')) - 16 - bp.offsetHeight]);
   else if (cuSt.centre) rects.length = 0;   // whole view: the station sits in the screen centre
@@ -1395,8 +1403,8 @@ function cuFit() {  // free rects around the info panel and the bottom UI; the b
   fitCam.fov = 36; fitCam.aspect = W / H; fitCam.zoom = camera.zoom; fitCam.updateProjectionMatrix();
   let best = Infinity;
   for (const list of [rects, [[W, 0, H]]]) {   // whole view only if no free rect is usable
-    for (const [rx, ry0, ry1] of list) {
-      const fw = rx / W, fh = (ry1 - ry0) / H; if (fw < .15 || fh < (strip ? 40 / H : .15)) continue;   // the strip over the altar panel: worth it down to 40px, else the panel covers the item
+    for (const [rx, ry0, ry1, lx = 0] of list) {   // [right, top, bottom, left]
+      const fw = (rx - lx) / W, fh = (ry1 - ry0) / H; if (fw < .15 || fh < (strip ? 40 / H : .15)) continue;   // the strip over the altar panel: worth it down to 40px, else the panel covers the item
       cuDir.set(...cuSt.dir).normalize();
       let dist = 5;
       for (let k = 0; k < 6; k++) {   // a far camera can end up above the spike tips: look from lower until it is under them
@@ -1410,7 +1418,7 @@ function cuFit() {  // free rects around the info panel and the bottom UI; the b
         if (cuAt.y + cuDir.y * dist < ceilY(state.stage) - .9 || cuDir.y < .02) break;
         cuDir.y *= .6; cuDir.normalize();
       }
-      if (dist < best) { best = dist; cuPos.copy(cuAt).addScaledVector(cuDir, dist); cuOff = [W / 2 - rx / 2, H / 2 - (ry0 + ry1) / 2]; }
+      if (dist < best) { best = dist; cuPos.copy(cuAt).addScaledVector(cuDir, dist); cuOff = [W / 2 - (lx + rx) / 2, H / 2 - (ry0 + ry1) / 2]; }
     }
     if (best < Infinity) break;
   }
@@ -1418,7 +1426,7 @@ function cuFit() {  // free rects around the info panel and the bottom UI; the b
 function closeUp(id) {
   if (id) { if (!state.close) sfx('open'); state.close = id; cuSt = CU[id]; keys.clear(); moveTo = goal = null; path = []; select(id); }
   else if (state.close) { sfx('close'); state.close = null; $('info').hidden = true; state.sel = null; for (const k in tags) tags[k].setAttribute('aria-pressed', 'false'); showEnchant(); dispatchEvent(new Event('room-sel')); }
-  view.classList.toggle('close', !!state.close);
+  view.classList.toggle('close', !!state.close); view.dataset.close = state.close || '';   // CSS: the merchant's panel moves left, off her
   dockEnchant(state.close === 'altar');
 }
 function dockEnchant(float) {  // altar close-up: the option slots float under the item on the altar instead of the bottom panel, the consumable slots ride along beside its button
@@ -1485,8 +1493,12 @@ function frame(t) {
   if (!reduce) {
     flames.forEach(o => { const n = .82 + .18 * Math.sin(s * 11 + o.ph) * Math.sin(s * 7.3 + o.ph * 2); o.l.intensity = o.base * n; o.h = 6 * n + .714; });
     item.position.y = 1.15 + Math.sin(s * 1.6) * .05;
-    ghost.material.opacity = .86 + .1 * Math.sin(s * 2);   // mostly solid: at half opacity the bright mirror behind her washed her navy hair out to white
-    shineTex.offset.x = (s * .08) % 1; shine.material.opacity = .26 + .08 * Math.sin(s * 1.3);
+    ghost.material.opacity = .86 + .1 * Math.sin(s * 2);   // mostly solid: at half opacity the bloom washed her navy hair out to white
+    if (ghost.visible) {   // she drifts slowly about the corner, two slow sines per axis so the path never quite repeats; still while talked to
+      if (state.close !== 'ghost') ghostT += dt;
+      ghost.position.set(-4.7 + .6 * Math.sin(ghostT * .21) + .25 * Math.sin(ghostT * .53 + 1), .9 + .06 * Math.sin(s * 1.7), -3.55 + .4 * Math.sin(ghostT * .17 + 2) + .15 * Math.sin(ghostT * .41));
+      ghostL.position.set(ghost.position.x + .3, 1.6, ghost.position.z + .3);
+    }
     relics.forEach((g, i) => g.material.color.setScalar(.8 + .2 * Math.sin(s * 2 + i)));
     setLine.material.color.setHSL(.52, 1, .55 + .15 * Math.sin(s * 3));
     mouth.material.emissiveIntensity = 2.5 + Math.sin(s * 2) * .8 + mouthFlash * 6;
@@ -1544,7 +1556,7 @@ function frame(t) {
     const act = $('act');
     if (state.mode === 'dio' && rtd.c && !state.close && !dead) {
       let best = null, bd = 1e9;
-      for (const id in CU) { const c = CU[id], d = Math.hypot(hero.position.x - c.near[0], hero.position.z - c.near[1]); if (d < c.r && d < bd) { bd = d; best = id; } }
+      for (const id in CU) { if (id === 'ghost' && !ghost.visible) continue; const c = CU[id], d = Math.hypot(hero.position.x - c.near[0], hero.position.z - c.near[1]); if (d < c.r && d < bd) { bd = d; best = id; } }
       state.near = cuK < .05 ? best : null;
     } else if (!state.close) state.near = null;
     const ft = state.close ? '' : fText(state.near); actF = !!ft;
@@ -1571,7 +1583,7 @@ function frame(t) {
     const w = view.clientWidth, h = view.clientHeight, vr = view.getBoundingClientRect(), y0 = $('top').offsetTop + $('top').offsetHeight + 4, L = [];
     ST.forEach(st => {
       v.set(...st.at()).project(camera);
-      const b = tags[st.id], show = (state.tags || st.id === state.near || st.id === hov) && v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05;
+      const b = tags[st.id], show = (state.tags || st.id === state.near || st.id === hov) && (st.id !== 'ghost' || ghost.visible) && v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05;
       b.style.display = show ? '' : 'none';
       if (show) L.push({b, w: b.offsetWidth, h: b.offsetHeight, x: (v.x + 1) / 2 * w, y: (1 - v.y) / 2 * h});
     });

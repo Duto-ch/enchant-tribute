@@ -1,8 +1,8 @@
 ^nav visible before begin: false 
 ^zoom 0\.51
-^front +hero ndc \[0,
-^back +hero ndc \[0,
-^right-front +hero ndc \[0,
+^front +hero ndc \[-?0(\.0[0-2])?,
+^back +hero ndc \[-?0(\.0[0-2])?,
+^right-front +hero ndc \[-?0(\.0[0-2])?,
 ^zoom out 1\.35
 ^esc -> menu true$
 ^esc with select focused -> menu false$

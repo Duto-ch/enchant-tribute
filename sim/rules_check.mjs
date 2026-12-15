@@ -45,7 +45,7 @@ for (let seed = 1; seed <= 3000; seed++) {
     assert.ok(++guard < 5000, 'stuck');
     if (G.phase === 'rev') { G.chooseRev(G.offers[0]); continue; }
     if (shopped !== G.stage) {   // stage start: the merchant (3, 6, ..), then the jailer, his one reroll, the jailer again
-      shopped = G.stage; assert.equal(!!G.slots, G.stage % 3 === 0 && G.stage < 20); assert.equal(new Set(G.jail.map(c => c.x)).size, 3);
+      shopped = G.stage; assert.equal(!!G.slots, G.stage === 1 || G.stage % 3 === 0 && G.stage < 20); assert.equal(new Set(G.jail.map(c => c.x)).size, 3);
       G.slots?.forEach((_, i) => G.buy(i)); { const g0 = G.G, rc = G.jailRerollCost(); assert.ok(G.jailReroll() === (g0 >= rc)); if (g0 >= rc) assert.ok(G.G === g0 - rc && !G.jailReroll()); } G.jail.forEach((_, i) => G.jailBuy(i));
     }
     if (G.floor.length) {

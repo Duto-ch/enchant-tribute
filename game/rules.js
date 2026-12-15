@@ -251,7 +251,7 @@ export class Game {
     this.floor = Array.from({length: n}, () => this.newItem());
     this.phase = 'play'; this.say(`스테이지 ${this.stage}: 목표 ${Math.round(this.target)}G, 아이템 ${this.floor.length}개`);
     this.jail = this.rollJail(); this.jailRerolls = JAIL_REROLLS;
-    if (this.stage % 3 === 0 && this.stage < 20) this.openShop();
+    if (this.stage === 1 || this.stage % 3 === 0 && this.stage < 20) this.openShop();   // stage 1: shortcut: a preview so the designer can see the merchant, drop it once checked (index.html apply too)
   }
 
   // ----- play: move items between floor, altar, storage and the tribute pile
@@ -449,7 +449,7 @@ export class Game {
         this.slots.push({kind: k, x: it, base: PRICE[opt ? '장비+옵션' : '장비'], max: 3, n: 0});
       }
     }
-    this.say('거울이 흐려지고 유령 상인이 나타났다');
+    this.say('유령 상인이 나타났다');
   }
   price(c) {
     if (c.kind === '유물' && this.freeRelic) return 0;

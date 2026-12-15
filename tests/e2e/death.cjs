@@ -13,7 +13,7 @@ const SP = require('path').join(__dirname, 'out') + '/'; require('fs').mkdirSync
   console.log('close before:', await p.evaluate(() => room.state.close));
   const t0 = Date.now();
   await p.click('#pStation [data-a=confirm]');
-  for (const ms of [300, 1300, 2000, 2600, 3200, 4000, 5800]) {
+  for (const ms of [300, 1300, 2000, 2600, 3200, 4000, 5800, 8000]) {
     await p.waitForTimeout(ms - (Date.now() - t0));
     const s = await p.evaluate(() => ({close: room.state.close, dead: !!__d.dead, hero: __d.hero.visible, cy: +__d.cy.toFixed(2), pool: __d.pool.visible ? +__d.pool.scale.x.toFixed(2) : 0, over: !document.getElementById('over').hidden, modal: !document.getElementById('pModal').hidden}));
     console.log(String(ms).padStart(5), JSON.stringify(s));

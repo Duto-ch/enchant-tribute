@@ -126,15 +126,15 @@ function render() {
 `;
   {
     const st = $('pStation'), at = play ? S.close : null;
-    const stWas = st.hidden; st.hidden = !['shelf', 'statue', 'door', 'mirror'].includes(at);
+    const stWas = st.hidden; st.hidden = !['shelf', 'statue', 'door', 'ghost'].includes(at);
     if (at === 'shelf') st.innerHTML = `<h3>보관 선반 <small>${g.storage.length} / ${g.storageCap()}</small></h3>${hand('store', g.canStore(held), '선반이 가득 찼다')}
       ${g.storage.map(x => row(x, 'take')).join('') || '<p class="dim">비었다 · 세트 문장 아이템을 모아 두는 곳</p>'}
       ${g.storage.length ? `<p class="dim">${hi ? '손이 비어야 꺼낼 수 있습니다' : '고르면 손에 들고 나옵니다 · 한 번 부여해야 상납할 수 있습니다'}</p>` : ''}`;
     else if (at === 'statue') st.innerHTML = hand('tribute', g.canTribute(held), '한 번 부여해야 상납할 수 있다') + pileHtml;
     else if (at === 'door') { const p = g.jailCost(); st.innerHTML = `<h3>간수 <small>문 너머 · 보유 ${G(g.G)}</small></h3>${g.jail.map((c, i) => ware(c, 'jbuy', i, p)).join('')}
       <div class="mAct"><button data-a="jreroll" ${g.jailRerolls && g.G >= g.jailRerollCost() ? '' : 'disabled'}>다른 물건 보여 줘 (−${G(g.jailRerollCost())}, 남은 ${g.jailRerolls}회)</button></div><p class="dim">문 너머 보이지 않는 곳에서 간수가 몰래 들여온 소모품. 스테이지마다 바뀝니다.</p>`; }
-    else if (at === 'mirror') st.innerHTML = g.slots ? `<h3>유령 상인 <small>보유 ${G(g.G)}${g.freeRelic ? ` · 유물 무료 ${g.freeRelic}회` : ''}</small></h3>${g.slots.map((c, i) => ware(c, 'buy', i, g.price(c))).join('')}<p class="dim">이번 스테이지 동안만 머뭅니다. 장비는 사면 바로 바닥에 놓입니다.</p>`
-      : '<h3>유령 거울</h3><p class="dim">거울이 조용하다. 유령 상인은 3, 6, 9…스테이지에 나타납니다.</p>';
+    else if (at === 'ghost') st.innerHTML = g.slots ? `<h3>유령 상인 <small>보유 ${G(g.G)}${g.freeRelic ? ` · 유물 무료 ${g.freeRelic}회` : ''}</small></h3>${g.slots.map((c, i) => ware(c, 'buy', i, g.price(c))).join('')}<p class="dim">이번 스테이지 동안만 머뭅니다. 장비는 사면 바로 바닥에 놓입니다.</p>`
+      : '<h3>유령 상인</h3><p class="dim">유령 상인은 3, 6, 9…스테이지에 나타납니다.</p>';
     if (stWas && !st.hidden) pop(st);
   }
   // altar panel: the room's own enchant panel (#gItem), shown while the altar is called up
@@ -225,7 +225,7 @@ function modal() {
       <li>부여할 때마다 <b>파괴 확률</b>이 쌓입니다(성공하면 조금, 실패하면 많이). 실패하면 옵션 하나의 티어가 내려갑니다. 부서진 아이템은 사라집니다.</li>
       <li>다 된 아이템은 제단에서 다시 <b>F</b>로 들어 <b>상납 창구</b>나 <b>보관 선반</b>으로 가져가 <b>스페이스바</b>로 창을 열어 상납하거나 보관합니다. 바닥과 제단을 비운 뒤 상납 창구에서 상납을 확정하세요. 합계가 목표액에 못 미치면 가시 천장이 떨어집니다.</li>
       <li>이동은 <b>WASD</b>나 바닥 클릭, 터치 화면에서는 왼쪽 아래 <b>패드</b>입니다. 제단·창구·선반 같은 장소에 마우스를 올리면 테두리가 빛나고, 누르면 그곳까지 걸어가 창을 엽니다. <b>Esc</b>(터치 화면은 아래 <b>메뉴</b> 단추)로 화면 효과·캐릭터 메뉴를 엽니다.</li>
-      <li>목표액을 넘긴 만큼의 25%가 G로 들어옵니다. <b>봉인된 문</b> 너머의 <b>간수</b>가 매 스테이지 소모품 3개를 몰래 팔고, 3·6·9…스테이지에는 <b>유령 거울</b>에 상인이 나타나 유물·장비를 팝니다.</li>
+      <li>목표액을 넘긴 만큼의 25%가 G로 들어옵니다. <b>봉인된 문</b> 너머의 <b>간수</b>가 매 스테이지 소모품 3개를 몰래 팔고, 3·6·9…스테이지에는 <b>유령 상인</b>이 방 안을 떠돌며 유물·장비를 팝니다. 다가가서 말을 거세요.</li>
       <li>2스테이지부터 스테이지 시작 때 <b>계시</b> 하나를 고릅니다. 같은 <b>세트 문장</b>의 다른 부위를 함께 상납하면 배수가 붙습니다.</li>
       <li>봉인 20개를 모두 풀면 해방입니다.</li>
     </ul><div class="mAct"><button data-a="begin">시작</button></div>`;

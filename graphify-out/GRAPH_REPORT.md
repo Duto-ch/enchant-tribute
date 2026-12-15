@@ -1,7 +1,7 @@
 # Graph Report - enchant-tribute  (2026-12-15)
 
 ## Corpus Check
-- 32 files · ~51,967 words
+- 32 files · ~52,354 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: (none) 2, .orig 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 277,964 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `478054cc`
+- Built from commit: `4d7389af`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -30,10 +30,10 @@
 - ref_playwright
 - 아이콘과 배포 문서
 - 세트 옵션
-- 보호 두루마리
 - enchant-tribute
+- 흐린 문양
 - 시드 난수
-- 별똥별 파편
+- 하드 모드 디버프
 - run.sh
 - sfx.js
 
@@ -56,10 +56,10 @@
   game/index.html → game/rules.js
 - `마법 부여 이름 규칙` --conceptually_related_to--> `마법 부여`  [INFERRED]
   docs/naming.md → README.md
+- `시뮬 봇 전략` --conceptually_related_to--> `밸런스 시뮬레이터`  [INFERRED]
+  docs/hard_mode_debuffs.md → README.md
 - `소모품 목록` --conceptually_related_to--> `상인 가격 규칙`  [INFERRED]
   docs/relics_consumables.md → README.md
-- `마법 부여 이름 규칙` --references--> `무기고 열쇠`  [AMBIGUOUS]
-  docs/naming.md → docs/relics_consumables.md
 
 ## Import Cycles
 - None detected.
@@ -130,15 +130,15 @@ Nodes (11): pb_import 아이콘 가져오기, pixelbanana-skills, 장비 아이�
 Cohesion: 0.33
 Nodes (7): 문장 덧칠, 세트 옵션, 수집가의 문장, 혈통서, 결속, 문장의 메아리, 혈맹
 
-### Community 14 - "보호 두루마리"
+### Community 14 - "enchant-tribute"
 Cohesion: 0.50
 Nodes (5): 세 번째 저주, 얇은 두루마리, 잠든 부적, 보호 두루마리, 수호의 부적
 
-### Community 15 - "enchant-tribute"
+### Community 15 - "흐린 문양"
 Cohesion: 0.50
 Nodes (3): 흐린 문양, 응축된 마나, 도약
 
-### Community 17 - "별똥별 파편"
+### Community 17 - "하드 모드 디버프"
 Cohesion: 1.00
 Nodes (3): 별똥별 파편, 유니크 옵션, 별의 속삭임
 
@@ -153,13 +153,13 @@ Nodes (5): ambience(), noise(), opt(), tone(), wake()
   docs/hard_mode_debuffs.md · relation: conceptually_related_to
 - `깎여 나가는 실패` → `마법 부여 이름 규칙`  [AMBIGUOUS]
   docs/naming.md · relation: references
+- `녹슨 자물쇠` → `마법 부여 이름 규칙`  [AMBIGUOUS]
+  docs/naming.md · relation: references
 - `고물상의 저울` → `마법 부여 이름 규칙`  [AMBIGUOUS]
   docs/naming.md · relation: references
 - `고물 줍기` → `마법 부여 이름 규칙`  [AMBIGUOUS]
   docs/naming.md · relation: references
 - `굳은 손` → `마법 부여 이름 규칙`  [AMBIGUOUS]
-  docs/naming.md · relation: references
-- `마법 부여 이름 규칙` → `녹슨 자물쇠`  [AMBIGUOUS]
   docs/naming.md · relation: references
 - `마법 부여 이름 규칙` → `무기고 열쇠`  [AMBIGUOUS]
   docs/naming.md · relation: references

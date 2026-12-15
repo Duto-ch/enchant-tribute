@@ -6,7 +6,7 @@
 ^hover debris +-> debris$
 ^hover door +-> door$
 ^hover relic +-> relic$
-^hover mirror +-> mirror$
+^hover ghost +-> ghost$
 ^hover floor -> (altar|null)$
 ^after click: goal shelf close null$
 ^arrived: close shelf 

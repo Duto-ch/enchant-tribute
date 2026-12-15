@@ -15,6 +15,8 @@
 #pLog p:last-child{color:var(--ink)}
 #pAltar{position:absolute;z-index:3;left:50%;bottom:72px;transform:translateX(-50%);width:min(460px,calc(100% - 24px));max-height:calc(100% - var(--top,64px) - 110px);overflow:hidden auto}
 #view.play #pAltar{display:none!important}
+/* top bar: the tribute-progress and new-option boxes are left out of the game screen */
+#hud>.hs:has(#gProg),#hud>.hs:has(#hTier){display:none}
 #gItemI img{width:72%;height:auto;aspect-ratio:1;image-rendering:pixelated;object-fit:contain}
 #gItem .gOpts li:has(>button){padding:0;background:none;border:0;box-shadow:none}
 #gItem .gOpts li>button{width:100%;min-height:36px;padding:2px 6px}
@@ -110,7 +112,7 @@ img.fx5{filter:drop-shadow(0 0 6px var(--fxc)) drop-shadow(0 0 3px #fff);animati
 /* smallest portrait screen: the whole UI shrinks so the room shows as much as it can */
 @container (max-width:360px){
 #view.port #top{left:6px;right:6px;top:6px}
-#view.port #hud{gap:3px}
+#view.port #hud{gap:6px 10px}
 #view.port .hs{padding:2px 6px;gap:0 6px}
 #view.port .hs>span{font-size:12px}
 #view.port .hs>b{font-size:14px}
@@ -150,7 +152,7 @@ img.fx5{filter:drop-shadow(0 0 6px var(--fxc)) drop-shadow(0 0 3px #fff);animati
 #view.port #over{font-size:24px}
 }
 /* portrait screen (a tall window, #view.port): the panels re-flow for a tall, narrow screen */
-#view.port #hud{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#view.port #hud{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px}
 #view.port #hud>.hs:first-child{grid-column:1/-1}
 #view.port #info{left:12px;right:12px;width:auto}
 #view.port #play{grid-template-columns:minmax(0,1fr);align-content:start;overflow:auto}

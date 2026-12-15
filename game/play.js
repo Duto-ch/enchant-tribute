@@ -50,7 +50,7 @@ const consIcon = c => CICON[c] ||= room.icon(...room.SP[/물약|마나|가루|�
 for (const id of ['stage', 'risk', 'hard', 'fall']) { const el = $(id), grp = el.closest('.grp'); (id === 'stage' || id === 'risk' ? grp : el).style.display = 'none'; }
 
 let g, intro = true, lastAltar = -1, overAt = 0, runN = 0, logKey = '', logTok = 0;
-// the top-centre stage panel (#pLog): shown for 3 s when a stage begins, then dissolves away in 2x2 pixel blocks
+// the top-centre stage panel (#pLog): shown for 3 s when a stage begins, then dissolves away in 8x8 pixel blocks
 function stageLog() {
   const key = g.phase === 'play' && !intro ? `${runN}|${g.stage}` : '';
   if (!key || key === logKey) return; logKey = key;
@@ -63,14 +63,14 @@ function dissolveOut(el, tok) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return el.classList.add('gone');
   const w = el.offsetWidth + 8, h = el.offsetHeight + 8, c = document.createElement('canvas'), x = c.getContext('2d');
   c.width = w; c.height = h; x.fillRect(0, 0, w, h);
-  const cw = Math.ceil(w / 2), cells = [...Array(cw * Math.ceil(h / 2)).keys()];
+  const B = 8, cw = Math.ceil(w / B), cells = [...Array(cw * Math.ceil(h / B)).keys()];
   for (let i = cells.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [cells[i], cells[j]] = [cells[j], cells[i]]; }
   el.style.setProperty('--dw', w + 'px'); el.style.setProperty('--dh', h + 'px');
   const N = 16; let n = 0;
   const step = () => {
     if (tok !== logTok) return;
     const a = Math.floor(cells.length * n / N), b = Math.floor(cells.length * (n + 1) / N);
-    for (let i = a; i < b; i++) x.clearRect(cells[i] % cw * 2, (cells[i] / cw | 0) * 2, 2, 2);
+    for (let i = a; i < b; i++) x.clearRect(cells[i] % cw * B, (cells[i] / cw | 0) * B, B, B);
     el.style.setProperty('--dm', `url(${c.toDataURL()})`); el.classList.add('dis');
     if (++n < N) setTimeout(step, 40); else { el.classList.add('gone'); el.classList.remove('dis'); }
   };

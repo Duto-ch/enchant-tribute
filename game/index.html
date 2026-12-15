@@ -39,7 +39,7 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
 #top{position:absolute;left:12px;right:12px;top:12px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:stretch;pointer-events:auto}
 /* the prototype's title is not part of the game screen: kept for screen readers only, so the status boxes take the whole top bar */
 h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0}
-#hud{flex:1 1 480px;display:flex;flex-wrap:wrap;gap:6px}
+#hud{flex:1 1 480px;display:flex;flex-wrap:wrap;gap:12px 32px}
 .hs{flex:1 1 104px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 8px;padding:4px 10px;background:var(--win);border:2px solid #000;box-shadow:inset 0 0 0 2px var(--wine),var(--ab,0 0 #0000)}
 .hs.wide{flex:2 1 150px}
 .hs[hidden]{display:none}
@@ -82,6 +82,11 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);w
 @media(prefers-reduced-motion:reduce){#view.glitch #ui,#view.glitchLo #ui{animation:none}}
 #act{position:absolute;z-index:3;transform:translate(-50%,-100%);font:16px/1.2 var(--f);color:var(--hi);background:var(--win);border:2px solid #000;border-radius:0;box-shadow:inset 0 0 0 2px var(--hi),3px 3px 0 rgba(0,0,0,.6),var(--ab,0 0 #0000);padding:4px 10px;min-height:32px;white-space:nowrap}
 #act[hidden]{display:none}
+/* where a floor click sends the character: a pixel ring on the floor that settles and fades */
+#clickMark{position:absolute;left:0;top:0;width:32px;height:16px;margin:-8px 0 0 -16px;pointer-events:none;background:0 0/100% 100% no-repeat;image-rendering:pixelated;opacity:0;filter:drop-shadow(0 0 3px rgba(255,111,140,.6))}
+#clickMark.on{animation:markIn .8s steps(8) forwards}
+@keyframes markIn{0%{opacity:1;transform:scale(1.8)}40%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){#clickMark.on{animation:markFade .8s steps(1) forwards}@keyframes markFade{0%{opacity:1}100%{opacity:0}}}
 #act kbd{font:inherit;color:#fff}
 #act span{display:block}
 #act span+span{margin-top:6px}
@@ -874,7 +879,7 @@ const ceil = new THREE.Group(); scene.add(ceil);
 const slab = new THREE.Mesh(new THREE.BoxGeometry(W, .4, D), mat(ironTex)); slab.position.y = .2; slab.receiveShadow = true; ceil.add(slab);
 const spikes = [];
 for (let x = -W / 2 + .5; x < W / 2; x += .75) for (let z = -D / 2 + .5; z < D / 2; z += .75) if (Math.abs(x) > .9 || Math.abs(z - .4) > .9) spikes.push([x, z]);
-const spikeM = new THREE.InstancedMesh(new THREE.ConeGeometry(.15, .75, 4), new THREE.MeshStandardMaterial({color: 0x8a8696, metalness: .7, roughness: .35}), spikes.length);
+const spikeM = new THREE.InstancedMesh(new THREE.ConeGeometry(.27, .75, 4), new THREE.MeshStandardMaterial({color: 0x8a8696, metalness: .7, roughness: .35}), spikes.length);
 const tmp = new THREE.Object3D();
 spikes.forEach(([x, z], i) => { tmp.position.set(x, -.37, z); tmp.rotation.set(Math.PI, rnd(), 0); tmp.updateMatrix(); spikeM.setMatrixAt(i, tmp.matrix); });
 spikeM.castShadow = true; ceil.add(spikeM);
@@ -1286,6 +1291,22 @@ view.addEventListener('pointermove', e => { hoverXY = e.pointerType === 'mouse' 
 view.addEventListener('pointerleave', () => { hoverXY = null; });
 // left click on the floor: the character walks there (on touch screens the pad moves it instead)
 const clickRay = new THREE.Raycaster(), clickNdc = new THREE.Vector2(), floorPl = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), clickHit = new THREE.Vector3();
+// click marker: follows the clicked floor point on screen while it fades, so camera panning keeps it on the spot
+const clickMark = document.createElement('i'); clickMark.id = 'clickMark'; ($('ui') || view).prepend(clickMark);
+let markP = null, markT = 0; const markV = new THREE.Vector3();
+function markLoop() {
+  if (!markP) return;
+  if (performance.now() - markT > 800) { markP = null; clickMark.classList.remove('on'); return; }
+  markV.copy(markP).project(camera);
+  clickMark.style.left = ((markV.x + 1) / 2 * view.clientWidth).toFixed(1) + 'px'; clickMark.style.top = ((1 - markV.y) / 2 * view.clientHeight).toFixed(1) + 'px';
+  requestAnimationFrame(markLoop);
+}
+function showMark(x, z) {
+  if (!clickMark.style.backgroundImage) clickMark.style.backgroundImage = pixRing(16, ['#000', '#ff6f8c', '#ff6f8c', '#000'], 'transparent');
+  const was = markP; markP = new THREE.Vector3(x, .02, z); markT = performance.now();
+  clickMark.classList.remove('on'); void clickMark.offsetWidth; clickMark.classList.add('on');
+  if (!was) markLoop();
+}
 view.addEventListener('pointerup', e => {
   const d = drag; drag = null;
   if (!d || d.rot || e.button !== 0 || !canGo() || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6) return;
@@ -1294,7 +1315,9 @@ view.addEventListener('pointerup', e => {
   if (touch) return;
   goal = null;
   if (clickRay.ray.intersectPlane(floorPl, clickHit)) {
-    path = findPath(hero.position.x, hero.position.z, Math.max(-5.3, Math.min(5.3, clickHit.x)), Math.max(-4.4, Math.min(4.6, clickHit.z))) || [];
+    const tx = Math.max(-5.3, Math.min(5.3, clickHit.x)), tz = Math.max(-4.4, Math.min(4.6, clickHit.z));
+    path = findPath(hero.position.x, hero.position.z, tx, tz) || [];
+    showMark(tx, tz);
     moveTo = path.shift() || null;
   }
 });
@@ -1461,7 +1484,7 @@ function frame(t) {
     mouth.material.emissiveIntensity = 2.5 + Math.sin(s * 2) * .8 + mouthFlash * 6;
     const cf = .82 + .18 * Math.sin(s * 3.1) * Math.sin(s * 1.7 + 1); cellL.intensity = 6 * cf; cellM.color.setScalar(.75 + .25 * cf);
   }
-  altarL.intensity = 5 + state.risk / 9; updatePlace(dt); updateFx(s);
+  altarL.intensity = 5 + state.risk / 9; updatePlace(dt); updateFx(s); updateRim(s);
   if (!reduce) vhs.uniforms.time.value = s;
   if (glitch.enabled && !reduce) glitch.uniforms.time.value = s;
   if (vhs.enabled && !reduce) {  // UI band follows the shader's tracking band (uv y = 1 - fract(t * .07))
@@ -1503,8 +1526,10 @@ function frame(t) {
     camera.lookAt(v.add(camera.position));
   }
   if (shake) camera.position.add(new THREE.Vector3((Math.random() - .5) * shake, (Math.random() - .5) * shake, 0));
-  const ol = flashT > performance.now() ? flashId : hoverXY && canGo() ? stationAt(hoverXY.x, hoverXY.y) : null;
-  outline.selectedObjects = ol ? PICK[ol] : NONE; renderer.shadowMap.needsUpdate = true;
+  hovItem = hoverXY && canGo() ? itemAt(hoverXY.x, hoverXY.y) : null;   // a floor item under the mouse: rimmed and named (it wins over the station behind it)
+  const hov = hovItem == null && hoverXY && canGo() ? stationAt(hoverXY.x, hoverXY.y) : null;   // the station under the mouse: outlined and named like the one the character stands at
+  const olIds = flashT > performance.now() ? [flashId] : [...new Set([hov, !state.close && state.near].filter(Boolean))];   // the hovered station and the one the character stands at both keep their outline
+  outline.selectedObjects = olIds.length ? olIds.flatMap(i => PICK[i]) : NONE; renderer.shadowMap.needsUpdate = true;
   snapHero(); snapFlames(); composer.render(); crt.uniforms.on.value = crt.enabled ? 1 : 0; crt.render(renderer, null, composer.readBuffer);
   // interact prompt
   {
@@ -1517,9 +1542,9 @@ function frame(t) {
     const ft = state.close ? '' : fText(state.near); actF = !!ft;
     if (state.close) { act.hidden = false; act.classList.add('back'); setAct('E 돌아가기'); }
     else if (ft || state.near) {
-      const verb = carried != null && {shelf: 'E 보관 · ', statue: 'E 상납 · '}[state.near] || 'E 살펴보기 · ';   // carrying: the shelf and the tribute window take it
-      act.hidden = false; act.classList.remove('back'); setAct([ft, state.near && verb + ST.find(x => x.id === state.near).name].filter(Boolean));
-      v.set(hero.position.x, 2.5, hero.position.z).project(camera);
+      const verb = carried != null && {shelf: 'E 보관', statue: 'E 상납'}[state.near] || 'E 살펴보기';   // carrying: the shelf and the tribute window take it
+      act.hidden = false; act.classList.remove('back'); setAct([ft, state.near && verb].filter(Boolean));
+      v.set(hero.position.x, 2.05, hero.position.z).project(camera);
       act.style.left = ((v.x + 1) / 2 * view.clientWidth) + 'px'; act.style.top = ((1 - v.y) / 2 * view.clientHeight) + 'px';
     } else act.hidden = true;
   }
@@ -1529,12 +1554,16 @@ function frame(t) {
     g.style.top = Math.max(4, Math.min((1 - v.y) / 2 * view.clientHeight + 6, $('act').offsetTop - 8 - g.offsetHeight)) + 'px';   // never under the back button
   }
   fitUI();
+  { const o = hovItem != null && floorItems.get(hovItem), on = !!o && !!o.name;   // name tag over the hovered floor item
+    itemTag.style.display = on ? '' : 'none';
+    if (on) { if (itemTag.textContent !== o.name) itemTag.textContent = o.name; v.set(o.s.position.x, o.s.position.y + ITEM_SZ / 2 + .08, o.s.position.z).project(camera); itemTag.style.left = ((v.x + 1) / 2 * view.clientWidth) + 'px'; itemTag.style.top = ((1 - v.y) / 2 * view.clientHeight) + 'px'; } }
   // labels: below the top bar, inside the view, pushed apart; hidden where a panel would cover them
-  if (state.tags) {
+  const labEl = $('labels'); labEl.hidden = !state.tags && !state.near && !hov && hovItem == null;   // tags off: only the station the character stands at shows its name
+  if (!labEl.hidden) {
     const w = view.clientWidth, h = view.clientHeight, vr = view.getBoundingClientRect(), y0 = $('top').offsetTop + $('top').offsetHeight + 4, L = [];
     ST.forEach(st => {
       v.set(...st.at()).project(camera);
-      const b = tags[st.id], show = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05;
+      const b = tags[st.id], show = (state.tags || st.id === state.near || st.id === hov) && v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05;
       b.style.display = show ? '' : 'none';
       if (show) L.push({b, w: b.offsetWidth, h: b.offsetHeight, x: (v.x + 1) / 2 * w, y: (1 - v.y) / 2 * h});
     });
@@ -1687,11 +1716,40 @@ function updatePlace(dt) {
 // F: pick up a landed floor item, carry it, and put it on the altar (or drop it where you stand)
 function nearItem() { let best = null, bd = .9; for (const [id, o] of floorItems) { if (o.b < 1 || id === carried) continue; const d = Math.hypot(hero.position.x - o.x, hero.position.z - o.z); if (d < bd) { bd = d; best = id; } } return best; }
 const nearAltar = () => Math.hypot(hero.position.x, hero.position.z - .4) < 1.9;
+// the item Space would pick up (a floor item nearby, else the altar's item) gets a pink pixel rim: a solid, slightly larger copy just behind it
+const mkRim = () => { const r = new THREE.Sprite(new THREE.SpriteMaterial({map: new THREE.Texture(), color: 0xff2bd6, transparent: true, alphaTest: .4, depthWrite: false, toneMapped: false}));
+  r.material.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\n\tdiffuseColor.rgb = diffuse;'); };
+  r.visible = false; room.add(r); return r; };
+const rim = mkRim(), rimH = mkRim();   // rimH: the floor item under the mouse
+let hovItem = null;
+const itemTag = document.createElement('span'); itemTag.className = 'tag'; itemTag.style.cssText = 'pointer-events:none;display:none'; $('labels').append(itemTag);
+function itemAt(x, y) {   // the landed floor item under the pointer
+  const r = view.getBoundingClientRect(); clickNdc.set((x - r.left) / r.width * 2 - 1, -(y - r.top) / r.height * 2 + 1);
+  clickRay.setFromCamera(clickNdc, camera);
+  let best = null, bd = Infinity;
+  for (const [id, o] of floorItems) { if (id === carried || o.b < 1 || !o.s.visible) continue; const h = clickRay.intersectObject(o.s)[0]; if (h && h.distance < bd) { bd = h.distance; best = id; } }
+  return best;
+}
+const _rd = new THREE.Vector3();
+function updateRim(t) {
+  let s = null;
+  if (canF() && carried == null) { const id = nearItem(); s = id != null ? floorItems.get(id).s : nearAltar() && item.visible && !placeA ? item : null; }
+  putRim(rim, s, t);
+  const h = hovItem != null ? floorItems.get(hovItem)?.s : null; putRim(rimH, h && h !== s ? h : null, t);
+}
+function putRim(rim, s, t) {
+  rim.visible = !!s && s.visible; if (!rim.visible) return;
+  const k = 1.16; rim.material.map = s.material.map; rim.material.rotation = s.material.rotation; rim.center.copy(s.center);
+  rim.scale.set(s.scale.x * k, s.scale.y * k, 1);
+  camera.getWorldDirection(_rd); rim.position.copy(s.position).addScaledVector(_rd, .03);
+  rim.position.x += (s.center.x - .5) * (k - 1) * s.scale.x; rim.position.y += (s.center.y - .5) * (k - 1) * s.scale.y;
+  rim.material.opacity = reduce ? 1 : .8 + .2 * Math.sin(t * 5);
+}
 const canF = () => state.mode === 'dio' && !state.close && rtd.c && hero.visible;
 function fText(near) {
   if (!canF()) return '';
-  if (carried != null) return nearAltar() ? 'Space 올려놓기 · 부여 제단' : near ? '' : 'Space 내려놓기';
-  const id = nearItem(); return id != null ? 'Space 줍기 · ' + floorItems.get(id).name : nearAltar() && item.visible ? 'Space 들기 · 제단 위 장비' : '';
+  if (carried != null) return nearAltar() ? 'Space 올려놓기' : near ? '' : 'Space 내려놓기';
+  const id = nearItem(); return id != null ? 'Space 줍기 · ' + floorItems.get(id).name : nearAltar() && item.visible ? 'Space 들기' : '';
 }
 function hold(id) {   // put a floor item the game just made (lifted off the altar, taken off the shelf) straight into the character's hands
   const o = floorItems.get(id); if (!o) return;

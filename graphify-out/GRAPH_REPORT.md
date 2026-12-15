@@ -1,7 +1,7 @@
 # Graph Report - enchant-tribute  (2026-12-15)
 
 ## Corpus Check
-- 31 files · ~49,564 words
+- 31 files · ~49,702 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: (none) 2, .orig 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 277,964 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `0c3499be`
+- Built from commit: `b1ff3058`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -26,7 +26,7 @@
 - Pages 배포
 - 석상의 계시
 - 유물 목록
-- 저주 거래
+- 마법 부여 이름 규칙
 - ref_playwright
 - 아이콘과 배포 문서
 - 세트 옵션
@@ -114,7 +114,7 @@ Nodes (19): 면죄부, 축복의 성배, 갈림길, 계열의 계시, 공허 계
 Cohesion: 0.18
 Nodes (14): 잠든 유물, 광기의 수정구, 무기고 열쇠, 배수 유물, 성장 유물, 순수의 결정, 쌓이는 금화, 원소 숭배 (+6 more)
 
-### Community 10 - "저주 거래"
+### Community 10 - "마법 부여 이름 규칙"
 Cohesion: 0.20
 Nodes (10): 과열된 마력, 바래는 광채, 견습생의 마법서, 고물상의 저울, 대마법사의 인장, 매듭 부적, 고물 줍기, 조화 (+2 more)
 

@@ -81,6 +81,7 @@
       for (let i = 0; i < 9; i++) tone(1800 + Math.random() * 3200, .12, {vol: .06, type: 'square', at: .02 + Math.random() * .4});
     },
     tribute: () => { tone(196, 1.2, {vol: .22, type: 'sine'}); tone(392, .9, {vol: .1, type: 'sine'}); tone(588, .6, {vol: .05, type: 'sine'}); },
+    untribute: () => { tone(392, .5, {to: 196, vol: .14, type: 'sine'}); tone(588, .3, {to: 294, vol: .05, type: 'sine'}); },   // the tribute bell, falling
     store: () => { noise(.08, {f: 400, vol: .2}); tone(330, .2, {vol: .08, type: 'sine'}); },
     pass: () => arp([392, 523, 659, 784], .09, {vol: .14, dur: .5}),
     forgiven: () => arp([523, 466], .15, {vol: .12, dur: .4}),
@@ -96,10 +97,10 @@
     drip: () => { tone(1500 * jit(), .09, {to: 520, vol: .07, type: 'sine'}); noise(.03, {f: 2500, type: 'bandpass', q: 3, vol: .03}); },
     win: () => { arp([523, 659, 784, 1047, 1319, 1568], .1, {vol: .14, dur: 1.2}); noise(2, {f: 5000, type: 'highpass', vol: .06, atk: .5}); },
   };
-  const last = {};
+  const last = {}, GAP = {drip: 4000};   // hard-mode drops fall every .2-.7 s: only one in several is heard
   window.sfx = name => {
     if (!ac || ac.state !== 'running' || set.mute || !S[name]) return;
-    const now = performance.now(); if (now - (last[name] || 0) < 40) return; last[name] = now;   // a burst of the same sound (count-up ticks) plays once per 40 ms
+    const now = performance.now(); if (now - (last[name] || 0) < (GAP[name] || 40)) return; last[name] = now;   // a burst of the same sound (count-up ticks) plays once per 40 ms
     S[name]();
   };
 

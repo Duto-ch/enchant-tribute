@@ -239,7 +239,7 @@ function modal() {
 const ACT = {
   begin() { intro = false; },
   take(d) { if (room.held() != null || !g.take(+d.id)) return; render(); room.hold(+d.id); },
-  untribute(d) { if (room.held() != null || !g.untribute(+d.id)) return; render(); room.hold(+d.id); },   // taken back out of the tribute pile, into the hands   // render first: the hold needs the new floor sprite
+  untribute(d) { if (room.held() != null || !g.untribute(+d.id)) return; sfx('untribute'); render(); room.hold(+d.id); },   // taken back out of the tribute pile, into the hands   // render first: the hold needs the new floor sprite
   sel: d => { g.sel = g.sel === d.o ? null : d.o; },
   enchant() {
     if (S.sel !== 'altar') return;
@@ -259,7 +259,7 @@ const ACT = {
 };
 gui.addEventListener('click', e => {
   const b = e.target.closest('[data-a]'); if (!b || b.disabled || !gui.contains(b)) return;
-  if (!['enchant', 'tribute', 'store', 'confirm', 'buy', 'rev', 'skip'].includes(b.dataset.a)) sfx('click');
+  if (!['enchant', 'tribute', 'untribute', 'store', 'confirm', 'buy', 'rev', 'skip'].includes(b.dataset.a)) sfx('click');
   ACT[b.dataset.a]?.(b.dataset); render();
 });
 addEventListener('room-sel', render);

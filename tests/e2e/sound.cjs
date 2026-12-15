@@ -7,7 +7,7 @@ const {chromium} = require('playwright');
   await p.goto('http://localhost:8765/', {waitUntil: 'networkidle', timeout: 60000});
   await p.waitForTimeout(1500);
   await p.click('[data-a=begin]'); await p.waitForTimeout(300);
-  const names = ['click', 'open', 'close', 'step', 'pick', 'drop', 'place', 'toss', 'swing', 'ok', 'up', 'fail', 'saved', 'break', 'tribute', 'store', 'pass', 'forgiven', 'rumble', 'crash', 'blood', 'card', 'cardPick', 'buy', 'tick', 'win', 'squeak', 'scurry', 'drip', 'unknown'];
+  const names = ['click', 'open', 'close', 'step', 'pick', 'drop', 'place', 'toss', 'swing', 'ok', 'up', 'fail', 'saved', 'break', 'tribute', 'untribute', 'store', 'pass', 'forgiven', 'rumble', 'crash', 'blood', 'card', 'cardPick', 'buy', 'tick', 'win', 'squeak', 'scurry', 'drip', 'unknown'];
   console.log('played', await p.evaluate(async ns => { for (const n of ns) { sfx(n); await new Promise(r => setTimeout(r, 30)); } return ns.length; }, names));
   await p.keyboard.press('Escape'); await p.waitForTimeout(200);
   await p.click('#mute'); await p.fill('#sfxVol', '30');

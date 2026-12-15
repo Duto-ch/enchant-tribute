@@ -92,7 +92,7 @@
     if (isNew) [1.5, 2.5, 3].forEach((r, i) => tone(Math.min(f0 * 8 * r, ny) / 2, .35 + .3 * k, {type: 'sine', vol: .03, at: .02 + sw + .06 + i * .07, bus}));   // a new option: three glints after the bloom
   }
 
-  // the room: a low, breathing wind (modelled on a reference space ambience, lowered to 150 Hz), plus the candles' crackle.
+  // the room: a low, breathing wind (modelled on a reference space ambience, lowered to 150 Hz).
   // It is rendered once, offline, into a 48 s stereo loop: every period in it divides 48 s and every noise buffer is 48 s long,
   // so after one settling pass the signal repeats exactly, and the second pass loops with no seam.
   const AMB_L = 48, AMB_SR = 24000, AMB_RMS = .021;   // .021: 30% of the level first previewed (asked for); the menu slider scales it further
@@ -128,8 +128,6 @@
     }
   }
   async function ambience() {
-    const crackle = () => { if (ac.state === 'running') noise(.02 + Math.random() * .03, {f: 1500 + Math.random() * 2500, type: 'bandpass', q: 3, vol: (.05 + Math.random() * .1) * .3, bus: ambBus}); setTimeout(crackle, 80 + Math.random() * 700); };   // *.3: same loudness as before the bus went from .3 to 1
-    crackle();
     const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!OAC) return;
     const oc = new OAC(2, 2 * AMB_L * AMB_SR, AMB_SR); buildAmb(oc);
     const p = oc.startRendering(), full = p && p.then ? await p : await new Promise(res => { oc.oncomplete = e => res(e.renderedBuffer); });   // old Safari: event, not promise

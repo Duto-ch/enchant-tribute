@@ -625,17 +625,16 @@ function useChar(id) {
   rtd.c = rtd.chars.find(c => c.id === id) || rtd.chars[0];
   hero.center.set(face < 0 ? rtd.c.pv[0] / 56 : 1 - rtd.c.pv[0] / 56, 1 - (rtd.c.foot + 1) / 40);
   rtd.anim = 'idle'; rtd.t0 = performance.now();
-  try { localStorage.setItem('room-proto-char', rtd.c.id); } catch (e) {}
 }
 Promise.all([fetch('rtd/chars.json').then(r => r.json()), loadImg('rtd/body.png'), loadImg('rtd/wpn.png'), loadImg('rtd/hand.png')]).then(([d, body, wpn, hand]) => {
   rtd.chars = d.chars; Object.assign(rtd.img, {body, wpn, hand});
   const sel = $('char');
   sel.innerHTML = rtd.chars.map(c => `<option value="${c.id}"></option>`).join('');
   [...sel.options].forEach((o, i) => o.textContent = rtd.chars[i].name + (rtd.chars[i].title ? ' · ' + rtd.chars[i].title : ''));
-  let saved = null; try { saved = localStorage.getItem('room-proto-char'); } catch (e) {}
-  sel.value = rtd.chars.some(c => c.id === saved) ? saved : 'arthur';
+  let saved = null; try { saved = localStorage.getItem('room-proto-char2'); } catch (e) {}   // char2: only a pick from the menu is saved (the old key also held the default)
+  sel.value = rtd.chars.some(c => c.id === saved) ? saved : 'greta';
   useChar(sel.value); sel.disabled = false; hero.visible = state.mode === 'dio';
-  sel.addEventListener('change', () => useChar(sel.value));
+  sel.addEventListener('change', () => { useChar(sel.value); try { localStorage.setItem('room-proto-char2', sel.value); } catch (e) {} });
 }).catch(() => { $('char').innerHTML = '<option>캐릭터를 못 불러옴</option>'; });
 
 // door with 20 seals

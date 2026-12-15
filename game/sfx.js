@@ -22,6 +22,9 @@
       ac = new AC();
       out = ac.createGain(); out.connect(ac.destination);
       fxBus = ac.createGain(); fxBus.connect(out);
+      { const cv = ac.createConvolver(), L = ac.sampleRate * 1.6 | 0, ib = ac.createBuffer(2, L, ac.sampleRate), wet = ac.createGain();   // every effect rings a little in the stone room
+        for (let c = 0; c < 2; c++) { const d = ib.getChannelData(c); for (let i = 0; i < L; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / L) ** 2.5; }
+        cv.buffer = ib; wet.gain.value = .22; fxBus.connect(cv).connect(wet).connect(out); }
       ambBus = ac.createGain(); ambBus.gain.value = 0; ambBus.connect(out);
       noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
       const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -34,35 +37,42 @@
 
   // an envelope: quick attack, exponential fall to silence over dur
   const env = (g, at, vol, dur, atk = .005) => { g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + atk); g.gain.exponentialRampToValueAtTime(.0001, at + dur); };
-  function tone(f, dur, {type = 'triangle', vol = .25, to = 0, at = 0, bus = fxBus} = {}) {
+  function tone(f, dur, {type = 'sine', vol = .25, to = 0, at = 0, atk = .005, bus = fxBus} = {}) {
     const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain();
     o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
-    env(g, t, vol, dur); o.connect(g).connect(bus); o.start(t); o.stop(t + dur + .05);
+    env(g, t, vol * lvl, dur, atk); o.connect(g).connect(bus); o.start(t); o.stop(t + dur + .05);
   }
   function noise(dur, {f = 1000, to = 0, type = 'lowpass', q = 1, vol = .3, at = 0, atk = .005, bus = fxBus} = {}) {
     const t = ac.currentTime + at, s = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain();
     s.buffer = noiseBuf; s.loop = true; s.playbackRate.value = .8 + Math.random() * .4;
     fl.type = type; fl.Q.value = q; fl.frequency.setValueAtTime(f, t); if (to) fl.frequency.exponentialRampToValueAtTime(to, t + dur);
-    env(g, t, vol, dur, atk); s.connect(fl).connect(g).connect(bus); s.start(t, Math.random()); s.stop(t + dur + .05);
+    env(g, t, vol * lvl, dur, atk); s.connect(fl).connect(g).connect(bus); s.start(t, Math.random()); s.stop(t + dur + .05);
   }
-  const arp = (fs, step, o) => fs.forEach((f, i) => tone(f, o.dur || .3, {...o, at: (o.at || 0) + i * step}));
-  const jit = () => .94 + Math.random() * .12;   // small pitch drift so repeats do not sound mechanical
+  // a small shimmer: the enchant sound's partial bank in miniature (each partial a pair beating a few Hz apart), swelling in over sw and fading over dur
+  const SHIM = [[1, 0], [1.249, -6], [1.988, -2], [2.766, -7], [4.017, -9], [8.07, -6]];
+  function shim(f0, {dur = .8, vol = .3, sw = .08, at = 0} = {}) {
+    const t = ac.currentTime + at + .005, ny = ac.sampleRate / 2 - 800;
+    for (const [r, db] of SHIM) {
+      const f = f0 * r; if (f > ny) continue;
+      const a = vol * lvl * .25 * 10 ** (db / 20), pk = t + sw * (r > 3 ? .6 : 1), end = pk + dur / (1 + r * .15);
+      for (const side of [-1, 1]) {
+        const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f + side * (1.5 + f * .004);
+        g.gain.setValueAtTime(.00001, t); g.gain.exponentialRampToValueAtTime(a, pk); g.gain.exponentialRampToValueAtTime(.00001, end);
+        o.connect(g).connect(fxBus); o.start(t); o.stop(end + .05);
+      }
+    }
+  }
+  const jit = () => .94 + Math.random() * .12;
+  let lvl = 1;   // the playing sound's level trim (LV below), applied by tone, noise and shim   // small pitch drift so repeats do not sound mechanical
 
   // an option enchanted (sfx('opt', {t: tier, isNew})): rebuilt from a reference pickup sound, no hit.
   // 15 shimmering partials (each a pair beating a few Hz apart) swell in over ~.25 s, bloom and fade by ~1.5 s over a 47 Hz sub,
   // a thin air wash and glitter grains. T9 sits on the reference's 1041 Hz; each tier moves a semitone; higher tiers ring longer and fuller.
   const OPT_P = [[1, -25, 1.1, 6], [1.249, -27, 1.2, 12], [1.988, -17, 1.3, 20], [2.766, -23, 1, 15], [4.017, -21, .9, 18], [4.762, -22, .8, 20], [6.03, -34, .7, 25],
     [7.07, -28, .7, 30], [8.07, -10, 1, 40], [10.76, -21, .55, 35], [11.91, -28, .5, 40], [14.17, -38, .45, 50], [15.1, -40, .4, 50], [16.14, -32, .45, 50], [18.06, -42, .35, 60]];   // [ratio, dB, decay s, beat Hz]
-  let optBus = null;
   function opt({t = 1, isNew = false} = {}) {
-    if (!optBus) {   // its own light stone-room reverb (1.4 s)
-      optBus = ac.createGain(); optBus.gain.value = .9; optBus.connect(fxBus);
-      const cv = ac.createConvolver(), L = ac.sampleRate * 1.4 | 0, ib = ac.createBuffer(2, L, ac.sampleRate), wet = ac.createGain();
-      for (let c = 0; c < 2; c++) { const d = ib.getChannelData(c); for (let i = 0; i < L; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / L) ** 2.5; }
-      cv.buffer = ib; wet.gain.value = .2 / .9; optBus.connect(cv).connect(wet).connect(fxBus);
-    }
     t = Math.min(t, 18);   // past T18 (blood pacts) keeps the T18 sound
-    const bus = optBus, t0 = ac.currentTime + .02, at = t0 + .03, k = Math.min(1, (t - 1) / 17), f0 = 1041 * 2 ** ((t - 9) / 12), sw = .25, ny = ac.sampleRate / 2 - 800, end = .75 + .4 * k;
+    const bus = fxBus, t0 = ac.currentTime + .02, at = t0 + .03, k = Math.min(1, (t - 1) / 17), f0 = 1041 * 2 ** ((t - 9) / 12), sw = .25, ny = ac.sampleRate / 2 - 800, end = .75 + .4 * k;
     for (const [r, db, d, beat] of OPT_P) {
       const f = f0 * r; if (f > ny) continue;
       const amp = .16 * 10 ** (db / 20) * (1 + .4 * k);
@@ -141,44 +151,50 @@
 
   const S = {
     opt,
-    click: () => tone(1100, .04, {vol: .1}),
-    open: () => tone(300, .12, {to: 520, vol: .12, type: 'sine'}),
-    close: () => tone(520, .12, {to: 300, vol: .12, type: 'sine'}),
-    step: () => noise(.06, {f: 500 * jit(), vol: .14}),
-    pick: () => tone(500 * jit(), .1, {to: 900, vol: .14, type: 'sine'}),
-    drop: () => { tone(380 * jit(), .12, {to: 200, vol: .14, type: 'sine'}); noise(.05, {f: 700, vol: .1, at: .08}); },
-    place: () => { tone(1320, .35, {vol: .12}); tone(660, .5, {vol: .1, type: 'sine'}); },
-    toss: () => { noise(.18, {f: 600, to: 2400, type: 'bandpass', q: 2, vol: .12}); noise(.05, {f: 600, vol: .14, at: .3}); },
-    swing: () => noise(.18, {f: 400, to: 3000, type: 'bandpass', q: 1.5, vol: .2, atk: .05}),
-    up: () => { arp([784, 988, 1175, 1568, 2093], .05, {vol: .12, dur: .5, at: .45, type: 'sine'}); noise(.8, {f: 6000, type: 'highpass', vol: .05, at: .45, atk: .2}); },
-    fail: () => tone(260, .3, {to: 130, vol: .1, type: 'square', at: .12}),
-    saved: () => { tone(880, .25, {vol: .14, type: 'sine', at: .12}); tone(1320, .4, {vol: .1, type: 'sine', at: .2}); },
+    // UI and handling: soft taps, air and low thuds instead of beeps
+    click: () => { noise(.035, {f: 1800, type: 'bandpass', q: 1.2, vol: .14, atk: .002}); tone(330, .06, {vol: .05}); },
+    tick: () => noise(.012, {f: 3200 * jit(), type: 'bandpass', q: 2, vol: .06, atk: .001}),
+    open: () => { noise(.35, {f: 500, to: 2200, type: 'bandpass', q: 1, vol: .14, atk: .15}); shim(392, {dur: .6, vol: .25, sw: .12}); },
+    close: () => { noise(.3, {f: 2200, to: 500, type: 'bandpass', q: 1, vol: .12, atk: .05}); tone(196, .4, {vol: .06}); },
+    step: () => { noise(.07, {f: 300 * jit(), vol: .2, atk: .004}); tone(70 * jit(), .08, {vol: .06}); },
+    pick: () => { noise(.12, {f: 800, to: 2500, type: 'bandpass', q: 1.5, vol: .12, atk: .04}); shim(784 * jit(), {dur: .35, vol: .15, sw: .05}); },
+    drop: () => { tone(90 * jit(), .15, {to: 55, vol: .2}); noise(.08, {f: 600, vol: .14}); },
+    place: () => { shim(523, {dur: .9, vol: .4, sw: .1}); tone(65, .25, {vol: .15}); },
+    toss: () => noise(.3, {f: 400, to: 1800, type: 'bandpass', q: 1, vol: .12, atk: .12}),
+    swing: () => noise(.25, {f: 300, to: 1400, type: 'bandpass', q: .8, vol: .2, atk: .1}),
+    // enchanting
+    up: () => { shim(392, {dur: 1.2, vol: .3, sw: .35, at: .45}); shim(784, {dur: 1.4, vol: .3, sw: .45, at: .6}); tone(55, 1.4, {vol: .15, atk: .4, at: .45}); },
+    fail: () => { tone(110, .6, {to: 82, vol: .12, at: .1}); tone(116.5, .6, {to: 87, vol: .1, at: .1}); noise(.5, {f: 900, to: 200, vol: .08, atk: .05, at: .1}); },   // a dull fizzle
+    saved: () => { shim(330, {dur: 1, vol: .35, sw: .15, at: .1}); noise(.6, {f: 3000, type: 'bandpass', q: .8, vol: .05, atk: .15, at: .1}); },
     break: () => {
-      noise(.5, {f: 3000, type: 'highpass', vol: .3}); tone(90, .5, {to: 40, vol: .35, type: 'sine'});
-      for (let i = 0; i < 9; i++) tone(1800 + Math.random() * 3200, .12, {vol: .06, type: 'square', at: .02 + Math.random() * .4});
+      noise(.4, {f: 2500, type: 'highpass', vol: .25}); tone(70, .8, {to: 35, vol: .35});
+      for (let i = 0; i < 7; i++) shim(900 + Math.random() * 1500, {dur: .25, vol: .12, sw: .005, at: .02 + Math.random() * .35});   // shards: tiny shimmers, not blips
     },
-    tribute: () => { tone(196, 1.2, {vol: .22, type: 'sine'}); tone(392, .9, {vol: .1, type: 'sine'}); tone(588, .6, {vol: .05, type: 'sine'}); },
-    untribute: () => { tone(392, .5, {to: 196, vol: .14, type: 'sine'}); tone(588, .3, {to: 294, vol: .05, type: 'sine'}); },   // the tribute bell, falling
-    store: () => { noise(.08, {f: 400, vol: .2}); tone(330, .2, {vol: .08, type: 'sine'}); },
-    pass: () => arp([392, 523, 659, 784], .09, {vol: .14, dur: .5}),
-    forgiven: () => arp([523, 466], .15, {vol: .12, dur: .4}),
+    // the tribute window and the stage
+    tribute: () => { tone(98, 1.6, {vol: .22}); shim(196, {dur: 1.6, vol: .35, sw: .06}); },
+    untribute: () => { shim(196, {dur: .8, vol: .3, sw: .25}); tone(147, .6, {to: 98, vol: .12}); },
+    store: () => { tone(80, .15, {to: 50, vol: .2}); noise(.1, {f: 500, vol: .14}); },
+    pass: () => { shim(392, {dur: 1.4, vol: .3, sw: .3}); shim(587, {dur: 1.4, vol: .25, sw: .3, at: .15}); },
+    forgiven: () => { shim(330, {dur: 1, vol: .3, sw: .2}); tone(220, .8, {to: 196, vol: .06}); },
     rumble: () => noise(1.2, {f: 160, vol: .45, atk: .8}),
-    crash: () => { noise(1.6, {f: 600, to: 80, vol: .7}); tone(60, 1.2, {to: 28, vol: .6, type: 'sine'}); for (let i = 0; i < 6; i++) noise(.05, {f: 1500, type: 'bandpass', vol: .15, at: .1 + Math.random() * .6}); },
+    crash: () => { noise(1.6, {f: 600, to: 80, vol: .7}); tone(60, 1.2, {to: 28, vol: .6}); for (let i = 0; i < 6; i++) noise(.05, {f: 1500, type: 'bandpass', vol: .15, at: .1 + Math.random() * .6}); },
     blood: () => noise(2, {f: 300, to: 120, type: 'bandpass', q: 4, vol: .25, atk: .3}),
-    card: () => arp([659, 831, 988], .07, {vol: .1, dur: .4, type: 'sine'}),
-    cardPick: () => { tone(1047, .4, {vol: .14}); tone(1568, .5, {vol: .08, type: 'sine', at: .05}); },
-    buy: () => { tone(988, .06, {vol: .1, type: 'square'}); tone(1319, .3, {vol: .1, type: 'square', at: .06}); },
-    tick: () => tone(1800, .02, {vol: .04, type: 'square'}),
-    squeak: () => { tone(2600 * jit(), .07, {to: 3400, vol: .04, type: 'sine'}); tone(3100 * jit(), .06, {to: 2400, vol: .03, type: 'sine', at: .09}); },
+    card: () => { noise(.5, {f: 4000, type: 'bandpass', q: .7, vol: .05, atk: .25}); shim(659, {dur: .9, vol: .3, sw: .25}); },
+    cardPick: () => { shim(880, {dur: .8, vol: .35, sw: .03}); tone(110, .3, {vol: .1}); },
+    buy: () => { tone(1760, .25, {vol: .06}); tone(2637, .18, {vol: .04, at: .05}); noise(.02, {f: 5000, type: 'highpass', vol: .06, atk: .001}); },   // a soft coin chink
+    win: () => { shim(262, {dur: 2.5, vol: .4, sw: .5}); shim(392, {dur: 2.5, vol: .35, sw: .5, at: .2}); shim(523, {dur: 2.5, vol: .3, sw: .5, at: .4}); tone(55, 2.5, {vol: .2, atk: .5}); },
+    // the room's small life
+    squeak: () => { tone(2600 * jit(), .07, {to: 3400, vol: .03}); tone(3100 * jit(), .06, {to: 2400, vol: .022, at: .09}); },
     scurry: () => noise(.025, {f: 3500 * jit(), type: 'bandpass', q: 2, vol: .035}),
-    drip: () => { tone(1500 * jit(), .09, {to: 520, vol: .07, type: 'sine'}); noise(.03, {f: 2500, type: 'bandpass', q: 3, vol: .03}); },
-    win: () => { arp([523, 659, 784, 1047, 1319, 1568], .1, {vol: .14, dur: 1.2}); noise(2, {f: 5000, type: 'highpass', vol: .06, atk: .5}); },
+    drip: () => tone(1500 * jit(), .1, {to: 2800, vol: .07}),   // a clear water plink that bends up, ringing in the room
   };
+  // level trims so the new, longer sounds sit about as loud as the old beeps did (measured by peak, then eased for length)
+  const LV = {open: .6, step: .35, place: .6, swing: .6, up: .6, fail: .45, saved: .5, store: .6, pass: .5, forgiven: .5, card: .5, cardPick: .7, win: .55, toss: .8};
   const last = {}, GAP = {drip: 4000};   // hard-mode drops fall every .2-.7 s: only one in several is heard
   window.sfx = (name, a) => {
     if (!ac || ac.state !== 'running' || set.mute || !S[name]) return;
     const now = performance.now(); if (now - (last[name] || 0) < (GAP[name] || 40)) return; last[name] = now;   // a burst of the same sound (count-up ticks) plays once per 40 ms
-    S[name](a);
+    lvl = LV[name] || 1; S[name](a); lvl = 1;
   };
 
   // Esc menu controls (this script is deferred, so the menu is already parsed)

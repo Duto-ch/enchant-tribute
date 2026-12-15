@@ -105,7 +105,7 @@
   // the room: a low, breathing wind (modelled on a reference space ambience, lowered to 150 Hz).
   // It is rendered once, offline, into a 48 s stereo loop: every period in it divides 48 s and every noise buffer is 48 s long,
   // so after one settling pass the signal repeats exactly, and the second pass loops with no seam.
-  const AMB_L = 48, AMB_SR = 24000, AMB_RMS = .021;   // .021: 30% of the level first previewed (asked for); the menu slider scales it further
+  const AMB_L = 48, AMB_SR = 24000, AMB_RMS = .0084;   // 12% of the level first previewed (30%, then 2.5x quieter, both asked for); the menu slider scales it further
   function buildAmb(oc) {
     const L = AMB_L, sr = oc.sampleRate, n = L * sr, q = f => Math.max(1, Math.round(f * L)) / L;   // q: snap a frequency to the loop's grid
     const base = 150, sc = base / 443, cents = 400, bp = 24;   // the hum's centre, its breathing glide (±4 semitones) and one breath (24 s)

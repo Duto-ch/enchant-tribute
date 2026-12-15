@@ -733,7 +733,7 @@ const cabL = new THREE.PointLight(0xffc890, 2.5, 4, 2); cabL.position.set(0, 1.9
 // ghost mirror
 const mirror = new THREE.Group(); mirror.position.set(-W / 2 + .1, 2.0, -3.6); mirror.rotation.y = Math.PI / 2; room.add(mirror);
 const mframe = new THREE.Mesh(new THREE.TorusGeometry(.62, .09, 6, 18), new THREE.MeshStandardMaterial({color: 0xb08a3a, metalness: .6, roughness: .4})); mframe.scale.y = 1.45; mirror.add(mframe);
-const glassM = new THREE.MeshPhysicalMaterial({color: 0x0a1a22, emissive: 0x2a8aa8, emissiveIntensity: .25, roughness: .06, metalness: .15, clearcoat: 1, clearcoatRoughness: .04});
+const glassM = new THREE.MeshPhysicalMaterial({color: 0x0a1a22, emissive: 0x2a8aa8, emissiveIntensity: .25, roughness: .35, metalness: .15, clearcoat: 1, clearcoatRoughness: .35});   // not glossier: sharper, the candles' reflections were specks ~100x the bloom threshold that pulsed as the camera moved
 const mg = new THREE.Mesh(new THREE.CircleGeometry(.6, 18), glassM); mg.scale.y = 1.45; mg.position.z = .01; mirror.add(mg);
 // glass sheen: pixel diagonal glints that slowly sweep across the pane
 const shineTex = ctex(32, 32, g => { for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) { const d = (x + y) % 32; if (d >= 4 && d <= 8) { g.fillStyle = d === 6 ? '#ffffff' : '#bfefff'; g.fillRect(x, y, 1, 1); } else if (d === 13 || d === 14) { g.fillStyle = '#8fd8f0'; g.fillRect(x, y, 1, 1); } } });

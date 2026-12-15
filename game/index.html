@@ -178,11 +178,11 @@ output{font:16px/1.2 var(--f);min-width:3.2em;color:var(--hi)}
     <header id="top">
       <h1>갇힌 방 시제품</h1>
       <div id="hud" aria-live="polite">
-        <section class="hs wide"><span>스테이지</span><b id="gStage">1 / 20</b><div id="gSeals" aria-hidden="true"></div></section>
+        <section class="hs wide" id="hMain"><span>스테이지</span><b id="gStage">1 / 20</b><b id="gG" aria-label="보유 G">0<span class="u">G</span></b><div id="gSeals" aria-hidden="true"></div></section>
         <section class="hs wide"><span>목표액</span><b id="gTarget">3,000<span class="u">G</span></b></section>
         <section class="hs wide"><span>상납 진행</span><b><span id="gProg">35</span><span class="u">%</span></b><div class="gMeter"><i id="gProgM" style="width:35%"></i></div></section>
         <section class="hs"><span>새 옵션</span><b id="hTier">T1~T4</b></section>
-        <section class="hs wide" aria-label="보유 G"><b id="gG">0<span class="u">G</span></b></section>
+        
         <section class="hs" id="gState" aria-label="상태" hidden><b id="gStateV"></b></section>
       </div>
     </header>
@@ -452,6 +452,7 @@ const HS = 4, hcv = document.createElement('canvas'), hcx = hcv.getContext('2d')
 hcv.width = 56 * HS; hcv.height = 40 * HS; hcx.imageSmoothingEnabled = false;
 const heroTex = new THREE.CanvasTexture(hcv); heroTex.magFilter = heroTex.minFilter = THREE.NearestFilter; heroTex.generateMipmaps = false; heroTex.colorSpace = THREE.SRGBColorSpace;
 const hero = new THREE.Sprite(new THREE.SpriteMaterial({map: heroTex, transparent: true, alphaTest: .4, color: 0xddd0d8}));
+hero.layers.enable(1);   // layer 1: drawn again over the station outline (heroPass)
 hero.scale.set(56 * .065, 40 * .065, 1); hero.position.set(1.4, 0, .95); hero.visible = false; room.add(hero);
 const rtd = {chars: null, img: {}, c: null, anim: 'idle', t0: 0};
 let face = 1, moveTo = null, path = []; const keys = new Set();
@@ -555,7 +556,7 @@ function lightHero() {
 }
 // the character's dots stay square and even: each frame one dot is sized to a whole number of game pixels and the sprite is pinned to the pixel grid
 // (left to perspective a dot was ~2.2 px and sat between pixels, so some dots drew 3 px wide and others 2, shifting as the hero walked)
-const _hv = new THREE.Vector3(), heroAt = new THREE.Vector3(); let heroK = 0, heroDot = 0, heroSnapped = false;
+const _hv = new THREE.Vector3(), heroAt = new THREE.Vector3(); let heroK = 0, heroDot = 0, heroSnapped = false, heroRef = 0, heroGoal = 0, heroCu = null;
 function snapHero() {   // for the render only: unsnapHero() puts the walking position back right after
   if (!hero.visible) return;
   camera.updateMatrixWorld();
@@ -565,8 +566,14 @@ function snapHero() {   // for the render only: unsnapHero() puts the walking po
   const ref = ppuAt(panX, 0, .4 + panZ);   // the altar's spot in the unpanned view, moved with the camera's follow (the altar itself can end up right by the camera)
   const a = .065 * ref;   // dot size taken there, so the hero keeps one size anywhere in the room
   if (!heroK && Math.abs(zoom - ZMAX) < 1e-3 && !cuE) heroK = Math.max(1, Math.round(a)) / a;
-  const t = a * (heroK || 1) * Math.sqrt(ppu / ref);   // wanted dot size: a little smaller toward the back, larger toward the front, following the zoom
-  heroDot = Math.abs(t - heroDot) > .65 ? Math.max(1, Math.round(t)) : heroDot;   // but always a whole number of game pixels, changed only well past the halfway point so a walk doesn't flip it
+  const t = a * (heroK || 1);   // one size anywhere in the room at a given zoom: where the hero stands no longer changes it (was × sqrt(ppu / ref), which grew and shrank it on walks)   // wanted dot size: a little smaller toward the back, larger toward the front, following the zoom
+  // while the camera zooms (wheel or close-up) the size follows smoothly; once it stops, it glides to a whole number of game pixels (no sudden jump mid-zoom)
+  // zooming = the zoom value or the close-up changed; the camera's walking follow does not count, so walking keeps a whole-pixel size
+  const cuMoved = typeof cuE === 'number' ? Math.abs(cuE - (heroCu ?? cuE)) > 1e-3 : heroCu !== null && cuE !== heroCu;
+  const zooming = heroRef && (Math.abs(zoom / heroRef - 1) > 1e-4 || cuMoved); heroRef = zoom; heroCu = cuE;
+  if (zooming || !heroDot) { heroDot = t; heroGoal = 0; }
+  else { if (!heroGoal) heroGoal = Math.max(1, Math.round(t)); heroDot += (heroGoal - heroDot) * .25; if (Math.abs(heroGoal - heroDot) < .02) heroDot = heroGoal; }   // the goal is picked once when a zoom settles, then held: walking never re-picks it
+  void 0;   // was: always a whole number of game pixels, changed only well past the halfway point so a walk doesn't flip it
   const z = -_hv.copy(hero.position).applyMatrix4(camera.matrixWorldInverse).z;
   hero.scale.set(56 * heroDot / (e[0] / z * W / 2), 40 * heroDot / (e[5] / z * H / 2), 1);
   heroAt.copy(hero.position); heroSnapped = true;   // the anchor (pivot column, foot row) sits a whole number of dots from the sprite's edges, so on a pixel corner every dot lands on whole pixels
@@ -997,6 +1004,13 @@ outline.downSampleRatio = 1; outline.edgeThickness = .01; outline.edgeStrength =
 outline.visibleEdgeColor.set(0x39ff14); outline.hiddenEdgeColor.set(0x39ff14);   // neon green; added after the bloom below so the line does not glow   // same colour behind things: sprite quads (the hero) would otherwise dim it
 renderer.shadowMap.autoUpdate = false;   // shadows render once a frame (frame() asks), not again in the outline's extra scene renders
 const bloom =new UnrealBloomPass(new THREE.Vector2(256, 256), .45, .45, .74); composer.addPass(bloom); composer.addPass(outline);
+// the outline is drawn through everything, so the character is drawn once more over it, depth-tested against the scene (its opaque pixels only)
+composer.addPass({enabled: true, needsSwap: false, clear: false, renderToScreen: false, setSize() {}, dispose() {}, render(r, w, readBuffer) {
+  if (!outline.selectedObjects.length || !hero.visible) return;
+  const ac = r.autoClear, bg = scene.background, lm = camera.layers.mask;
+  r.autoClear = false; scene.background = null; camera.layers.set(1); r.setRenderTarget(readBuffer); r.render(scene, camera);
+  r.autoClear = ac; scene.background = bg; camera.layers.mask = lm;
+}});
 composer.addPass(new OutputPass());
 // VHS look: chroma split, line jitter, rolling tracking band, scanlines, tape noise
 const vhs = new ShaderPass({

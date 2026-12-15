@@ -749,6 +749,7 @@ const shineTex = ctex(32, 32, g => { for (let y = 0; y < 32; y++) for (let x = 0
 const shine = new THREE.Mesh(new THREE.CircleGeometry(.6, 18), new THREE.MeshBasicMaterial({map: shineTex, transparent: true, opacity: .3, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false}));
 shine.scale.y = 1.45; shine.position.z = .02; mirror.add(shine);
 const ghost = sprite(...SP.ghost, .085, {mat: {opacity: .75, depthWrite: false}}); ghost.position.set(-W / 2 + .8, .9, -3.6); room.add(ghost);
+{ const im = new Image(); im.onload = () => { setTex(ghost, im, im.height * .065); ghost.material.color.set(0xb4bccc); }; im.src = 'art/merchant.png'; }   // the ghost merchant (pixellab, art/pixellab/merchant/): drawn at the hero's dot size; a missing file keeps the code ghost; dimmed so her white dress stays under the bloom threshold and her face keeps its features
 const mirrorL = new THREE.PointLight(0x6ad8ff, 0, 5, 2); mirrorL.position.set(-W / 2 + 1, 2, -3.6); room.add(mirrorL);
 
 // consumable workbench
@@ -1218,7 +1219,7 @@ function riskColor(p) { const a = new THREE.Color(0x58ff8a), b = new THREE.Color
 function apply() {
   const s = state.stage, merchant = s % 3 === 0 && s < 20;
   seals.forEach((m, i) => { const open = i < s - 1; m.emissive.set(open ? 0xffcf6a : 0xff2a2a); m.emissiveIntensity = open ? .35 : 2.2; m.color.set(open ? 0x3a2a10 : 0x400808); });
-  ghost.visible = merchant; mirrorL.intensity = merchant ? 5 : 0; glassM.emissiveIntensity = merchant ? 1.2 : .25;
+  ghost.visible = merchant; mirrorL.intensity = merchant ? 5 : 0; glassM.emissiveIntensity = merchant ? .55 : .25;   // not brighter: the glass's bloom washed the merchant standing before it out to white
   const col = riskColor(state.risk / 80); runeM.color.copy(col); altarL.color.copy(col);
   const tr = state.trib ?? .35, tm = Math.min(1, tr); gauge.scale.x = Math.max(.001, tm); gauge.position.x = -.5 + tm / 2;
   $('gProg').textContent = Math.round(tr * 100); $('gProgM').style.width = tm * 100 + '%';
@@ -1484,7 +1485,7 @@ function frame(t) {
   if (!reduce) {
     flames.forEach(o => { const n = .82 + .18 * Math.sin(s * 11 + o.ph) * Math.sin(s * 7.3 + o.ph * 2); o.l.intensity = o.base * n; o.h = 6 * n + .714; });
     item.position.y = 1.15 + Math.sin(s * 1.6) * .05;
-    ghost.material.opacity = .55 + .2 * Math.sin(s * 2);
+    ghost.material.opacity = .86 + .1 * Math.sin(s * 2);   // mostly solid: at half opacity the bright mirror behind her washed her navy hair out to white
     shineTex.offset.x = (s * .08) % 1; shine.material.opacity = .26 + .08 * Math.sin(s * 1.3);
     relics.forEach((g, i) => g.material.color.setScalar(.8 + .2 * Math.sin(s * 2 + i)));
     setLine.material.color.setHSL(.52, 1, .55 + .15 * Math.sin(s * 3));

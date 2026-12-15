@@ -1391,7 +1391,7 @@ function cuFit() {  // free rects around the info panel and the bottom UI; the b
   let best = Infinity;
   for (const list of [rects, [[W, 0, H]]]) {   // whole view only if no free rect is usable
     for (const [rx, ry0, ry1] of list) {
-      const fw = rx / W, fh = (ry1 - ry0) / H; if (fw < .15 || fh < .15) continue;
+      const fw = rx / W, fh = (ry1 - ry0) / H; if (fw < .15 || fh < (strip ? 40 / H : .15)) continue;   // the strip over the altar panel: worth it down to 40px, else the panel covers the item
       cuDir.set(...cuSt.dir).normalize();
       let dist = 5;
       for (let k = 0; k < 6; k++) {   // a far camera can end up above the spike tips: look from lower until it is under them

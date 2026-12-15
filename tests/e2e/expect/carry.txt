@@ -1,7 +1,7 @@
 ^on altar .*"altar":1,"held":null,.*"act":"F 들기Space 살펴보기"
 ^lifted .*"altar":null,"held":1,
 ^at shelf .*"act":"Space 보관"
-^shelf UI .*"act":"Space 돌아가기","station":"보관 선반 0 / 6 
+^shelf UI .*"act":"Esc 돌아가기","station":"보관 선반 0 / 6 
 ^stored .*"held":null,.*"storage":\[1\]
 ^taken .*"held":1,.*"storage":\[\]
 ^at statue .*"act":"Space 상납"

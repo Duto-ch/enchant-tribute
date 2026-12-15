@@ -21,11 +21,11 @@ const SP = require('path').join(__dirname, 'out') + '/'; require('fs').mkdirSync
   await p.click('#pStation [data-a=take]'); await p.waitForTimeout(300); await log('taken');
   await p.click('#pStation [data-a=store]'); await p.click('#pStation [data-a=take]'); await p.waitForTimeout(800);
   await p.screenshot({path: SP + 'carry_shelf2.png'});
-  await p.keyboard.press('Space'); await p.waitForTimeout(1200);
+  await p.keyboard.press('Escape'); await p.waitForTimeout(1200);
   await at(4.1, -3.9); await p.waitForTimeout(300); await log('at statue');
   await p.keyboard.press('Space'); await p.waitForTimeout(1500); await log('statue UI');
   console.log('tribute btn disabled (mustEnchant):', await p.$eval('#pStation [data-a=tribute]', e => e.disabled));
-  await p.keyboard.press('Space'); await p.waitForTimeout(1200);
+  await p.keyboard.press('Escape'); await p.waitForTimeout(1200);
   await at(0, 1.6); await p.waitForTimeout(300); await p.keyboard.press('KeyF'); await p.waitForTimeout(300); await log('placed back');
   await p.evaluate(() => { delete game.altar.mustEnchant; });
   await p.keyboard.press('KeyF'); await p.waitForTimeout(200);

@@ -1430,7 +1430,7 @@ addEventListener('keydown', e => {   // registered before the close-up's Esc, so
 });
 addEventListener('keydown', e => {
   if (state.mode !== 'dio' || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
-  if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) closeUp(state.close ? null : state.near); }
+  if (e.code === 'Space') { e.preventDefault(); if (!e.repeat && !state.close) closeUp(state.near); }
   else if (e.code === 'Escape' && state.close) closeUp(null);
 });
 $('act').addEventListener('click', e => { const k = e.target.closest('[data-k]')?.dataset.k; (k ? k === 'F' : actF) ? doF() : closeUp(state.close ? null : state.near); });   // two prompts: the clicked line picks the key
@@ -1543,7 +1543,7 @@ function frame(t) {
       state.near = cuK < .05 ? best : null;
     } else if (!state.close) state.near = null;
     const ft = state.close ? '' : fText(state.near); actF = !!ft;
-    if (state.close) { act.hidden = false; act.classList.add('back'); setAct('Space 돌아가기'); }
+    if (state.close) { act.hidden = false; act.classList.add('back'); setAct('Esc 돌아가기'); }
     else if (ft || state.near) {
       const verb = carried != null && {shelf: 'Space 보관', statue: 'Space 상납'}[state.near] || 'Space 살펴보기';   // carrying: the shelf and the tribute window take it
       act.hidden = false; act.classList.remove('back'); setAct([ft, state.near && verb].filter(Boolean));

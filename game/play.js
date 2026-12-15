@@ -258,7 +258,7 @@ function numLoop(now) {
     if (t >= 1) { s.now = s.to; s.t0 = null; node.data = s.out = s.fin; el.style.scale = ''; continue; }
     s.now = s.from + (s.to - s.from) * (1 - (1 - c) ** 3);
     node.data = s.out = s.pre + s.now.toLocaleString('ko-KR', {minimumFractionDigits: s.dec, maximumFractionDigits: s.dec, useGrouping: s.comma}) + s.post;
-    const [x, y] = sq(q); el.style.scale = `${x} ${y}`;
+    const [x, y] = sq(q), b = q < .6 ? 1 + .35 * (1 - (t * 12 % 1)) : 1; el.style.scale = `${x * b} ${y * b}`;   // each count tick: the number pops bigger and shrinks back
   }
 }
 requestAnimationFrame(numLoop);   // calling up the altar (or leaving it) unlocks or locks 부여

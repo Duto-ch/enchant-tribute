@@ -19,7 +19,7 @@ const SP = require('path').join(__dirname, 'out') + '/'; require('fs').mkdirSync
   await p.screenshot({path: SP + 'altarcons.png'});
   await p.click('#gItem .gAct [data-a=enchant]'); await p.waitForTimeout(400);
   console.log('enchanted n =', await p.evaluate(() => game.altar?.n));
-  await p.keyboard.press('Space'); await p.waitForTimeout(1500);
+  await p.keyboard.press('Escape'); await p.waitForTimeout(1500);
   console.log('back   :', await where(), 'gBar first child:', await p.evaluate(() => document.getElementById('gBar').firstElementChild.id));
   await p.evaluate(() => __d.hero.position.set(4.1, __d.hero.position.y, -3.9)); await p.waitForTimeout(300); await p.keyboard.press('Space'); await p.waitForTimeout(2000);
   console.log('statue :', await where());

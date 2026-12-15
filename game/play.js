@@ -49,7 +49,9 @@ const CICON = {};
 const consIcon = c => CICON[c] ||= room.icon(...room.SP[/물약|마나|가루|정화|촛불/.test(c) ? 'potion' : 'scroll'], 44, 44).toDataURL();   // the altar panel only shows while the altar is called up
 for (const id of ['stage', 'risk', 'hard', 'fall']) { const el = $(id), grp = el.closest('.grp'); (id === 'stage' || id === 'risk' ? grp : el).style.display = 'none'; }
 
-let optFx = null, revBusy = false;
+let optFx = null, revBusy = false, wasCalled = false;
+// a panel that opens lands with squash and stretch, its rows following one by one (play.css .pop)
+const pop = el => { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); clearTimeout(el._pt); el._pt = setTimeout(() => el.classList.remove('pop'), 1400); };
 let g, intro = true, lastAltar = -1, overAt = 0, runN = 0, logKey = '', logTok = 0;
 // the top-centre stage panel (#pLog): shown for 3 s when a stage begins, then dissolves away in 8x8 pixel blocks
 function stageLog() {
@@ -116,11 +118,12 @@ function render() {
 `;
   {
     const st = $('pStation'), at = play ? S.close : null;
-    st.hidden = at !== 'shelf' && at !== 'statue';
+    const stWas = st.hidden; st.hidden = at !== 'shelf' && at !== 'statue';
     if (at === 'shelf') st.innerHTML = `<h3>보관 선반 <small>${g.storage.length} / ${g.storageCap()}</small></h3>${hand('store', g.canStore(held), '선반이 가득 찼다')}
       ${g.storage.map(x => row(x, 'take')).join('') || '<p class="dim">비었다 · 세트 문장 아이템을 모아 두는 곳</p>'}
       ${g.storage.length ? `<p class="dim">${hi ? '손이 비어야 꺼낼 수 있습니다' : '고르면 손에 들고 나옵니다 · 한 번 부여해야 상납할 수 있습니다'}</p>` : ''}`;
     else if (at === 'statue') st.innerHTML = hand('tribute', g.canTribute(held), '한 번 부여해야 상납할 수 있다') + pileHtml;
+    if (stWas && !st.hidden) pop(st);
   }
   // altar panel: the room's own enchant panel (#gItem), shown while the altar is called up
   {
@@ -135,6 +138,7 @@ function render() {
     if (optFx) { [...gi.querySelectorAll('.gOpts button')].find(x => x.dataset.o === optFx.o)?.classList.add(optFx.cls); optFx = null; }
     $('pANote').innerHTML = it?.mustEnchant ? '<p class="warn">보관함에서 꺼낸 아이템: 한 번 부여해야 상납할 수 있습니다.</p>' : it ? '<p class="dim">다 되면 제단 앞에서 F로 다시 들어 상납 창구나 보관 선반으로 가져가세요.</p>' : '';
     gi.querySelector('.gAct').innerHTML = `<button data-a="enchant" ${it && g.canEnchant() && called ? '' : 'disabled'}>${it && g.maxed(it) ? '더 오를 수 없음' : '부여'}</button>`;
+    if (called && !wasCalled) pop(gi); wasCalled = called;
   }
   // consumables, relics, revelations
   const cons = Object.entries(g.cons).filter(([, n]) => n > 0);
@@ -200,7 +204,7 @@ function modal() {
   else if (g.phase === 'win') h = `<h2>해방!</h2><p>봉인 20개가 모두 풀렸습니다. 남은 G ${G(g.G)}.</p><div class="mAct"><button data-a="again">다시 하기</button></div>`;
   m.classList.toggle('bare', !intro && g.phase === 'rev'); m.classList.toggle('end', !intro && g.phase === 'over');   // revelations: cards and buttons stand on the room, no box
   const was = !m.hidden; m.hidden = !h; view.classList.toggle('modal', !!h); view.classList.toggle('intro', !!h && intro);
-  if (h && m.dataset.h !== h) { m.innerHTML = h; m.dataset.h = h; if (!was) m.querySelector('button:not([disabled])')?.focus(); }
+  if (h && m.dataset.h !== h) { m.innerHTML = h; m.dataset.h = h; if (!was) { m.querySelector('button:not([disabled])')?.focus(); if (!m.classList.contains('bare')) pop(m); } }
   if (!h) { m.dataset.h = ''; m.replaceChildren(); }
 }
 
@@ -227,7 +231,37 @@ gui.addEventListener('click', e => {
   const b = e.target.closest('[data-a]'); if (!b || b.disabled || !gui.contains(b)) return;
   ACT[b.dataset.a]?.(b.dataset); render();
 });
-addEventListener('room-sel', render);   // calling up the altar (or leaving it) unlocks or locks 부여
+addEventListener('room-sel', render);
+// numbers: when one changes it counts up (or down) to its new value, stretched tall while counting, then squashes as it lands (steps, like the panels)
+const NUM_SEL = '.hs>b,#pASub b,.ptot>b,#gRisk,.astat b,.irow>i,#pModal .score b,#pModal h2 small', NUM = {}, NUM_MS = 800, NUM_RX = /\d[\d,]*(?:\.\d+)?/;
+const numNode = el => { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); for (let n; (n = w.nextNode());) if (/\d/.test(n.data)) return n; };
+const SQ = [[0, 1, 1], [.15, .9, 1.14], [.55, .92, 1.12], [.68, 1.28, .76], [.82, .94, 1.08], [.92, 1.03, .97], [1, 1, 1]];
+const sq = t => { let i = 1; while (i < SQ.length - 1 && SQ[i][0] < t) i++; const [a, ax, ay] = SQ[i - 1], [b, bx, by] = SQ[i], k = Math.min(1, (t - a) / (b - a || 1)); return [ax + (bx - ax) * k, ay + (by - ay) * k]; };
+function numLoop(now) {
+  requestAnimationFrame(numLoop);
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, seen = {};
+  for (const el of document.querySelectorAll(NUM_SEL)) {
+    const host = el.parentElement?.closest('[id]')?.id || '', key = host + '|' + (seen[host] = (seen[host] ?? -1) + 1), node = numNode(el);
+    if (!node) continue;
+    const s = NUM[key];
+    if (!s || node.data !== s.out) {
+      const m = node.data.match(NUM_RX); if (!m) continue;
+      const v = +m[0].replace(/,/g, '');
+      if (!s || calm) { NUM[key] = {to: v, now: v, out: node.data, t0: null}; el.style.scale = ''; continue; }
+      Object.assign(s, {pre: node.data.slice(0, m.index), post: node.data.slice(m.index + m[0].length), dec: (m[0].split('.')[1] || '').length, comma: m[0].includes(','), fin: node.data});
+      if (v !== s.to) { s.from = s.now; s.to = v; s.t0 = now; }
+      else if (s.t0 == null) { s.out = node.data; continue; }
+    }
+    if (s.t0 == null) continue;
+    const t = Math.min(1, (now - s.t0) / NUM_MS), q = Math.floor(t * 12) / 12, c = Math.min(1, q / .6);
+    el.classList.add('num');
+    if (t >= 1) { s.now = s.to; s.t0 = null; node.data = s.out = s.fin; el.style.scale = ''; continue; }
+    s.now = s.from + (s.to - s.from) * (1 - (1 - c) ** 3);
+    node.data = s.out = s.pre + s.now.toLocaleString('ko-KR', {minimumFractionDigits: s.dec, maximumFractionDigits: s.dec, useGrouping: s.comma}) + s.post;
+    const [x, y] = sq(q); el.style.scale = `${x} ${y}`;
+  }
+}
+requestAnimationFrame(numLoop);   // calling up the altar (or leaving it) unlocks or locks 부여
 newGame();
 };
 if (window.room) start(); else addEventListener('room-ready', start, {once: true});

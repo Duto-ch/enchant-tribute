@@ -76,24 +76,38 @@ button.chip{background:var(--wine);border:2px solid #000;box-shadow:inset 2px 2p
 #pModal.bare .mAct{flex-direction:column;align-items:center}
 /* revelation cards: flip in one by one; the picked one flies off the top of the screen, the others sink away */
 #pModal.bare h2{animation:revFade .4s steps(4) backwards}
-#pModal.bare .card{animation:revIn .6s steps(8) backwards}
-#pModal.bare .card:nth-child(2){animation-delay:.4s}
-#pModal.bare .card:nth-child(3){animation-delay:.8s}
-#pModal.bare .mAct{animation:revFade .4s steps(4) 1.2s backwards}
-@keyframes revIn{0%{opacity:0;transform:translateY(-60px) scaleX(0)}60%{opacity:1;transform:translateY(6px) scaleX(1);filter:brightness(2.2)}100%{transform:none}}
+#pModal.bare .card{animation:revIn .6s steps(12) backwards;transform-origin:50% 100%}
+#pModal.bare .card:nth-child(2){animation-delay:.18s}
+#pModal.bare .card:nth-child(3){animation-delay:.36s}
+#pModal.bare .mAct{animation:uiPop .45s steps(9) .7s backwards;transform-origin:50% 100%}
+@keyframes revIn{0%{opacity:0;scale:.3 1.6;translate:0 -80px}45%{opacity:1;scale:1.25 .7;translate:0 6px;filter:brightness(2.2)}65%{scale:.9 1.1;translate:0 -4px}82%{scale:1.04 .96;translate:0 0}100%{scale:1;translate:0 0}}
+/* panels and their rows: squash and stretch as they land, one after another (stagger) */
+@keyframes uiPop{0%{opacity:0;scale:.5 1.5;translate:0 -24px}40%{opacity:1;scale:1.2 .8;translate:0 0}62%{scale:.94 1.06}80%{scale:1.03 .97}100%{scale:1;translate:0 0}}
+#view .pop{animation:uiPop .45s steps(9) backwards;transform-origin:50% 100%}
+#view .pop :is(.help li,.cards>.card,.mAct,.score,#pStation>*,.gOpts li,.gAct){animation:uiPop .45s steps(9) .1s backwards;transform-origin:50% 100%}
+#view .pop :is(.help li,.cards>.card,#pStation>*,.gOpts li):nth-child(2){animation-delay:.17s}
+#view .pop :is(.help li,.cards>.card,#pStation>*,.gOpts li):nth-child(3){animation-delay:.24s}
+#view .pop :is(.help li,.cards>.card,#pStation>*,.gOpts li):nth-child(4){animation-delay:.31s}
+#view .pop :is(.help li,.cards>.card,#pStation>*,.gOpts li):nth-child(5){animation-delay:.38s}
+#view .pop :is(.help li,.cards>.card,#pStation>*,.gOpts li):nth-child(6){animation-delay:.45s}
+#view .pop :is(.help li,.cards>.card,#pStation>*,.gOpts li):nth-child(n+7){animation-delay:.52s}
+#view .pop :is(.mAct,.gAct){animation-delay:.55s}
+@media(prefers-reduced-motion:reduce){#view .pop,#view .pop *{animation:none!important}}
 @keyframes revFade{from{opacity:0}}
 #pModal.leaving{pointer-events:none;overflow:visible}
 #pModal.leaving h2,#pModal.leaving .mAct{animation:revGone .3s steps(3) forwards}
 #pModal.bare .card.pick{animation:revPick .75s steps(10) forwards;position:relative;z-index:1}
-#pModal.bare .card.drop{animation:revDrop .4s steps(4) forwards}
-@keyframes revPick{0%{transform:none}30%{transform:scale(1.08);filter:brightness(1.8)}100%{transform:translateY(-120vh) scale(.6);filter:brightness(2.5)}}
-@keyframes revDrop{to{opacity:0;transform:translateY(30px)}}
+#pModal.bare .card.drop{animation:revDrop .4s steps(8) forwards}
+#pModal.bare .card.drop:nth-child(n+2){animation-delay:.08s}
+#pModal.bare .card.drop:nth-child(3){animation-delay:.16s}
+@keyframes revPick{0%{scale:1}20%{scale:1.15 .78;filter:brightness(1.8)}40%{scale:.8 1.3;translate:0 -30px}100%{scale:.5 1.8;translate:0 -120vh;filter:brightness(2.5)}}
+@keyframes revDrop{30%{scale:1.1 .85}100%{opacity:0;scale:1.2 .4;translate:0 20px}}
 @keyframes revGone{to{opacity:0}}
 /* enchant: the option that changed flashes; a new one slides in */
 #gItem .gOpts li>button.up{animation:optUp .9s steps(6)}
 #gItem .gOpts li>button.new{animation:optNew .9s steps(6)}
-@keyframes optUp{0%{background:var(--hi);color:#2a0610;transform:scale(1.06)}}
-@keyframes optNew{0%{opacity:0;transform:translateX(-30px)}35%{opacity:1;transform:none;background:var(--hi);color:#2a0610}}
+@keyframes optUp{0%{background:var(--hi);color:#2a0610;scale:1.1 .82}40%{scale:.96 1.06}70%{scale:1.02 .98}100%{scale:1}}
+@keyframes optNew{0%{opacity:0;translate:-30px 0;scale:1.4 .6}35%{opacity:1;translate:0 0;scale:.9 1.1;background:var(--hi);color:#2a0610}60%{scale:1.04 .96}100%{scale:1}}
 @media(prefers-reduced-motion:reduce){#pModal.bare h2,#pModal.bare .card,#pModal.bare .mAct,#gItem .gOpts li>button.up,#gItem .gOpts li>button.new{animation:none}}
 /* game over: only the score and the retry button, centred */
 #pModal.end{width:min(380px,calc(100% - 24px));text-align:center}
@@ -154,6 +168,8 @@ img.fx5{filter:drop-shadow(0 0 6px var(--fxc)) drop-shadow(0 0 3px #fff);animati
 @keyframes fxPulse{50%{filter:drop-shadow(0 0 8px var(--fxc)) drop-shadow(0 0 2px #fff)}}
 @media(prefers-reduced-motion:reduce){img.fx3,img.fx4,img.fx5{animation:none}}
 .iname{font-weight:inherit}
+/* numbers that count up (play.js numLoop): they squash and stretch from their baseline */
+.num{display:inline-block;transform-origin:50% 100%}
 /* smallest portrait screen: the whole UI shrinks so the room shows as much as it can */
 @container (max-width:360px){
 #view.port #top{left:6px;right:6px;top:6px}

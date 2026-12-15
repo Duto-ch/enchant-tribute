@@ -1,5 +1,5 @@
 // Sound: every effect and the room ambience are synthesized with WebAudio (no audio files).
-// sfx(name) plays one effect; the AudioContext wakes on the first pointer or key press (browsers, iOS included, block audio before that).
+// sfx(name) plays one effect (the rat and the hard-mode drips included); the AudioContext wakes on the first pointer or key press (browsers, iOS included, block audio before that).
 // Volume and mute live in the Esc menu (#sfxVol, #ambVol, #mute) and are saved in localStorage.
 (() => {
   const KEY = 'room-sfx';
@@ -91,6 +91,9 @@
     cardPick: () => { tone(1047, .4, {vol: .14}); tone(1568, .5, {vol: .08, type: 'sine', at: .05}); },
     buy: () => { tone(988, .06, {vol: .1, type: 'square'}); tone(1319, .3, {vol: .1, type: 'square', at: .06}); },
     tick: () => tone(1800, .02, {vol: .04, type: 'square'}),
+    squeak: () => { tone(2600 * jit(), .07, {to: 3400, vol: .04, type: 'sine'}); tone(3100 * jit(), .06, {to: 2400, vol: .03, type: 'sine', at: .09}); },
+    scurry: () => noise(.025, {f: 3500 * jit(), type: 'bandpass', q: 2, vol: .035}),
+    drip: () => { tone(1500 * jit(), .09, {to: 520, vol: .07, type: 'sine'}); noise(.03, {f: 2500, type: 'bandpass', q: 3, vol: .03}); },
     win: () => { arp([523, 659, 784, 1047, 1319, 1568], .1, {vol: .14, dur: 1.2}); noise(2, {f: 5000, type: 'highpass', vol: .06, atk: .5}); },
   };
   const last = {};

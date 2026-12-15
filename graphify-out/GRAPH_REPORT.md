@@ -1,7 +1,7 @@
 # Graph Report - enchant-tribute  (2026-12-15)
 
 ## Corpus Check
-- 30 files · ~49,157 words
+- 30 files · ~49,261 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: (none) 2, .orig 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 277,964 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `b919114f`
+- Built from commit: `aa062ea1`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -56,10 +56,10 @@
   game/index.html → game/rules.js
 - `마법 부여 이름 규칙` --conceptually_related_to--> `마법 부여`  [INFERRED]
   docs/naming.md → README.md
-- `시뮬 봇 전략` --conceptually_related_to--> `밸런스 시뮬레이터`  [INFERRED]
-  docs/hard_mode_debuffs.md → README.md
 - `소모품 목록` --conceptually_related_to--> `상인 가격 규칙`  [INFERRED]
   docs/relics_consumables.md → README.md
+- `마법 부여 이름 규칙` --references--> `무기고 열쇠`  [AMBIGUOUS]
+  docs/naming.md → docs/relics_consumables.md
 
 ## Import Cycles
 - None detected.
@@ -157,11 +157,11 @@ Nodes (3): ambience(), noise(), wake()
   docs/hard_mode_debuffs.md · relation: conceptually_related_to
 - `굳은 손` → `마법 부여 이름 규칙`  [AMBIGUOUS]
   docs/naming.md · relation: references
-- `마법 부여 이름 규칙` → `고물상의 저울`  [AMBIGUOUS]
+- `고물상의 저울` → `마법 부여 이름 규칙`  [AMBIGUOUS]
+  docs/naming.md · relation: references
+- `고물 줍기` → `마법 부여 이름 규칙`  [AMBIGUOUS]
   docs/naming.md · relation: references
 - `마법 부여 이름 규칙` → `무기고 열쇠`  [AMBIGUOUS]
-  docs/naming.md · relation: references
-- `마법 부여 이름 규칙` → `고물 줍기`  [AMBIGUOUS]
   docs/naming.md · relation: references
 - `마법 부여 이름 규칙` → `잔불`  [AMBIGUOUS]
   docs/naming.md · relation: references

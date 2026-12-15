@@ -1,3 +1,3 @@
-^played 27$
+^played 30$
 ^restored 30,true$
 ^ERRORS: none$

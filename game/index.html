@@ -822,7 +822,7 @@ function updateRat(dt) {
   if (!rat.run) {
     rat.wait -= dt; if (rat.wait > 0) return;
     rat.run = RUNS[(Math.random() * RUNS.length) | 0]; if (Math.random() < .5) rat.run = [...rat.run].reverse();
-    rat.seg = 0; rat.d = 0; rat.pause = 0; ratS.visible = true;
+    rat.seg = 0; rat.d = 0; rat.pause = 0; ratS.visible = true; if (Math.random() < .6) sfx('squeak');
   }
   if (rat.pause > 0) { rat.pause -= dt; ratS.position.y = 0; return; }
   const p = rat.run, [ax, az] = p[rat.seg], [bx, bz] = p[rat.seg + 1], len = Math.hypot(bx - ax, bz - az);
@@ -833,7 +833,7 @@ function updateRat(dt) {
     if (Math.random() < .45) rat.pause = .25 + Math.random() * .6;
     return;
   }
-  const k = rat.d / len; rat.ph += dt * 40;
+  const k = rat.d / len, ph0 = rat.ph; rat.ph += dt * 40; if ((ph0 / 6.28 | 0) !== (rat.ph / 6.28 | 0)) sfx('scurry');   // a soft patter every other hop
   ratS.position.set(ax + (bx - ax) * k, Math.abs(Math.sin(rat.ph)) * .03, az + (bz - az) * k);
   ratA.set(ax, 0, az).project(camera); ratB.set(bx, 0, bz).project(camera);
   const dir = ratB.x < ratA.x ? -1 : 1; ratTex.repeat.x = dir; ratTex.offset.x = dir < 0 ? 1 : 0; ratS.scale.x = RAT_W;
@@ -914,7 +914,7 @@ function updateDrips(dt) {
     if (d.st === 1) { d.t += dt; const k = Math.min(1, d.t / d.hold); d.p.scale.set(.09 * (.5 + .5 * k), .12 * k + .01, 1); d.p.position.set(d.x, tip, d.z); if (d.t >= d.hold + .15) { d.st = 2; d.y = tip; } continue; }
     d.vy -= 9.8 * dt; d.y += d.vy * dt; d.p.scale.set(.07, .17, 1); d.p.position.set(d.x, d.y, d.z);
     if (d.y - .17 <= 0) {
-      d.st = 0; d.p.visible = false;
+      d.st = 0; d.p.visible = false; sfx('drip');
       const s = splats.find(o => o.life <= 0) || splats.reduce((a, b) => a.life < b.life ? a : b);
       s.life = 6; s.m.visible = true; s.m.position.set(d.x, .012, d.z); s.m.rotation.z = Math.random() * 6.28; s.m.scale.setScalar(.7 + Math.random() * .6);
       for (let k = 0; k < 3; k++) { const p = specks.find(o => o.life <= 0); if (!p) break; const a = Math.random() * 6.28; Object.assign(p, {life: .35, vx: Math.cos(a) * .9, vz: Math.sin(a) * .9, vy: 1.2 + Math.random()}); p.p.visible = true; p.p.position.set(d.x, .02, d.z); }

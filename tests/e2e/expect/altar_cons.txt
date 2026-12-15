@@ -1,0 +1,8 @@
+^room   : gBar / gItem in gBar / cons visible true$
+^altar  : gItem / gItem in gui / cons visible true$
+^before use \[ 2, false \]$
+^after use  \[ 1, true \]$
+^enchanted n = 1$
+^back   : gBar / gItem in gBar / cons visible true gBar first child: gCons$
+^statue : gBar / gItem in gBar / cons visible false$
+^ERRORS: none$

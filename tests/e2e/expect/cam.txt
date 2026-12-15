@@ -1,0 +1,15 @@
+^nav visible before begin: false 
+^zoom 0\.51
+^front +hero ndc \[0,
+^back +hero ndc \[0,
+^right-front +hero ndc \[0,
+^zoom out 1\.35
+^esc -> menu true$
+^esc with select focused -> menu false$
+^crt toggled off: true$
+^계속하기 -> menu false$
+^close-up altar$
+^esc in close-up -> close null menu false$
+^phone menu button true 
+^tap -> menu true$
+^no errors$

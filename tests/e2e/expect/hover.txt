@@ -1,0 +1,23 @@
+^touch class on desktop: false pad visible: false$
+^hover altar +-> altar$
+^hover statue +-> statue$
+^hover shelf +-> shelf$
+^hover bench +-> bench$
+^hover debris +-> debris$
+^hover door +-> door$
+^hover relic +-> relic$
+^hover mirror +-> mirror$
+^hover floor -> (altar|null)$
+^after click: goal shelf close null$
+^arrived: close shelf 
+^altar click: close altar 
+^floor click: close null 
+^click then key: goal null close null$
+^phone: touch class true pad visible true$
+^floor tap moved hero: 0\.000$
+^pad held down: padV \{"x":0,"y":1\}$
+^pad moved hero dx: 0\.00 dz: [1-9][0-9.]* padV after release null$
+^statue tap: flash outline statue goal statue$
+^after 560ms outline null$
+^statue tap: close statue pad visible in close-up false$
+^no errors$

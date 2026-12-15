@@ -1,0 +1,13 @@
+^on altar .*"altar":1,"held":null,.*"act":"F 들기Space 살펴보기"
+^lifted .*"altar":null,"held":1,
+^at shelf .*"act":"Space 보관"
+^shelf UI .*"act":"Space 돌아가기","station":"보관 선반 0 / 6 
+^stored .*"held":null,.*"storage":\[1\]
+^taken .*"held":1,.*"storage":\[\]
+^at statue .*"act":"Space 상납"
+^tribute btn disabled \(mustEnchant\): true$
+^placed back .*"altar":1,"held":null
+^tributed .*"altar":null,.*"pile":1,
+^confirm disabled while floor has items: true$
+^confirm disabled after clearing: false bottom confirm gone: true storage panel gone: true$
+^stage 1 -> 2 phase rev 

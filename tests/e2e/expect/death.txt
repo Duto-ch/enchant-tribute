@@ -1,0 +1,5 @@
+^close before: statue$
+^ +2600 \{.*"dead":true,.*"over":true
+^ +5800 \{.*"dead":true,.*"pool":1,.*"modal":true\}$
+^after again: \{"dead":false,"pool":false,"phase":"play"\}$
+^ERRORS: none$

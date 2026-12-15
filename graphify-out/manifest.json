@@ -138,9 +138,9 @@
     "semantic_hash": ""
   },
   "tests/e2e/run.sh": {
-    "mtime": 1797343808.9661107,
-    "seen": 1797343988.8342857,
-    "ast_hash": "561d9691184d796a757b118320e2fd1e",
+    "mtime": 1797344818.8337626,
+    "seen": 1797344846.3331838,
+    "ast_hash": "0e93148c9f08481eefd3a9f95c754592",
     "semantic_hash": ""
   },
   "tests/e2e/short_layout.cjs": {
@@ -159,6 +159,42 @@
     "mtime": 1797343808.9537346,
     "seen": 1797343988.8342884,
     "ast_hash": "3ea97c13a37e1c6bdddd068f3a0bd4eb",
+    "semantic_hash": ""
+  },
+  "tests/e2e/expect/altar_cons.txt": {
+    "mtime": 1797344818.8233056,
+    "seen": 1797344846.333199,
+    "ast_hash": "57ae42a006d4b9f5a14ec1d48aa164f1",
+    "semantic_hash": ""
+  },
+  "tests/e2e/expect/cam.txt": {
+    "mtime": 1797344818.81905,
+    "seen": 1797344846.3332007,
+    "ast_hash": "ce99ad38416562a21bf036bda220c792",
+    "semantic_hash": ""
+  },
+  "tests/e2e/expect/carry.txt": {
+    "mtime": 1797344818.8212223,
+    "seen": 1797344846.333202,
+    "ast_hash": "75c8f3cbc7b12a9ea7d7e3db1fcd7a4c",
+    "semantic_hash": ""
+  },
+  "tests/e2e/expect/death.txt": {
+    "mtime": 1797344818.8222666,
+    "seen": 1797344846.3332028,
+    "ast_hash": "4d07c8bd011e948021ba7d5ce7dc37bb",
+    "semantic_hash": ""
+  },
+  "tests/e2e/expect/hover.txt": {
+    "mtime": 1797344818.8201218,
+    "seen": 1797344846.3332038,
+    "ast_hash": "5a6879a0c65e274cd1f447c466bf3bd2",
+    "semantic_hash": ""
+  },
+  "tests/e2e/expect/smoke.txt": {
+    "mtime": 1797344833.4940355,
+    "seen": 1797344846.333205,
+    "ast_hash": "f8de03bee037a6d91ce1373bd7e7255d",
     "semantic_hash": ""
   }
 }

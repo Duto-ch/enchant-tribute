@@ -110,8 +110,9 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);w
 nav{position:absolute;z-index:9;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,calc(100% - 24px));max-height:calc(100% - 24px);overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:12px 14px;background:var(--win);border:2px solid #000;box-shadow:inset 0 0 0 2px var(--hi),4px 4px 0 rgba(0,0,0,.6)}
 nav[hidden]{display:none}
 nav h2{margin:0;font-size:20px;color:var(--hi)}nav h2 small{font-size:14px;color:var(--dim)}
-#menuB{position:absolute;z-index:3;left:10px;bottom:calc(18px + clamp(72px,30cqmin,120px));display:none;min-height:36px;padding:3px 12px}   /* above the pad */
-#view.touch:not(.close):not(.modal) #menuB{display:block}
+#menuB{position:absolute;z-index:3;right:10px;bottom:10px;display:none;width:40px;height:40px;min-height:0;padding:0;place-items:center}   /* gear: opens the Esc menu */
+#menuB svg{display:block}
+#view:not(.close):not(.modal) #menuB{display:grid}
 .grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .grp>span{color:var(--dim)}
 button{font:16px/1.2 var(--f);color:var(--ink);background:var(--wine);border:2px solid #000;border-radius:0;box-shadow:inset 2px 2px 0 var(--wineH),inset -2px -2px 0 var(--wineD),var(--ab,0 0 #0000);padding:6px 12px;min-height:44px;cursor:pointer}
@@ -197,7 +198,7 @@ output{font:16px/1.2 var(--f);min-width:3.2em;color:var(--hi)}
   <div id="hint">불러오는 중…</div>
   <button id="act" hidden></button>
   <div id="pad" aria-hidden="true"><i></i></div>
-  <button id="menuB" aria-label="메뉴 열기">메뉴</button>
+  <button id="menuB" aria-label="메뉴 열기 (Esc)" title="메뉴 (Esc)"><svg viewBox="0 0 12 12" width="24" height="24" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M5 0h1v1h-1zM6 0h1v1h-1zM2 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM6 1h1v1h-1zM7 1h1v1h-1zM9 1h1v1h-1zM1 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM9 2h1v1h-1zM10 2h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM9 3h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM10 4h1v1h-1zM0 5h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM8 5h1v1h-1zM9 5h1v1h-1zM10 5h1v1h-1zM11 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM8 6h1v1h-1zM9 6h1v1h-1zM10 6h1v1h-1zM11 6h1v1h-1zM1 7h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM8 7h1v1h-1zM9 7h1v1h-1zM10 7h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM9 8h1v1h-1zM1 9h1v1h-1zM2 9h1v1h-1zM3 9h1v1h-1zM4 9h1v1h-1zM5 9h1v1h-1zM6 9h1v1h-1zM7 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1zM10 9h1v1h-1zM2 10h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM9 10h1v1h-1zM5 11h1v1h-1zM6 11h1v1h-1z"/></svg></button>
   <nav id="menu" aria-label="메뉴" hidden>
     <h2>메뉴 <small>Esc</small></h2>
     <div class="grp"><span>스테이지</span><input id="stage" type="range" min="1" max="20" value="1" aria-label="스테이지"><output id="stageO">1</output></div>
@@ -1445,7 +1446,7 @@ function dockEnchant(float) {  // altar close-up: the option slots float under t
   if (float) g.append($('gCons')); else $('gBar').prepend($('gCons'));
   if (!float) g.style.left = g.style.top = '';
 }
-// Esc menu: Esc (or the 메뉴 button on touch screens) opens it on the normal game screen; in a close-up Esc goes back instead (below)
+// Esc menu: Esc (or the gear button, bottom right) opens it on the normal game screen; in a close-up Esc goes back instead (below)
 const menu = $('menu'), setMenu = on => { menu.hidden = !on; if (on) { keys.clear(); moveTo = goal = null; path = []; } };
 $('menuB').addEventListener('click', () => setMenu(true)); $('menuX').addEventListener('click', () => setMenu(false));
 addEventListener('keydown', e => {   // registered before the close-up's Esc, so closing a close-up does not also open the menu

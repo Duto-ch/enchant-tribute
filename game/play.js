@@ -114,7 +114,8 @@ function render() {
     <div class="ptot"><b class="${ok ? 'ok' : ''}">${G(total)}</b> / ${G(target)}</div>
     <div class="gMeter"><i style="width:${Math.min(100, total / target * 100)}%"></i></div>
     <button data-a="confirm" class="${play && !ok ? 'short' : ''}" ${g.canConfirm() ? '' : 'disabled'}>${!play ? '상납 확정' : !g.canConfirm() ? '바닥과 제단을 비우면 확정' : ok ? '상납 확정' : g.forgive ? '확정 (미달 · 유예 사용)' : '확정 (미달!)'}</button>
-    <ul class="plist">${groups.map(gr => `<li>${gr.length > 1 ? `<small>세트 ${SET_NAME[gr[0].special[1]]} ×${g.setMult(gr).toFixed(1)}</small>` : ''}${gr.map(x => `<span>${nameOf(x)} ${G(g.value(x))}</span>`).join('')}</li>`).join('')}</ul>
+    <ul class="plist">${groups.map(gr => `<li>${gr.length > 1 ? `<small>세트 ${SET_NAME[gr[0].special[1]]} ×${g.setMult(gr).toFixed(1)}</small>` : ''}${gr.map(x => `<button data-a="untribute" data-id="${x.id}" ${play && held == null ? '' : 'disabled'} title="회수">${nameOf(x)} ${G(g.value(x))}</button>`).join('')}</li>`).join('')}</ul>
+    ${play && g.pile?.length ? `<p class="dim">${held == null ? '확정 전에는 눌러서 다시 꺼낼 수 있습니다' : '손이 비어야 꺼낼 수 있습니다'}</p>` : ''}
     ${g.pile?.length >= 3 && g.rev['의식'] ? `<p class="dim">의식 +${10 * g.rev['의식']}%</p>` : ''}
 `;
   {
@@ -237,7 +238,8 @@ function modal() {
 // ---------- actions
 const ACT = {
   begin() { intro = false; },
-  take(d) { if (room.held() != null || !g.take(+d.id)) return; render(); room.hold(+d.id); },   // render first: the hold needs the new floor sprite
+  take(d) { if (room.held() != null || !g.take(+d.id)) return; render(); room.hold(+d.id); },
+  untribute(d) { if (room.held() != null || !g.untribute(+d.id)) return; render(); room.hold(+d.id); },   // taken back out of the tribute pile, into the hands   // render first: the hold needs the new floor sprite
   sel: d => { g.sel = g.sel === d.o ? null : d.o; },
   enchant() {
     if (S.sel !== 'altar') return;

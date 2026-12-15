@@ -1,17 +1,17 @@
 # Graph Report - enchant-tribute  (2026-12-15)
 
 ## Corpus Check
-- 30 files · ~49,261 words
+- 31 files · ~49,564 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: (none) 2, .orig 1)
 
 ## Summary
-- 439 nodes · 814 edges · 20 communities (18 shown, 2 thin omitted)
-- Extraction: 92% EXTRACTED · 7% INFERRED · 1% AMBIGUOUS · INFERRED: 53 edges (avg confidence: 0.87)
+- 442 nodes · 821 edges · 20 communities (18 shown, 2 thin omitted)
+- Extraction: 92% EXTRACTED · 6% INFERRED · 1% AMBIGUOUS · INFERRED: 53 edges (avg confidence: 0.87)
 - Token cost: 277,964 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `aa062ea1`
+- Built from commit: `0c3499be`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -26,7 +26,7 @@
 - Pages 배포
 - 석상의 계시
 - 유물 목록
-- 마법 부여 이름 규칙
+- 저주 거래
 - ref_playwright
 - 아이콘과 배포 문서
 - 세트 옵션
@@ -38,7 +38,7 @@
 - sfx.js
 
 ## God Nodes (most connected - your core abstractions)
-1. `Game` - 43 edges
+1. `Game` - 44 edges
 2. `석상의 계시` - 42 edges
 3. `하드 모드 디버프` - 30 edges
 4. `유물 목록` - 27 edges
@@ -84,15 +84,15 @@ Nodes (26): apply_revelation(), calibrate(), rate(), enchant_item(), item_mult()
 
 ### Community 2 - "Game 규칙 엔진"
 Cohesion: 0.12
-Nodes (7): count(), Game, iga(), itemName(), optBase(), tierCap(), tierFloor()
+Nodes (6): count(), Game, iga(), itemName(), tierCap(), tierFloor()
 
 ### Community 3 - "방 이동과 클로즈업"
 Cohesion: 0.06
 Nodes (36): blocked() furniture collision (BLOCK_R/BLOCK_C), brickT() brick wall texture, candle() candle + flickering point light, clearLine(), closeUp(), CRT ShaderPass, ctex() canvas pixel texture, CU close-up station config (+28 more)
 
 ### Community 4 - "플레이 UI"
-Cohesion: 0.08
-Nodes (33): start(), dissolveOut(), fxOf(), modal(), render(), revOut(), stageLog(), CONS (+25 more)
+Cohesion: 0.07
+Nodes (34): start(), dissolveOut(), fxOf(), modal(), render(), revOut(), stageLog(), CONS (+26 more)
 
 ### Community 5 - "방 렌더링과 스테이션"
 Cohesion: 0.08
@@ -114,13 +114,13 @@ Nodes (19): 면죄부, 축복의 성배, 갈림길, 계열의 계시, 공허 계
 Cohesion: 0.18
 Nodes (14): 잠든 유물, 광기의 수정구, 무기고 열쇠, 배수 유물, 성장 유물, 순수의 결정, 쌓이는 금화, 원소 숭배 (+6 more)
 
-### Community 10 - "마법 부여 이름 규칙"
+### Community 10 - "저주 거래"
 Cohesion: 0.20
 Nodes (10): 과열된 마력, 바래는 광채, 견습생의 마법서, 고물상의 저울, 대마법사의 인장, 매듭 부적, 고물 줍기, 조화 (+2 more)
 
 ### Community 11 - "ref_playwright"
-Cohesion: 0.10
-Nodes (17): {chromium}, cases, {chromium}, {chromium}, sizes, {chromium}, {chromium}, {chromium} (+9 more)
+Cohesion: 0.09
+Nodes (18): {chromium}, cases, {chromium}, {chromium}, sizes, {chromium}, {chromium}, {chromium} (+10 more)
 
 ### Community 12 - "아이콘과 배포 문서"
 Cohesion: 0.29
@@ -170,7 +170,7 @@ Nodes (3): ambience(), noise(), wake()
 
 ## Knowledge Gaps
 - **24 isolated node(s):** `pb_import 아이콘 가져오기`, `CloverPit`, `Forge Tax`, `RTD 임시 캐릭터 아틀라스`, `rnd() seeded LCG` (+19 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 107 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 108 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **2 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
@@ -185,7 +185,7 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `하드 모드 디버프` be split into smaller, more focused modules?**
   _Cohesion score 0.07575757575757576 - nodes in this community are weakly interconnected._
 - **Why does `frame() render loop` connect `방 이동과 클로즈업` to `방 렌더링과 스테이션`?**
-  _High betweenness centrality (0.049) - this node is a cross-community bridge._
+  _High betweenness centrality (0.048) - this node is a cross-community bridge._
 
 ### Low-confidence Hints
 _AMBIGUOUS edges — the extractor was unsure. Verify before acting on these._

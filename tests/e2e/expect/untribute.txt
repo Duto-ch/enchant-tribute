@@ -1,0 +1,4 @@
+^tributed: \{"close":"statue","pile":1,"floor":2,"buttons":1\}$
+^taken back: \{"pile":0,"floor":3,"held":true,"again":0\}$
+^tributed again: \{"pile":1,"held":null\}$
+^ERRORS: none$

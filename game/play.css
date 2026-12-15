@@ -43,6 +43,7 @@ em.uq{color:#ffc04a}
 .plist{list-style:none;margin:8px 0;padding:0;display:grid;gap:4px}
 .plist li{display:flex;flex-wrap:wrap;gap:2px 10px;background:#12030a;border:1px solid var(--line);padding:2px 6px}
 .plist small{color:#8ae0ff;flex-basis:100%}
+.plist button{all:unset;cursor:pointer;color:inherit}.plist button:hover:not(:disabled),.plist button:focus-visible{color:#fff;text-decoration:underline}.plist button:disabled{cursor:default}
 #pStation{width:340px;padding:10px 12px;max-height:100%;overflow:hidden auto;scrollbar-width:thin}
 #pStation[hidden]{display:none}
 #pStation>button{width:100%;margin-top:6px}

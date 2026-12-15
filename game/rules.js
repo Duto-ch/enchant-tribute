@@ -279,6 +279,11 @@ export class Game {
     if (!this.canTribute(id)) return false;
     const it = this.held(id); this.pile.push(it); this.say(`상납: ${itemName(it)} ${Math.round(this.value(it))}G`); this.unhold(it); return true;
   }
+  untribute(id) {   // tribute pile -> floor, in the character's hands: until the tribute is confirmed an item can be taken back
+    const i = this.phase === 'play' ? this.pile.findIndex(x => x.id === id) : -1;
+    if (i < 0) return false;
+    const it = this.pile.splice(i, 1)[0]; this.floor.push(it); this.say(`회수: ${itemName(it)}`); return true;
+  }
   canStore(id) { return this.phase === 'play' && !!this.held(id) && this.storage.length < this.storageCap(); }
   store(id) {
     if (!this.canStore(id)) return false;

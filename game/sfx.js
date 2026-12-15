@@ -48,6 +48,50 @@
   const arp = (fs, step, o) => fs.forEach((f, i) => tone(f, o.dur || .3, {...o, at: (o.at || 0) + i * step}));
   const jit = () => .94 + Math.random() * .12;   // small pitch drift so repeats do not sound mechanical
 
+  // an option enchanted (sfx('opt', {t: tier, isNew})): rebuilt from a reference pickup sound, no hit.
+  // 15 shimmering partials (each a pair beating a few Hz apart) swell in over ~.25 s, bloom and fade by ~1.5 s over a 47 Hz sub,
+  // a thin air wash and glitter grains. T9 sits on the reference's 1041 Hz; each tier moves a semitone; higher tiers ring longer and fuller.
+  const OPT_P = [[1, -25, 1.1, 6], [1.249, -27, 1.2, 12], [1.988, -17, 1.3, 20], [2.766, -23, 1, 15], [4.017, -21, .9, 18], [4.762, -22, .8, 20], [6.03, -34, .7, 25],
+    [7.07, -28, .7, 30], [8.07, -10, 1, 40], [10.76, -21, .55, 35], [11.91, -28, .5, 40], [14.17, -38, .45, 50], [15.1, -40, .4, 50], [16.14, -32, .45, 50], [18.06, -42, .35, 60]];   // [ratio, dB, decay s, beat Hz]
+  let optBus = null;
+  function opt({t = 1, isNew = false} = {}) {
+    if (!optBus) {   // its own light stone-room reverb (1.4 s)
+      optBus = ac.createGain(); optBus.gain.value = .9; optBus.connect(fxBus);
+      const cv = ac.createConvolver(), L = ac.sampleRate * 1.4 | 0, ib = ac.createBuffer(2, L, ac.sampleRate), wet = ac.createGain();
+      for (let c = 0; c < 2; c++) { const d = ib.getChannelData(c); for (let i = 0; i < L; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / L) ** 2.5; }
+      cv.buffer = ib; wet.gain.value = .2 / .9; optBus.connect(cv).connect(wet).connect(fxBus);
+    }
+    t = Math.min(t, 18);   // past T18 (blood pacts) keeps the T18 sound
+    const bus = optBus, t0 = ac.currentTime + .02, at = t0 + .03, k = Math.min(1, (t - 1) / 17), f0 = 1041 * 2 ** ((t - 9) / 12), sw = .25, ny = ac.sampleRate / 2 - 800, end = .75 + .4 * k;
+    for (const [r, db, d, beat] of OPT_P) {
+      const f = f0 * r; if (f > ny) continue;
+      const amp = .16 * 10 ** (db / 20) * (1 + .4 * k);
+      for (const side of [-1, 1]) {
+        const o = ac.createOscillator(), g = ac.createGain(), pk = at + sw * (r > 5 ? .5 : r > 2.5 ? .75 : 1) * (.85 + Math.random() * .3);   // the highs bloom first
+        o.frequency.value = f + side * beat / 2 * (1 + .5 * k);
+        g.gain.setValueAtTime(.00001, at); g.gain.exponentialRampToValueAtTime(amp, pk); g.gain.setTargetAtTime(amp * .6, pk, .12); g.gain.exponentialRampToValueAtTime(.00001, pk + d * end);
+        o.connect(g).connect(bus); o.start(at); o.stop(pk + d * end + .05);   // start at the ramp: a gain node is 1 until its first event
+      }
+    }
+    { const o = ac.createOscillator(), g = ac.createGain(), sv = .28 + .15 * k;
+      o.frequency.value = 47; g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(sv, t0 + .04); g.gain.setValueAtTime(sv, t0 + .14); g.gain.exponentialRampToValueAtTime(.0001, t0 + .75 + .25 * k);
+      o.connect(g).connect(bus); o.start(t0); o.stop(t0 + 1.3); }
+    for (const [bf, bv] of [[3000, .07], [4500, .09], [7500, .1], [11200, .08], [15000, .04]]) {
+      if (bf > ny) continue;
+      const s = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain();
+      s.buffer = noiseBuf; s.loop = true; fl.type = 'bandpass'; fl.frequency.value = bf; fl.Q.value = .9;
+      g.gain.setValueAtTime(.00001, at); g.gain.exponentialRampToValueAtTime(bv, at + sw * .65); g.gain.exponentialRampToValueAtTime(.00001, at + sw + .45 + .2 * k);
+      s.connect(fl).connect(g).connect(bus); s.start(at); s.stop(at + sw + .7);
+    }
+    for (let i = 0; i < 70 + 40 * k; i++) { const f = [4500, 7500, 11200][i % 3] * 2 ** ((t - 9) / 24) * (1 + (Math.random() - .5) * .12); if (f < ny) tone(f, .03 + Math.random() * .05, {type: 'sine', vol: .012, at: .14 + Math.random() * (.38 + .1 * k), bus}); }
+    if (t >= 15) {   // a metal bell under the top tiers (FM: an inharmonic modulator whose depth dies away)
+      const s0 = at + sw, dur = 1.4 + k, c = ac.createOscillator(), m = ac.createOscillator(), mg = ac.createGain(), g = ac.createGain(), f = f0 / 2;
+      c.frequency.value = f; m.frequency.value = f * 1.414; mg.gain.setValueAtTime(f * 3, s0); mg.gain.exponentialRampToValueAtTime(f * .05, s0 + dur * .5);
+      m.connect(mg).connect(c.frequency); env(g, s0, .03 + .02 * k, dur, .002); c.connect(g).connect(bus); c.start(s0); m.start(s0); c.stop(s0 + dur + .05); m.stop(s0 + dur + .05);
+    }
+    if (isNew) [1.5, 2.5, 3].forEach((r, i) => tone(Math.min(f0 * 8 * r, ny) / 2, .35 + .3 * k, {type: 'sine', vol: .03, at: .02 + sw + .06 + i * .07, bus}));   // a new option: three glints after the bloom
+  }
+
   // the room: a low two-oscillator drone that slowly beats, a candle-fire rumble, and random crackles
   function ambience() {
     for (const [f, v] of [[55, .16], [55.6, .12], [110.3, .05]]) {
@@ -63,6 +107,7 @@
   }
 
   const S = {
+    opt,
     click: () => tone(1100, .04, {vol: .1}),
     open: () => tone(300, .12, {to: 520, vol: .12, type: 'sine'}),
     close: () => tone(520, .12, {to: 300, vol: .12, type: 'sine'}),
@@ -72,7 +117,6 @@
     place: () => { tone(1320, .35, {vol: .12}); tone(660, .5, {vol: .1, type: 'sine'}); },
     toss: () => { noise(.18, {f: 600, to: 2400, type: 'bandpass', q: 2, vol: .12}); noise(.05, {f: 600, vol: .14, at: .3}); },
     swing: () => noise(.18, {f: 400, to: 3000, type: 'bandpass', q: 1.5, vol: .2, atk: .05}),
-    ok: () => arp([523, 659, 784, 1047], .06, {vol: .16, dur: .35, at: .12}),
     up: () => { arp([784, 988, 1175, 1568, 2093], .05, {vol: .12, dur: .5, at: .45, type: 'sine'}); noise(.8, {f: 6000, type: 'highpass', vol: .05, at: .45, atk: .2}); },
     fail: () => tone(260, .3, {to: 130, vol: .1, type: 'square', at: .12}),
     saved: () => { tone(880, .25, {vol: .14, type: 'sine', at: .12}); tone(1320, .4, {vol: .1, type: 'sine', at: .2}); },
@@ -98,10 +142,10 @@
     win: () => { arp([523, 659, 784, 1047, 1319, 1568], .1, {vol: .14, dur: 1.2}); noise(2, {f: 5000, type: 'highpass', vol: .06, atk: .5}); },
   };
   const last = {}, GAP = {drip: 4000};   // hard-mode drops fall every .2-.7 s: only one in several is heard
-  window.sfx = name => {
+  window.sfx = (name, a) => {
     if (!ac || ac.state !== 'running' || set.mute || !S[name]) return;
     const now = performance.now(); if (now - (last[name] || 0) < (GAP[name] || 40)) return; last[name] = now;   // a burst of the same sound (count-up ticks) plays once per 40 ms
-    S[name]();
+    S[name](a);
   };
 
   // Esc menu controls (this script is deferred, so the menu is already parsed)

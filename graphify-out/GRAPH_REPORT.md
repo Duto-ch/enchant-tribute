@@ -1,17 +1,17 @@
 # Graph Report - enchant-tribute  (2026-12-15)
 
 ## Corpus Check
-- 32 files · ~51,180 words
+- 32 files · ~51,967 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: (none) 2, .orig 1)
 
 ## Summary
-- 459 nodes · 848 edges · 20 communities (18 shown, 2 thin omitted)
-- Extraction: 92% EXTRACTED · 6% INFERRED · 1% AMBIGUOUS · INFERRED: 54 edges (avg confidence: 0.86)
+- 460 nodes · 850 edges · 20 communities (18 shown, 2 thin omitted)
+- Extraction: 92% EXTRACTED · 6% INFERRED · 1% AMBIGUOUS · INFERRED: 55 edges (avg confidence: 0.86)
 - Token cost: 277,964 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `62f18cff`
+- Built from commit: `478054cc`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -30,10 +30,10 @@
 - ref_playwright
 - 아이콘과 배포 문서
 - 세트 옵션
+- 보호 두루마리
 - enchant-tribute
-- 흐린 문양
 - 시드 난수
-- 하드 모드 디버프
+- 별똥별 파편
 - run.sh
 - sfx.js
 
@@ -56,10 +56,10 @@
   game/index.html → game/rules.js
 - `마법 부여 이름 규칙` --conceptually_related_to--> `마법 부여`  [INFERRED]
   docs/naming.md → README.md
-- `시뮬 봇 전략` --conceptually_related_to--> `밸런스 시뮬레이터`  [INFERRED]
-  docs/hard_mode_debuffs.md → README.md
 - `소모품 목록` --conceptually_related_to--> `상인 가격 규칙`  [INFERRED]
   docs/relics_consumables.md → README.md
+- `마법 부여 이름 규칙` --references--> `무기고 열쇠`  [AMBIGUOUS]
+  docs/naming.md → docs/relics_consumables.md
 
 ## Import Cycles
 - None detected.
@@ -75,8 +75,8 @@
 ## Communities (20 total, 2 thin omitted)
 
 ### Community 0 - "하드 모드 디버프"
-Cohesion: 0.13
-Nodes (17): 떨리는 손, 메마른 주머니, 묽어진 주문, 봉인된 슬롯, 빗나간 손길, 잡음, 저주받은 슬롯, 망각의 가루 (+9 more)
+Cohesion: 0.10
+Nodes (30): 관문 스테이지, 낮은 출발, 떨리는 손, 메마른 주머니, 묽어진 주문, 보관함, 봉인된 슬롯, 부식 (+22 more)
 
 ### Community 1 - "밸런스 시뮬레이터"
 Cohesion: 0.09
@@ -84,7 +84,7 @@ Nodes (29): apply_revelation(), calibrate(), rate(), compare(), enchant_item(), 
 
 ### Community 2 - "Game 규칙 엔진"
 Cohesion: 0.11
-Nodes (6): count(), Game, iga(), itemName(), tierCap(), tierFloor()
+Nodes (7): count(), Game, iga(), itemName(), optBase(), tierCap(), tierFloor()
 
 ### Community 3 - "방 이동과 클로즈업"
 Cohesion: 0.06
@@ -92,7 +92,7 @@ Nodes (36): blocked() furniture collision (BLOCK_R/BLOCK_C), brickT() brick wall
 
 ### Community 4 - "플레이 UI"
 Cohesion: 0.06
-Nodes (40): start(), dissolveOut(), fxOf(), modal(), render(), revOut(), stageLog(), CONS (+32 more)
+Nodes (39): start(), dissolveOut(), fxOf(), modal(), render(), revOut(), stageLog(), CONS (+31 more)
 
 ### Community 5 - "방 렌더링과 스테이션"
 Cohesion: 0.08
@@ -107,44 +107,44 @@ Cohesion: 0.07
 Nodes (27): runs-on, steps, concurrency, cancel-in-progress, group, environment, needs, runs-on (+19 more)
 
 ### Community 8 - "석상의 계시"
-Cohesion: 0.13
-Nodes (18): 인장세, 수전노의 동전, 축복의 성배, 탐식의 석상, 갈림길, 계열의 계시, 공물, 넘치는 잔 (+10 more)
+Cohesion: 0.11
+Nodes (23): 인장세, 면죄부, 수전노의 동전, 축복의 성배, 갈림길, 계열의 계시, 공물, 공허 계약 (+15 more)
 
 ### Community 9 - "유물 목록"
-Cohesion: 0.15
-Nodes (17): 잠든 유물, 광기의 수정구, 무기고 열쇠, 배수 유물, 별똥별 파편, 성장 유물, 순수의 결정, 쌓이는 금화 (+9 more)
+Cohesion: 0.13
+Nodes (17): 견습생의 마법서, 광기의 수정구, 무기고 열쇠, 배수 유물, 성장 유물, 순수의 결정, 쌓이는 금화, 원소 숭배 (+9 more)
 
 ### Community 10 - "마법 부여 이름 규칙"
-Cohesion: 0.11
-Nodes (22): 갈라진 제단, 과열된 마력, 금 간 마법진, 깎여 나가는 실패, 바래는 광채, 세 번째 저주, 얇은 두루마리, 잠든 부적 (+14 more)
+Cohesion: 0.15
+Nodes (17): 갈라진 제단, 과열된 마력, 금 간 마법진, 깎여 나가는 실패, 녹슨 자물쇠, 무거운 공기, 바래는 광채, 고물상의 저울 (+9 more)
 
 ### Community 11 - "ref_playwright"
 Cohesion: 0.09
 Nodes (19): {chromium}, cases, {chromium}, {chromium}, sizes, {chromium}, {chromium}, {chromium} (+11 more)
 
 ### Community 12 - "아이콘과 배포 문서"
-Cohesion: 0.29
-Nodes (7): pb_import 아이콘 가져오기, pixelbanana-skills, 장비 아이콘 8종, 시약 탁자, 부위의 계시, GitHub Pages 배포, three.js 시제품
+Cohesion: 0.15
+Nodes (11): pb_import 아이콘 가져오기, pixelbanana-skills, 장비 아이콘 8종, 시약 탁자, 부위의 계시, CloverPit, enchant-tribute, Forge Tax (+3 more)
 
 ### Community 13 - "세트 옵션"
 Cohesion: 0.33
 Nodes (7): 문장 덧칠, 세트 옵션, 수집가의 문장, 혈통서, 결속, 문장의 메아리, 혈맹
 
-### Community 14 - "enchant-tribute"
-Cohesion: 0.16
-Nodes (11): 면죄부, 공허 계약, 굶주림, 유예, 저주 거래, 탐욕, 흥정, CloverPit (+3 more)
+### Community 14 - "보호 두루마리"
+Cohesion: 0.50
+Nodes (5): 세 번째 저주, 얇은 두루마리, 잠든 부적, 보호 두루마리, 수호의 부적
 
-### Community 15 - "흐린 문양"
+### Community 15 - "enchant-tribute"
 Cohesion: 0.50
 Nodes (3): 흐린 문양, 응축된 마나, 도약
 
-### Community 17 - "하드 모드 디버프"
-Cohesion: 0.22
-Nodes (14): 관문 스테이지, 낮은 출발, 녹슨 자물쇠, 무거운 공기, 보관함, 부식, 시뮬 봇 전략, 연쇄 붕괴 (+6 more)
+### Community 17 - "별똥별 파편"
+Cohesion: 1.00
+Nodes (3): 별똥별 파편, 유니크 옵션, 별의 속삭임
 
 ### Community 19 - "sfx.js"
-Cohesion: 0.60
-Nodes (3): ambience(), noise(), wake()
+Cohesion: 0.53
+Nodes (5): ambience(), noise(), opt(), tone(), wake()
 
 ## Ambiguous Edges - Review These
 - `잡음` → `정화의 촛불`  [AMBIGUOUS]
@@ -153,13 +153,13 @@ Nodes (3): ambience(), noise(), wake()
   docs/hard_mode_debuffs.md · relation: conceptually_related_to
 - `깎여 나가는 실패` → `마법 부여 이름 규칙`  [AMBIGUOUS]
   docs/naming.md · relation: references
-- `녹슨 자물쇠` → `마법 부여 이름 규칙`  [AMBIGUOUS]
-  docs/naming.md · relation: references
 - `고물상의 저울` → `마법 부여 이름 규칙`  [AMBIGUOUS]
   docs/naming.md · relation: references
 - `고물 줍기` → `마법 부여 이름 규칙`  [AMBIGUOUS]
   docs/naming.md · relation: references
 - `굳은 손` → `마법 부여 이름 규칙`  [AMBIGUOUS]
+  docs/naming.md · relation: references
+- `마법 부여 이름 규칙` → `녹슨 자물쇠`  [AMBIGUOUS]
   docs/naming.md · relation: references
 - `마법 부여 이름 규칙` → `무기고 열쇠`  [AMBIGUOUS]
   docs/naming.md · relation: references
@@ -170,7 +170,7 @@ Nodes (3): ambience(), noise(), wake()
 
 ## Knowledge Gaps
 - **24 isolated node(s):** `pb_import 아이콘 가져오기`, `CloverPit`, `Forge Tax`, `RTD 임시 캐릭터 아틀라스`, `rnd() seeded LCG` (+19 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 120 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 119 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **2 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
@@ -183,7 +183,7 @@ _Questions this graph is uniquely positioned to answer:_
 - **What connects `pb_import 아이콘 가져오기`, `CloverPit`, `Forge Tax` to the rest of the system?**
   _24 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `하드 모드 디버프` be split into smaller, more focused modules?**
-  _Cohesion score 0.1323529411764706 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.1032258064516129 - nodes in this community are weakly interconnected._
 - **Why does `frame() render loop` connect `방 이동과 클로즈업` to `방 렌더링과 스테이션`?**
   _High betweenness centrality (0.048) - this node is a cross-community bridge._
 

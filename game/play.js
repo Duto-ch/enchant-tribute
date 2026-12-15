@@ -250,9 +250,9 @@ const ACT = {
     if (S.sel !== 'altar') return;
     const lv = fxOf(g.altar).lv, before = {...g.altar.opts}; room.swing(); const r = g.enchant();
     const it = g.altar, f = it && fxOf(it);
-    sfx({success: 'ok', fail: 'fail', saved: 'saved', destroyed: 'break'}[r]);
+    sfx({fail: 'fail', saved: 'saved', destroyed: 'break'}[r]);
     if (r === 'destroyed') shatter();
-    if (r === 'success') { const o = Object.keys(it.opts).find(k => it.opts[k] !== before[k]); optFx = o ? {o, cls: o in before ? 'up' : 'new'} : null; room.enchantFx?.(); }
+    if (r === 'success') { const o = Object.keys(it.opts).find(k => it.opts[k] !== before[k]); optFx = o ? {o, cls: o in before ? 'up' : 'new'} : null; sfx('opt', {t: o ? it.opts[o] : 1, isNew: !!o && !(o in before)}); room.enchantFx?.(); }
     if (f && f.lv > lv) sfx('up'), g.say(`${itemName(it)}: ${FX_NAME[f.lv]}!`);   // a new FX level is announced
   },
   tribute: () => { if (g.tribute(room.held())) sfx('tribute'); }, store: () => { if (g.store(room.held())) sfx('store'); },

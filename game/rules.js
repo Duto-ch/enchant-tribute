@@ -85,6 +85,7 @@ export const CONS = {
   '정화': ['item', '제단 아이템의 파괴 확률을 0으로'],
 };
 const SHOP_CONS = Object.keys(CONS).filter(c => c !== '정화');   // 정화 comes only from the revelation
+export const GHOST_REROLLS = 2, GHOST_REROLL_PCT = 7;   // the ghost merchant's rerolls per visit; each costs 7% of the stage target more than the last (7%, 14%)
 export const REV_REROLLS = 2, JAIL_N = 3, JAIL_REROLLS = 1, JAIL_PCT = 6, JAIL_REROLL_PCT = 3;   // per stage: revelation rerolls (paid), the jailer's wares and his paid rerolls; prices in % of this stage's target
 export const jailPrice = (target, disc = 1, pct = JAIL_PCT) => +(pct / 100 * target).toPrecision(2) * disc;   // a consumable: 6% of this stage's target, a reroll 3%
 
@@ -444,7 +445,7 @@ export class Game {
   }
 
   // ----- the ghost merchant (sim: shop)
-  openShop() {
+  openShop(again = false) {   // again: a reroll, same visit
     const R = this.R, kinds = ['유물', '유물', '소모품', '장비', R.pick(['유물', '장비']), R.pick(['유물', '장비'])];   // one consumable slot only: the jailer sells the rest
     const pool = Object.keys(RELICS).filter(x => !this.relics.has(x) && (this.stage >= MULT_FROM || !MULT_RELICS.has(x)));
     const w = pool.map(x => GROW.has(x) ? GROW_W : 1);
@@ -458,7 +459,13 @@ export class Game {
         this.slots.push({kind: k, x: it, base: PRICE[opt ? '장비+옵션' : '장비'], max: 3, n: 0});
       }
     }
-    this.say('유령 상인이 나타났다');
+    if (!again) { this.ghostRerolls = GHOST_REROLLS; this.say('유령 상인이 나타났다'); }
+  }
+  ghostRerollCost() { return this.jailCost(GHOST_REROLL_PCT * (GHOST_REROLLS - this.ghostRerolls + 1)); }
+  ghostReroll() {
+    const p = this.ghostRerollCost();
+    if (this.phase !== 'play' || !this.slots || !this.ghostRerolls || this.G < p) return false;
+    this.G -= p; this.ghostRerolls--; this.openShop(true); this.say(`유령 상인이 다른 물건을 꺼냈다 −${Math.round(p)}G`); return true;
   }
   price(c) {
     if (c.kind === '유물' && this.freeRelic) return 0;

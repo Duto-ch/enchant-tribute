@@ -1,17 +1,17 @@
 # Graph Report - enchant-tribute  (2026-12-16)
 
 ## Corpus Check
-- 37 files · ~59,469 words
+- 37 files · ~59,722 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: (none) 2, .orig 1)
 
 ## Summary
-- 483 nodes · 891 edges · 20 communities (18 shown, 2 thin omitted)
+- 487 nodes · 899 edges · 20 communities (18 shown, 2 thin omitted)
 - Extraction: 93% EXTRACTED · 6% INFERRED · 1% AMBIGUOUS · INFERRED: 55 edges (avg confidence: 0.86)
 - Token cost: 277,964 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `1fadfb15`
+- Built from commit: `12de1592`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -38,7 +38,7 @@
 - sfx.js
 
 ## God Nodes (most connected - your core abstractions)
-1. `Game` - 50 edges
+1. `Game` - 52 edges
 2. `석상의 계시` - 42 edges
 3. `하드 모드 디버프` - 30 edges
 4. `유물 목록` - 27 edges
@@ -50,9 +50,9 @@
 10. `_play_stage()` - 14 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `floorT() new-option tier floor` --semantically_similar_to--> `tierFloor()`  [INFERRED] [semantically similar]
-  game/index.html → game/rules.js
 - `TARGETS (stage target table)` --semantically_similar_to--> `TARGETS`  [INFERRED] [semantically similar]
+  game/index.html → game/rules.js
+- `floorT() new-option tier floor` --semantically_similar_to--> `tierFloor()`  [INFERRED] [semantically similar]
   game/index.html → game/rules.js
 - `마법 부여 이름 규칙` --conceptually_related_to--> `마법 부여`  [INFERRED]
   docs/naming.md → README.md
@@ -84,7 +84,7 @@ Nodes (29): apply_revelation(), calibrate(), rate(), compare(), enchant_item(), 
 
 ### Community 2 - "Game 규칙 엔진"
 Cohesion: 0.10
-Nodes (7): count(), Game, iga(), itemName(), optBase(), tierCap(), tierFloor()
+Nodes (8): floorT() new-option tier floor, count(), Game, jailPrice(), rng(), shopPrice(), tierCap(), tierFloor()
 
 ### Community 3 - "방 이동과 클로즈업"
 Cohesion: 0.06
@@ -92,11 +92,11 @@ Nodes (36): blocked() furniture collision (BLOCK_R/BLOCK_C), brickT() brick wall
 
 ### Community 4 - "플레이 UI"
 Cohesion: 0.06
-Nodes (42): start(), dissolveOut(), fxOf(), modal(), render(), revOut(), stageLog(), tierFx() (+34 more)
+Nodes (44): start(), dissolveOut(), fxOf(), modal(), render(), revOut(), stageLog(), tierFx() (+36 more)
 
 ### Community 5 - "방 렌더링과 스테이션"
 Cohesion: 0.08
-Nodes (40): index.html (locked room page), apply() sync room + HUD to state, applyVhs(), CODE_SP item type to sprite map, EffectComposer post-processing chain (bloom, tilt-shift), Consumable Workbench (시약 탁자), Debris Pile (잔해 더미), Enchant Altar (부여 제단) (+32 more)
+Nodes (39): index.html (locked room page), apply() sync room + HUD to state, applyVhs(), CODE_SP item type to sprite map, EffectComposer post-processing chain (bloom, tilt-shift), Consumable Workbench (시약 탁자), Debris Pile (잔해 더미), Enchant Altar (부여 제단) (+31 more)
 
 ### Community 6 - "아이콘 가져오기 도구"
 Cohesion: 0.09
@@ -170,14 +170,14 @@ Nodes (7): ambience(), buildAmb(), chuck(), noise(), opt(), tone(), wake()
 
 ## Knowledge Gaps
 - **24 isolated node(s):** `pb_import 아이콘 가져오기`, `CloverPit`, `Forge Tax`, `RTD 임시 캐릭터 아틀라스`, `rnd() seeded LCG` (+19 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 131 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 133 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **2 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Game` connect `Game 규칙 엔진` to `플레이 UI`?**
-  _High betweenness centrality (0.056) - this node is a cross-community bridge._
+  _High betweenness centrality (0.059) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `유물 목록` (e.g. with `잠든 유물` and `상인 가격 규칙`) actually correct?**
   _`유물 목록` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `pb_import 아이콘 가져오기`, `CloverPit`, `Forge Tax` to the rest of the system?**

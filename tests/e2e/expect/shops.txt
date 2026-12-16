@@ -5,3 +5,4 @@
 ^ghost stage 3: \{"close":"ghost","rows":6,"open":6,.*"clear":true,"kinds":1\}$
 ^equipment to floor: 1$
 ^ERRORS: none$
+^ghost reroll: \{"before":\[2,7,false\],"paid1":7,"after1":\[1,14,true\],"after2":\[0,true,true\]\}$

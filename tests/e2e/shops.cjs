@@ -30,6 +30,12 @@ const SP = require('path').join(__dirname, 'out') + '/'; require('fs').mkdirSync
   const n0 = await p.evaluate(() => game.floor.length), i = await p.evaluate(() => game.slots.findIndex(c => c.kind === '장비'));
   await p.click(`#pStation [data-a=buy][data-i="${i}"]`); await p.waitForTimeout(400);
   console.log('equipment to floor:', await p.evaluate(n0 => game.floor.length - n0, n0));
+  // the ghost merchant's rerolls: 2 a visit, 7% then 14% of the stage target
+  const gr = () => p.evaluate(() => ({left: game.ghostRerolls, cost: Math.round(game.ghostRerollCost() / game.baseTarget * 100), wares: game.slots.map(c => typeof c.x === 'string' ? c.x : c.x.id).join(','), off: document.querySelector('#pStation [data-a=greroll]')?.disabled}));
+  const g0 = await gr(), G0 = await p.evaluate(() => game.G);
+  await p.click('#pStation [data-a=greroll]'); await p.waitForTimeout(400); const g1 = await gr(), paid1 = Math.round((G0 - await p.evaluate(() => game.G)) / await p.evaluate(() => game.baseTarget) * 100);
+  await p.click('#pStation [data-a=greroll]'); await p.waitForTimeout(400); const g2 = await gr();
+  console.log('ghost reroll:', JSON.stringify({before: [g0.left, g0.cost, g0.off], paid1, after1: [g1.left, g1.cost, g1.wares !== g0.wares], after2: [g2.left, g2.off, g2.wares !== g1.wares]}));
   console.log('ERRORS:', errs.join('\n') || 'none');
   await b.close();
 })();

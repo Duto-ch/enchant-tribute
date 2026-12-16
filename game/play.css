@@ -8,17 +8,28 @@
 #play p,#pModal p{margin:0}
 .dim{color:var(--dim)}
 .warn{color:#ffd23a;margin:6px 0!important}
-#pLog{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--hint,26px) + 90px);width:min(460px,100%);padding:6px 12px;color:var(--dim);background:rgba(30,6,13,.75)}
+#pLog{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--hint,26px) + 150px);width:min(460px,100%);padding:6px 12px;color:var(--dim);background:rgba(30,6,13,.75)}
+/* the ghost merchant's arrival: its own notice, a third of the way down the screen */
+#pGhost{position:absolute;z-index:3;left:50%;top:calc(100cqh / 3);transform:translate(-50%,-50%);width:max-content;max-width:calc(100% - 24px);padding:6px 16px;color:var(--ink);pointer-events:none}
+#pGhost[hidden]{display:none}
+#pGhost{background:none;border:0;box-shadow:none;padding:0;font:36px/1.1 var(--f);text-align:center;text-shadow:3px 3px 0 #000,var(--tab,0 0 #0000),var(--tg,0 0 #0000)}
+#pGhost::after{display:none}
+@container (max-width:560px){#pGhost{font-size:24px}}
 #pLog:empty{display:none}
-#pLog.gone{visibility:hidden}
-#pLog.dis{-webkit-mask:var(--dm) -4px -4px/var(--dw) var(--dh) no-repeat;mask:var(--dm) -4px -4px/var(--dw) var(--dh) no-repeat;mask-clip:no-clip}
+/* the stage notice: only its line, no panel, larger text on the room */
+#pLog{width:max-content;max-width:calc(100% - 24px);background:none;border:0;box-shadow:none;padding:0;color:var(--ink);font:24px/1.2 var(--f);text-align:center;text-shadow:3px 3px 0 #000,var(--tab,0 0 #0000),var(--tg,0 0 #0000)}
+#pLog::after{display:none}
+#pLog{z-index:3;top:calc(100cqh / 3 - 28px);bottom:auto;transform:translate(-50%,-100%)}   /* just above the ghost merchant's notice */
+@container (max-width:560px){#pLog{font-size:18px}}
+#pLog.gone,#pGhost.gone{visibility:hidden}
+#pLog.dis,#pGhost.dis{-webkit-mask:var(--dm) -4px -4px/var(--dw) var(--dh) no-repeat;mask:var(--dm) -4px -4px/var(--dw) var(--dh) no-repeat;mask-clip:no-clip}
 #pLog p:last-child{color:var(--ink)}
 #pAltar{position:absolute;z-index:3;left:50%;bottom:72px;transform:translateX(-50%);width:min(460px,calc(100% - 24px));max-height:calc(100% - var(--top,64px) - 110px);overflow:hidden auto}
 #view.play #pAltar{display:none!important}
 /* top bar: the tribute-progress and new-option boxes are left out of the game screen */
 #hud>.hs:has(#gProg),#hud>.hs:has(#hTier),#hud>.hs:has(#gTarget){display:none}
 /* stage and gold share one panel in the top-right corner */
-#view.play #top #hud{display:flex;justify-content:flex-end}
+#view.play #top #hud{display:flex;justify-content:center}
 #view.play #top #hud>#hMain{flex:0 1 360px;grid-column:auto}
 #hMain{display:grid;grid-template-columns:auto auto 1fr;align-items:baseline;column-gap:12px}
 #hMain>#gG{justify-self:end;margin-bottom:0}
@@ -192,6 +203,7 @@ button.chip{background:var(--wine);border:2px solid #000;box-shadow:inset 2px 2p
 #gItem .gOpts li>button{text-align:left;line-height:1.3}
 /* altar panel: the item's price big over its option slots; empty slots as tall as filled ones, so the panel (and the camera framing it) keeps its size as options land */
 #gui > #gItem > #pAVal{order:-2;text-align:center;margin-bottom:4px}
+#gui > #gItem{padding-top:26px;margin-top:-26px}   /* headroom inside the panel's clip for the price as it stretches tall while counting; the negative margin keeps the panel where it was */
 #pAVal .val{font-size:30px;line-height:1.1;color:#ffd86a;text-shadow:2px 2px 0 #000}
 #gItem .gOpts li:not(:has(>button)){min-height:36px;display:flex;align-items:center;justify-content:center;box-sizing:border-box}
 #view.play .gRiskS{display:none}   /* the odds bar at the top shows it */

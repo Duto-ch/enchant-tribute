@@ -51,8 +51,9 @@ gui.insertAdjacentHTML('beforeend', `
   </div>
   <div class="pcol"></div>
 </div>
-<section class="gp" id="pModal" role="dialog" aria-modal="true" hidden></section>`);
-view.classList.add('play'); gui.append($('pAltar'));
+<section class="gp" id="pModal" role="dialog" aria-modal="true" hidden></section>
+<section class="gp" id="pGhost" aria-live="polite" hidden></section>`);
+view.classList.add('play'); gui.append($('pAltar'), $('pLog'));
 // station panel: the shelf's and the tribute window's UI, shown only in their close-ups (walk there, E)
 $('gBar').insertAdjacentHTML('beforeend', '<section class="gp" id="pStation" aria-live="polite" hidden></section>');
 const CICON = {};
@@ -63,7 +64,8 @@ for (const id of ['stage', 'risk', 'hard', 'fall']) { const el = $(id), grp = el
 let optFx = null, revBusy = false, wasCalled = false;
 // a panel that opens lands with squash and stretch, its rows following one by one (play.css .pop)
 const pop = el => { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); clearTimeout(el._pt); el._pt = setTimeout(() => el.classList.remove('pop'), 1400); };
-let g, intro = true, lastAltar = -1, overAt = 0, runN = 0, logKey = '', logTok = 0;
+let g, intro = true, lastAltar = -1, overAt = 0, runN = 0, logKey = '', logTok = 0, ghostTok = 0;
+const GHOST_MSG = '유령 상인이 나타났다';
 // the top-centre stage panel (#pLog): shown for 3 s when a stage begins, then dissolves away in 8x8 pixel blocks
 function stageLog() {
   const key = g.phase === 'play' && !intro ? `${runN}|${g.stage}` : '';
@@ -71,9 +73,14 @@ function stageLog() {
   const el = $('pLog'), tok = ++logTok;
   el.classList.remove('gone', 'dis');
   setTimeout(() => dissolveOut(el, tok), 3000);
+  if (g.slots && g.log.includes(GHOST_MSG)) {   // the merchant's arrival shows on its own, a third of the way down
+    const gh = $('pGhost'), t = ++ghostTok;
+    gh.textContent = GHOST_MSG; gh.hidden = false; gh.classList.remove('gone', 'dis');
+    setTimeout(() => dissolveOut(gh, t, x => x === ghostTok), 3000);
+  }
 }
-function dissolveOut(el, tok) {
-  if (tok !== logTok) return;
+function dissolveOut(el, tok, live = x => x === logTok) {
+  if (!live(tok)) return;
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return el.classList.add('gone');
   const w = el.offsetWidth + 8, h = el.offsetHeight + 8, c = document.createElement('canvas'), x = c.getContext('2d');
   c.width = w; c.height = h; x.fillRect(0, 0, w, h);
@@ -82,7 +89,7 @@ function dissolveOut(el, tok) {
   el.style.setProperty('--dw', w + 'px'); el.style.setProperty('--dh', h + 'px');
   const N = 16; let n = 0;
   const step = () => {
-    if (tok !== logTok) return;
+    if (!live(tok)) return;
     const a = Math.floor(cells.length * n / N), b = Math.floor(cells.length * (n + 1) / N);
     for (let i = a; i < b; i++) x.clearRect(cells[i] % cw * B, (cells[i] / cw | 0) * B, B, B);
     el.style.setProperty('--dm', `url(${c.toDataURL()})`); el.classList.add('dis');
@@ -174,7 +181,7 @@ function render() {
     : `<button class="chip" data-a="use" data-c="${esc(c)}" ${g.canUse(c) ? '' : 'disabled'}>${esc(c)} ×${n}<small>${esc(CONS[c][1])}${CONS[c][0] === 'opt' ? ' · 옵션을 먼저 고르세요' : ''}</small></button>`).join('') || '<p class="dim">없음</p>';
   void [...g.relics].map(r => `<div class="chip ${GRADE[RELICS[r][0]]}">${esc(r)}<small>${esc(RELICS[r][1])}${r === '탐식의 석상' || r === '파멸의 성배' ? ` (${g.grow[r] || 0})` : ''}</small></div>`).join('') || '<p class="dim">없음 · 3스테이지마다 유령 상인</p>';
   void Object.entries(g.rev).filter(([, n]) => n).map(([r, n]) => `<div class="chip ${GRADE[REV[r][0]]}">${esc(revName(r))} ×${n}<small>${esc(REV[r][3])}</small></div>`).join('') || '<p class="dim">없음 · 2스테이지부터</p>';
-  $('pLog').innerHTML = g.log.slice(-4).map(l => `<p>${esc(l)}</p>`).join('');
+  { const sl = [...g.log].reverse().find(l => l.startsWith(`스테이지 ${g.stage}:`)); $('pLog').innerHTML = sl ? `<p>${esc(sl)}</p>` : ''; }   // only the stage line
   stageLog();
   modal();
   // the room follows the game

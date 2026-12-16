@@ -310,6 +310,7 @@ const setTex = (s, im, size) => {   // new texture: three can't resize an upload
   s.material.map.dispose(); s.material.map = t; s.material.needsUpdate = true; s.scale.set(size * im.width / im.height, size, 1);
 };
 const useIcon = (s, id, size) => loadIcon(id, im => setTex(s, im, size));
+const eqTex = (s, im, size) => setTex(s, im, size * im.height / 16);   // equipment art shares one dot size: a 16 px tall image gets the base size, taller art comes out bigger
 const SP = {
   ghost: [`....gggg....
 ..gggggggg..
@@ -435,7 +436,7 @@ const stoneM = mat(stoneTex([2, 2]));
 const altarM = [box(1.7, .9, 1.2, stoneM, [0, .45, .4]), box(1.9, .12, 1.4, stoneM, [0, .96, .4])];
 const runeM = new THREE.MeshBasicMaterial({map: runeTex, transparent: true, color: 0x58ff8a, depthWrite: false, toneMapped: false});
 const rune = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), runeM); rune.rotation.x = -Math.PI / 2; rune.position.set(0, 1.03, .4); room.add(rune);
-const item = sprite(...SP.sword, .075, {tint: 0xbdbdbd}); item.position.set(0, 1.15, .4); room.add(item); useIcon(item, 'melee', 1);
+const item = sprite(...SP.sword, .075, {tint: 0xbdbdbd}); item.position.set(0, 1.15, .4); room.add(item); loadIcon('melee', im => eqTex(item, im, 1));
 const altarL = new THREE.PointLight(0x58ff8a, 12, 7, 2); altarL.position.set(0, 1.9, .9); altarL.castShadow = true; altarL.shadow.mapSize.set(512, 512); room.add(altarL);
 candle(-.8, 1.02, .9, 3); candle(.8, 1.02, .9, 3);
 // blood stains on the floor around the altar (own seed so the rest of the room keeps its layout)
@@ -1630,7 +1631,7 @@ function frame(t) {
   fitUI();
   { const o = hovItem != null && floorItems.get(hovItem), on = !!o && !!o.name;   // name tag over the hovered floor item
     itemTag.style.display = on ? '' : 'none';
-    if (on) { if (itemTag.textContent !== o.name) itemTag.textContent = o.name; v.set(o.s.position.x, o.s.position.y + ITEM_SZ / 2 + .08, o.s.position.z).project(camera); itemTag.style.left = ((v.x + 1) / 2 * view.clientWidth) + 'px'; itemTag.style.top = ((1 - v.y) / 2 * view.clientHeight) + 'px'; } }
+    if (on) { if (itemTag.textContent !== o.name) itemTag.textContent = o.name; v.set(o.s.position.x, o.s.position.y + o.s.scale.y / 2 + .08, o.s.position.z).project(camera); itemTag.style.left = ((v.x + 1) / 2 * view.clientWidth) + 'px'; itemTag.style.top = ((1 - v.y) / 2 * view.clientHeight) + 'px'; } }
   // labels: below the top bar, inside the view, pushed apart; hidden where a panel would cover them
   const labEl = $('labels'); labEl.hidden = !state.tags && !state.near && !hov && hovItem == null;   // tags off: only the station the character stands at shows its name
   if (!labEl.hidden) {
@@ -1668,11 +1669,11 @@ function setFloor(list) {
     const used = new Set([...floorItems.values()].map(o => o.spot));
     let spot = SPOTS.findIndex((_, i) => !used.has(i)); if (spot < 0) spot = floorItems.size % SPOTS.length;
     const s = new THREE.Sprite(new THREE.SpriteMaterial({map: new THREE.Texture(), transparent: true, alphaTest: .4, color: 0xddd0d8}));
-    s.center.set(.5, .5); setTex(s, icon(...SP[CODE_SP[x.icon.split('_')[0]] || 'sword'], 64, 64), ITEM_SZ); loadIcon(x.icon, im => setTex(s, im, ITEM_SZ));
+    s.center.set(.5, .5); setTex(s, icon(...SP[CODE_SP[x.icon.split('_')[0]] || 'sword'], 64, 64), ITEM_SZ); loadIcon(x.icon, im => eqTex(s, im, ITEM_SZ));
     const drop = dropIds.delete(x.id);
     const [fx, fz] = drop ? [(Math.random() < .5 ? -1 : 1) * (.5 + Math.random() * .5), 1.9 + Math.random() * .3] : SPOTS[spot], o = {s, spot: drop ? -1 : spot, x: fx + (Math.random() - .5) * .2, z: fz + (Math.random() - .5) * .2, d: drop ? 0 : .25 + (cuK > .05 ? .5 : 0) + k * .45, k: 0, b: 0, dir: Math.random() < .5 ? -1 : 1, launched: false, name: x.name || '', from: drop ? ALTAR_AT : null};
     if (!drop) k++; room.add(s); floorItems.set(x.id, o); setItemFx(s, x.fx);
-    if (reduce) { o.k = 1; o.b = 1; o.launched = true; s.position.set(o.x, ITEM_SZ / 2, o.z); }
+    if (reduce) { o.k = 1; o.b = 1; o.launched = true; s.position.set(o.x, s.scale.y / 2, o.z); }
     else { s.visible = false; s.position.copy(THROW_FROM); }
   }
 }
@@ -1683,7 +1684,7 @@ function updateThrows(dt) {
     if (o.b >= 1) continue;
     if (o.d > 0) { o.d -= dt; continue; }
     if (!o.launched) { o.launched = true; o.s.visible = true; sfx('toss'); if (!o.from) mouthFlash = 1; }
-    const s = o.s, A = o.from || THROW_FROM, y0 = ITEM_SZ / 2;
+    const s = o.s, A = o.from || THROW_FROM, y0 = s.scale.y / 2;
     if (o.k < 1) {
       o.k = Math.min(1, o.k + dt / (o.from ? .4 : .75)); const k = o.k;
       s.position.set(A.x + (o.x - A.x) * k, A.y + (y0 - A.y) * k + 4 * 1.3 * k * (1 - k), A.z + (o.z - A.z) * k);
@@ -1699,7 +1700,7 @@ let altarTok = 0;
 function showOnAltar(id) {   // id: an icon id (art/icons/<id>.png, code sprite while it is missing) or null for an empty altar
   const tok = ++altarTok; item.visible = !!id; if (!id) return;
   setTex(item, icon(...SP[CODE_SP[id.split('_')[0]] || 'sword'], 64, 64), 1);
-  loadIcon(id, im => tok === altarTok && setTex(item, im, 1));
+  loadIcon(id, im => tok === altarTok && eqTex(item, im, 1));
 }
 // ---------- item FX by enchant level (play.js fxOf): 1 halo, 2 twinkles, 3 rising motes, 4 element, 5 light pillar, 6 crown of stars; each level keeps the ones below
 const FXT = (() => {
@@ -1871,7 +1872,7 @@ function doF() {
   if (carried != null) {
     const o = floorItems.get(carried); if (!o) { carried = null; return; }
     if (nearAltar()) { const from = o.s.position.clone(); if (window.room.onPlace?.(carried) && !reduce) placeA = {from, k: 0, dir: face}; return; }   // the game takes it; setFloor then removes the sprite
-    o.x = hero.position.x; o.z = hero.position.z; o.s.position.set(o.x, ITEM_SZ / 2, o.z); carried = null; sfx('drop'); return;
+    o.x = hero.position.x; o.z = hero.position.z; o.s.position.set(o.x, o.s.scale.y / 2, o.z); carried = null; sfx('drop'); return;
   }
   const id = nearItem(); if (id != null) { carried = id; sfx('pick'); }
   else if (nearAltar() && item.visible) hold(window.room.onLift?.());
@@ -1883,7 +1884,7 @@ addEventListener('keydown', e => {
 function setShelf(list) {   // list: [{icon, set}] in storage order; same-set neighbours on one board get the cyan link
   shelfSlots.forEach((o, i) => {
     const id = list[i]?.icon ?? null; o.s.visible = !!id;
-    if (id && id !== o.id) { o.id = id; setTex(o.s, icon(...SP[CODE_SP[id.split('_')[0]] || 'sword'], 64, 64), .7); loadIcon(id, im => o.id === id && setTex(o.s, im, .7)); }
+    if (id && id !== o.id) { o.id = id; setTex(o.s, icon(...SP[CODE_SP[id.split('_')[0]] || 'sword'], 64, 64), .7); loadIcon(id, im => o.id === id && eqTex(o.s, im, .7)); }
   });
   let pair = null;
   for (let i = 0; i < shelfSlots.length && !pair; i++) for (let j = i + 1; j < shelfSlots.length; j++) {

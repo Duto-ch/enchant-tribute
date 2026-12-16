@@ -30,7 +30,7 @@ function fxOf(it) {
   const col = it.special === 'unique' ? '#ffcf5a' : Array.isArray(it.special) ? '#5cff7a' : el ? EL_COL[el] : ['', '#7f9cff', '#7f9cff', '#ffe066', '#c07bff', '#ff9a3a', '#ff7ae0'][lv];
   return {lv, el, col};
 }
-const img = it => { const f = fxOf(it); return `<img src="${iconSrc(iconId(it))}" alt=""${f.lv ? ` class="fx${f.lv}" style="--fxc:${f.col}"` : ''}>`; };
+const img = it => { const f = fxOf(it); return `<img src="${iconSrc(iconId(it))}" alt="" onload="this.style.scale=Math.max(this.naturalWidth,this.naturalHeight)/24"${f.lv ? ` class="fx${f.lv}" style="--fxc:${f.col}"` : ''}>`; };   // onload: one dot size; the box fits each image, so scale it back by its size over the tallest art (24 px)
 const nameOf = it => { const f = fxOf(it); return `<span class="iname"${f.lv ? ` style="color:${f.col}"` : ''}>${esc(itemName(it))}</span>`; };
 const tag = it => it.special === 'unique' ? '<em class="uq">고유</em>' : Array.isArray(it.special) ? `<em class="st">세트 ${SET_NAME[it.special[1]]}</em>` : '';
 // option text colour by tier: T1-2 grey, T3 white, T4 blue, then up the spectrum; from T17 the text glows, T20 cycles the rainbow (play.css .t20)

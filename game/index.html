@@ -412,6 +412,8 @@ plane(D, H, mat(brickT([5, 3.5])), [-W / 2, H / 2, 0], Math.PI / 2);
 plane(D, H, mat(brickT([5, 3.5])), [W / 2, H / 2, 0], -Math.PI / 2);
 const front = plane(W, H, mat(brickT([6, 3.5])), [0, H / 2, D / 2], Math.PI);
 for (const x of [-W / 2 + .2, W / 2 - .2]) for (const z of [-D / 2 + .2]) box(.4, H, .4, mat(stoneTex([1, 8])), [x, H / 2, z]);
+// soft fill high up along the back and side walls, so their upper half is not lost in the dark (the candles sit low)
+for (const [x, z] of [[-3, -D / 2 + 2], [3, -D / 2 + 2], [-W / 2 + 2, -.5], [W / 2 - 2, -.5]]) { const l = new THREE.PointLight(0x8a7090, 5, 8, 2); l.position.set(x, 5.6, z); room.add(l); }
 
 // candles & flames
 const flames = [];
@@ -1407,9 +1409,13 @@ const CU = {
 let cuK = 0, cuE = 0, cuSt = null, cuKey = '', cuOff = [0, 0];   // cuOff: view shift in px (x, y)
 const cuPos = new THREE.Vector3(), cuAt = new THREE.Vector3(), baseAt = new THREE.Vector3(), cuDir = new THREE.Vector3(), cuV = new THREE.Vector3();
 const fitCam = new THREE.PerspectiveCamera();
+// an element's layout box in the view (left, top, width, bottom), not its getBoundingClientRect: a panel landing with its
+// squash-and-stretch (play.css uiPop) would otherwise move the close-up camera and the info panel along with its bounce
+const offIn = el => { let l = 0, t = 0; for (let e = el; e; e = e.offsetParent) { if (e === view) return [l, t]; l += e.offsetLeft; t += e.offsetTop; } if (el === view) return [0, 0]; const [vl, vt] = offIn(view); return [l - vl, t - vt]; };
+const layBox = el => { const [l, t] = offIn(el); return {l, t, w: el.offsetWidth, b: t + el.offsetHeight}; };
 function cuFit() {  // free rects around the info panel and the bottom UI; the box goes where it shows largest, at 80% of it
   const vr = view.getBoundingClientRect(), W = vr.width, H = vr.height;
-  const rel = el => { const r = el.getBoundingClientRect(); return {l: r.left - vr.left, t: r.top - vr.top, w: r.width, b: r.bottom - vr.top}; };
+  const rel = layBox;
   const top = el => el.hidden || !el.offsetParent ? H : rel(el).t;
   const bp = [$('gItem'), $('pStation')].find(el => el && !el.hidden && el.offsetParent), ir = rel($('info')), gi = bp ? rel(bp) : null;   // pStation: play.js's shelf / tribute window panel
   let x1 = W, y0 = 0;
@@ -1475,13 +1481,13 @@ addEventListener('keydown', e => {
 $('act').addEventListener('click', e => { const k = e.target.closest('[data-k]')?.dataset.k; (k ? k === 'F' : actF) ? doF() : closeUp(state.close ? null : state.near); });   // two prompts: the clicked line picks the key
 let actTxt = '', uiKey = '', actF = false;
 function fitUI() {  // keep the info panel off the bottom UI on any screen shape: bar beside the panel if it fits there, else the panel stops above it and scrolls
-  const W = view.clientWidth, vr = view.getBoundingClientRect(), il = W - 12 - Math.min(340, W - 24);
+  const W = view.clientWidth, il = W - 12 - Math.min(340, W - 24);
   const kids = [...$('gBar').children].filter(e => e.offsetParent), cw = kids.reduce((s, e) => s + e.offsetWidth + 10, -10);
   const barR = $('info').offsetParent && (W + cw) / 2 > il - 8 && il - 20 >= cw ? W - il + 8 : 12;
   let bot = 0;
   for (const el of [...kids, $('gItem'), $('hint'), $('act')]) {
     if (!el.offsetParent || (el.id === 'act' && !el.classList.contains('back'))) continue;
-    const r = el.getBoundingClientRect(); if (r.right - vr.left > il) bot = Math.max(bot, vr.bottom - r.top);
+    const r = layBox(el); if (r.l + r.w > il) bot = Math.max(bot, view.clientHeight - r.t);
   }
   view.classList.toggle('cramped', view.clientHeight - $('top').offsetHeight - 32 - bot < 70);   // no room left for the panel's text: the bottom UI wins
   const k = `${$('hint').offsetHeight}|${barR}|${Math.round(bot)}`;
@@ -1551,16 +1557,16 @@ function frame(t) {
     // slide sideways with the character, never so far that the view edge passes a side wall at the room's front
     const tw = Math.tan(camera.fov * Math.PI / 360) * camera.aspect / camera.zoom, L = Math.max(1.5, W / 2 - tw * Math.max(.5, 13.3 * zoom - 6.4));   // at least a little side follow, even at the widest view
     const pk = reduce ? 1 : Math.min(1, dt * 5);
-    panX += ((hero.visible ? Math.max(-L, Math.min(L, hero.position.x)) : 0) - panX) * pk;
+    void L; panX += ((hero.visible ? hero.position.x : 0) - panX) * pk;   // follows the character all the way to the side walls (no edge limit)
     // zoomed in, the view also follows the character toward the front and back (none at the widest view, which shows the whole room):
     // the look point slides to the character, never so far forward that the bottom of the view passes the room's front edge
     const fz = hero.visible ? Math.max(0, Math.min(1, (ZMAX - zoom) / (ZMAX - ZMIN))) : 0, ty = dioAt.y + (1 - dioAt.y) * fz;
     const hv = camera.fov * Math.PI / 360, cz = D / 2 - v.z + (ty + v.y) / Math.tan(Math.atan2(v.y, v.z) + hv);
-    panY += (ty - dioAt.y - panY) * pk; panZ += ((Math.min(hero.position.z, cz) - dioAt.z) * (hero.visible ? 1 : 0) - panZ) * pk;   // front/back follow at every zoom; only the look height still eases with zoom
+    panY += (ty - dioAt.y - panY) * pk; void cz; panZ += ((hero.position.z - dioAt.z) * (hero.visible ? 1 : 0) - panZ) * pk;   // and all the way to the front and back   // front/back follow at every zoom; only the look height still eases with zoom
     camera.position.copy(dioAt).add(v); baseAt.copy(dioAt).add(_pan.set(panX, panY, panZ)); camera.position.add(_pan);
     cuK += ((state.close ? 1 : 0) - cuK) * (reduce ? 1 : Math.min(1, dt * 4.5)); if (Math.abs(cuK - (state.close ? 1 : 0)) < .002) cuK = state.close ? 1 : 0;
     cuE = cuK * cuK * (3 - 2 * cuK);
-    if (state.close) { const k = `${state.close}|${state.stage}|${view.clientWidth}|${view.clientHeight}|${$('info').offsetTop}|${$('info').offsetHeight}|${$('gItem').hidden}|${$('gItem').offsetHeight}|${$('pStation')?.offsetHeight}|${Math.round($('pStation')?.getBoundingClientRect().top ?? 0)}|${$('act').className}|${$('hint').offsetHeight}|${$('pRate')?.hidden}`; if (k !== cuKey) { cuKey = k; cuFit(); } }
+    if (state.close) { const k = `${state.close}|${state.stage}|${view.clientWidth}|${view.clientHeight}|${$('info').offsetTop}|${$('info').offsetHeight}|${$('gItem').hidden}|${$('gItem').offsetHeight}|${$('pStation')?.offsetHeight}|${$('pStation')?.offsetTop ?? 0}|${$('act').className}|${$('hint').offsetHeight}|${$('pRate')?.hidden}`; if (k !== cuKey) { cuKey = k; cuFit(); } }
     if (cuE > 0 && cuSt) { camera.position.lerp(cuPos, cuE); baseAt.lerp(cuAt, cuE); }
     camera.lookAt(baseAt);
     const ox = cuOff[0] * cuE, oy = cuOff[1] * cuE;   // slide the picture so the station sits in the free rect

@@ -9,7 +9,7 @@ const SP = require('path').join(__dirname, 'out') + '/'; require('fs').mkdirSync
   await p.click('[data-a=begin]'); await p.waitForTimeout(1200);
   await p.evaluate(() => { room.onPlace(game.floor[0].id); dispatchEvent(new Event('room-sel')); __d.hero.position.set(0, __d.hero.position.y, 1.6); game.successRate = () => 1; });
   await p.waitForTimeout(300); await p.keyboard.press('Space'); await p.waitForTimeout(2500);
-  const badge = () => p.evaluate(() => document.getElementById('pCrit')?.textContent);
+  const badge = () => p.evaluate(() => [...document.querySelectorAll('#pRate>span')].map(e => e.className + ' ' + e.textContent).join(' | ') + ` (chance ${+(game.critP * 100).toFixed(1)}%)`);
   console.log('start:', await badge());
   const fix = x => p.evaluate(x => { const r = game.R0 ||= game.R; game.R = Object.assign(() => x, {uni: r.uni, pick: r.pick, wpick: r.wpick}); }, x);   // every roll = x (success rate is 1)
   const tops = () => p.evaluate(async () => { const {rollPos} = await import('./rules.js'), it = game.altar; return Object.keys(it.opts).map(o => rollPos(it, o).toFixed(2)).join(','); });
@@ -18,10 +18,12 @@ const SP = require('path').join(__dirname, 'out') + '/'; require('fs').mkdirSync
   console.log('after 2 plain successes:', await badge());
   await p.evaluate(() => { game.critP = 1; game.altar.p = 0; }); await fix(.5);
   await p.click('[data-a=enchant] >> visible=true'); await p.waitForTimeout(500);
-  console.log('hit:', JSON.stringify(await p.evaluate(() => ({on: game.crit(), log: game.log.at(-1), cls: document.getElementById('pRate').className}))), (await badge()).replace(/[\d.]+초/, 'N초'), 'values:', await tops());
+  console.log('hit:', JSON.stringify(await p.evaluate(() => ({on: game.crit(), log: game.log.at(-1), cls: document.getElementById('pRate').className}))), (await badge()).replace(/[\d.]+초/, 'N초').replace(/[\d.]+%/g, 'N%'), 'values:', await tops());
   const rr = await p.evaluate(() => { const r = document.getElementById('pRate').getBoundingClientRect(); return [r.left, r.top, r.width]; });
   await p.screenshot({path: SP + 'crit.png', clip: {x: rr[0] - 30, y: rr[1] - 40, width: rr[2] + 60, height: 300}});
   await p.evaluate(() => { game.critUntil = game.clock() + 60000; });   // the screenshot can outlast 5 s in software GL
+  console.log('in window, success rate 0:', await p.evaluate(() => { game.successRate = () => 0; game.altar.p = 0; return game.enchant(); }));
+  await p.evaluate(() => { game.successRate = () => 1; });
   const got = [];
   for (let i = 0; i < 3; i++) {
     const before = await p.evaluate(() => ({...game.altar.opts, ...Object.fromEntries(Object.entries(game.altar.roll).map(([o, r]) => ['r:' + o, r]))}));

@@ -319,7 +319,7 @@ export class Game {
     }
     it.n++;
     const noAcc = count(this.rev, '첫 숨') && it.n === 1, k = this.relics.has('광기의 수정구') ? 1.5 : 1;
-    if (R() < sr) {
+    if (this.crit() || R() < sr) {   // no failure while the 대성공 window is open (destruction is rolled before this)
       it.blessed = false;
       // 대성공: rolled on a success outside the window; a miss adds 1%p. In the window every option granted gets its band's top value
       let crit = this.crit(), started = false;

@@ -1,5 +1,5 @@
-^open: \{"cam":"[^"]+","bar":"ok 성공 [0-9]+% \| bad 실패 [0-9]+% \| die 파괴 10%","barTop":true,"val":"[0-9,]+G","valAbove":true,"valBig":true,"noteBelow":true,"noteOneLine":true,"sub":"옵션 T1~T4","count":false\}$
-^enchant 1: opts 1 camera still bar ok 성공 [0-9]+%( \| die 파괴 [0-9]+%)?$
+^open: \{"cam":"[^"]+","bar":"crit 대성공 [0-9.]+% \| ok 성공 [0-9]+% \| bad 실패 [0-9.]+% \| die 파괴 10%","barTop":true,"val":"[0-9,]+G","valAbove":true,"valBig":true,"noteBelow":true,"noteOneLine":true,"sub":"옵션 T1~T4","count":false\}$
+^enchant 1: opts 1 camera still bar crit 대성공 [0-9.]+% \| ok 성공 [0-9]+%( \| die 파괴 [0-9.]+%)?$
 ^enchant 2: opts [12] camera still
 ^enchant 3: opts [1-3] camera still
 ^ERRORS: none$

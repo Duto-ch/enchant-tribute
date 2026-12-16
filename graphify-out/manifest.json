@@ -96,9 +96,9 @@
     "semantic_hash": "ec22820639c307ad3819779f4c2ebeb9"
   },
   "game/index.html": {
-    "mtime": 1797430459.3696826,
-    "seen": 1797430946.36909,
-    "ast_hash": "3c3d6de55391f4089a4cf5dee397d9ce",
+    "mtime": 1797432130.1937199,
+    "seen": 1797432718.3514833,
+    "ast_hash": "a3ac0cf1f804c95eafbc129c7293e7e8",
     "semantic_hash": ""
   },
   "tests/e2e/altar_cons.cjs": {

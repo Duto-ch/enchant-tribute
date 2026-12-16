@@ -397,7 +397,7 @@ renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 view.prepend(renderer.domElement);
 const scene = new THREE.Scene();
 const fogCol = new THREE.Color(0x120d18);
-scene.fog = new THREE.Fog(fogCol, 14, 34); scene.background = fogCol;
+scene.fog = new THREE.Fog(fogCol, 14, 34); scene.background = new THREE.Color(0x000000);   // outside the room: pure black
 const camera = new THREE.PerspectiveCamera(30, 1, .1, 80);
 const hemi = new THREE.HemisphereLight(0x6a5a8a, 0x140c18, .9); scene.add(hemi);
 const amb = new THREE.AmbientLight(0x2a1f38, .6); scene.add(amb);
@@ -411,6 +411,10 @@ plane(W, H, mat(brickT([6, 3.5])), [0, H / 2, -D / 2]);
 plane(D, H, mat(brickT([5, 3.5])), [-W / 2, H / 2, 0], Math.PI / 2);
 plane(D, H, mat(brickT([5, 3.5])), [W / 2, H / 2, 0], -Math.PI / 2);
 const front = plane(W, H, mat(brickT([6, 3.5])), [0, H / 2, D / 2], Math.PI);
+// closing the gaps around the room: the back and side walls run on above their top edge and the side walls and floor run on past the front, so a following camera never sees through to the void
+plane(W + 4, H, mat(brickT([8, 3.5])), [0, H * 1.5, -D / 2]);
+for (const s of [-1, 1]) { plane(D, H, mat(brickT([5, 3.5])), [s * W / 2, H * 1.5, 0], -s * Math.PI / 2); plane(D, H * 2, mat(brickT([5, 7])), [s * W / 2, H, D], -s * Math.PI / 2); }
+plane(W, D, mat(floorTex), [0, 0, D], 0, -Math.PI / 2);
 for (const x of [-W / 2 + .2, W / 2 - .2]) for (const z of [-D / 2 + .2]) box(.4, H, .4, mat(stoneTex([1, 8])), [x, H / 2, z]);
 // soft fill high up along the back and side walls, so their upper half is not lost in the dark (the candles sit low)
 for (const [x, z] of [[-3, -D / 2 + 2], [3, -D / 2 + 2], [-W / 2 + 2, -.5], [W / 2 - 2, -.5]]) { const l = new THREE.PointLight(0x8a7090, 5, 8, 2); l.position.set(x, 5.6, z); room.add(l); }
@@ -1554,15 +1558,14 @@ function frame(t) {
   // camera
   if (state.mode === 'dio') {
     v.copy(dioPos).sub(dioAt).multiplyScalar(zoom).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw); v.y += pitch * 8;
-    // slide sideways with the character, never so far that the view edge passes a side wall at the room's front
-    const tw = Math.tan(camera.fov * Math.PI / 360) * camera.aspect / camera.zoom, L = Math.max(1.5, W / 2 - tw * Math.max(.5, 13.3 * zoom - 6.4));   // at least a little side follow, even at the widest view
+    // follow the character, but only until the view's edge meets the room: its bottom edge stays on the floor (not past the front edge)
+    // and its bottom corners stay between the side walls, so nothing outside the room shows when zoomed in. The widest view shows the whole room anyway
     const pk = reduce ? 1 : Math.min(1, dt * 5);
-    void L; panX += ((hero.visible ? hero.position.x : 0) - panX) * pk;   // follows the character all the way to the side walls (no edge limit)
-    // zoomed in, the view also follows the character toward the front and back (none at the widest view, which shows the whole room):
-    // the look point slides to the character, never so far forward that the bottom of the view passes the room's front edge
     const fz = hero.visible ? Math.max(0, Math.min(1, (ZMAX - zoom) / (ZMAX - ZMIN))) : 0, ty = dioAt.y + (1 - dioAt.y) * fz;
-    const hv = camera.fov * Math.PI / 360, cz = D / 2 - v.z + (ty + v.y) / Math.tan(Math.atan2(v.y, v.z) + hv);
-    panY += (ty - dioAt.y - panY) * pk; void cz; panZ += ((hero.position.z - dioAt.z) * (hero.visible ? 1 : 0) - panZ) * pk;   // and all the way to the front and back   // front/back follow at every zoom; only the look height still eases with zoom
+    const hv = Math.atan(Math.tan(camera.fov * Math.PI / 360) / camera.zoom), th = Math.atan2(v.y, v.z), cz = D / 2 - v.z + (ty + v.y) / Math.tan(th + hv);   // cz: furthest forward the look point goes
+    const db = (ty + v.y) * Math.cos(hv) / Math.sin(th + hv), L = Math.max(1.5 * (1 - fz), W / 2 - Math.tan(hv) * camera.aspect * db);   // db: depth where the bottom edge meets the floor
+    panX += ((hero.visible ? Math.max(-L, Math.min(L, hero.position.x)) : 0) - panX) * pk;
+    panY += (ty - dioAt.y - panY) * pk; panZ += ((Math.min(hero.position.z, cz) - dioAt.z) * (hero.visible ? 1 : 0) - panZ) * pk;
     camera.position.copy(dioAt).add(v); baseAt.copy(dioAt).add(_pan.set(panX, panY, panZ)); camera.position.add(_pan);
     cuK += ((state.close ? 1 : 0) - cuK) * (reduce ? 1 : Math.min(1, dt * 4.5)); if (Math.abs(cuK - (state.close ? 1 : 0)) < .002) cuK = state.close ? 1 : 0;
     cuE = cuK * cuK * (3 - 2 * cuK);

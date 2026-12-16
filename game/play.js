@@ -13,7 +13,7 @@ const critTimer = () => { critTick ||= setInterval(() => { const on = g.crit(); 
 const GRADE = {'일반': 'g1', '희귀': 'g2', '전설': 'g3', '성장': 'g4', '저주': 'g5'};
 
 // item icons: art/icons/<id>.png, the room's code sprite while a file is missing. Weapons have picture variants (RTD weapon art, tools/pack_rtd_icons.py): <type>, <type>_1.._n, picked by the item's art number
-const VARIANTS = {melee: 3, ranged: 3, magic: 3, helmet: 5, ring: 3};   // image variants per type: <type>.png, <type>_1.png, ..; the rest have one
+const VARIANTS = {melee: 3, ranged: 3, magic: 3, helmet: 5, armor: 3, ring: 3};   // image variants per type: <type>.png, <type>_1.png, ..; the rest have one
 const iconId = it => { const t = TYPE_ICON[it.type], n = VARIANTS[t] || 1, v = (it.art ?? it.id ?? 0) % n; return v ? `${t}_${v}` : t; };
 const ICON = {};
 const iconSrc = id => ICON[id] ?? (ICON[id] = room.codeIcon(id).toDataURL(), room.loadIcon(id, im => { ICON[id] = im.src; render(); }), ICON[id]);

@@ -18,15 +18,15 @@
     "semantic_hash": "c2d90021d86ff75e4421bc21c212e700"
   },
   "game/play.css": {
-    "mtime": 1797455752.7407825,
-    "seen": 1797456170.057666,
-    "ast_hash": "e3ab8e364ac9d58f68d6ba4a78edf435",
+    "mtime": 1797457103.289079,
+    "seen": 1797457916.785104,
+    "ast_hash": "1973ced42e17f59bc47623086c9ca5d8",
     "semantic_hash": ""
   },
   "game/play.js": {
-    "mtime": 1797455752.7405784,
-    "seen": 1797456170.0576677,
-    "ast_hash": "fa7b2e6d6a7584c9526aa54688d310f0",
+    "mtime": 1797457103.2887259,
+    "seen": 1797457916.7851057,
+    "ast_hash": "dbd5ebe8b590d82e211895774e6275a5",
     "semantic_hash": ""
   },
   "game/rtd/chars.json": {
@@ -36,9 +36,9 @@
     "semantic_hash": "fac9fa73c9cb6c26c2137d088e023c53"
   },
   "game/rules.js": {
-    "mtime": 1797372067.9185557,
-    "seen": 1797448280.8067136,
-    "ast_hash": "3563358df859ef8619618e36a4ab1ded",
+    "mtime": 1797457084.2555995,
+    "seen": 1797457916.7851079,
+    "ast_hash": "5d95a0c95a70622f8b0d273d026065a8",
     "semantic_hash": ""
   },
   "sim/rules_check.mjs": {
@@ -96,9 +96,9 @@
     "semantic_hash": "ec22820639c307ad3819779f4c2ebeb9"
   },
   "game/index.html": {
-    "mtime": 1797455754.4983177,
-    "seen": 1797456170.0577033,
-    "ast_hash": "6b8335d502b05cfc69ca0fdd5fad2a94",
+    "mtime": 1797457045.2762086,
+    "seen": 1797457916.7851405,
+    "ast_hash": "b232d1340e42b0c0f06f523d6c4ce99f",
     "semantic_hash": ""
   },
   "tests/e2e/altar_cons.cjs": {
@@ -138,9 +138,9 @@
     "semantic_hash": ""
   },
   "tests/e2e/run.sh": {
-    "mtime": 1797445712.9222019,
-    "seen": 1797448280.8067265,
-    "ast_hash": "89b22efbe78ab13d70febce348016dd7",
+    "mtime": 1797457181.0695772,
+    "seen": 1797457916.7851238,
+    "ast_hash": "d1882a4d5c23a60ce370eeee619f5f79",
     "semantic_hash": ""
   },
   "tests/e2e/short_layout.cjs": {
@@ -282,9 +282,9 @@
     "semantic_hash": ""
   },
   "tests/e2e/enchant_ui.cjs": {
-    "mtime": 1797445092.6529193,
-    "seen": 1797448280.8067236,
-    "ast_hash": "92c195d7303a09eb81c23e3544cc3d36",
+    "mtime": 1797457885.9806552,
+    "seen": 1797457916.7851207,
+    "ast_hash": "6f83ab8181f8947b18edeebe08505352",
     "semantic_hash": ""
   },
   "tools/pack_rtd_icons.py": {
@@ -297,6 +297,18 @@
     "mtime": 1797448253.6168463,
     "seen": 1797448280.8067465,
     "ast_hash": "e3ace6cc67e9aa195b76254f4871f1cb",
+    "semantic_hash": ""
+  },
+  "tests/e2e/crit.cjs": {
+    "mtime": 1797457289.5248826,
+    "seen": 1797457916.7851179,
+    "ast_hash": "279e36259b407efa2e18ae5ef99b8c38",
+    "semantic_hash": ""
+  },
+  "tests/e2e/expect/crit.txt": {
+    "mtime": 1797457289.5250618,
+    "seen": 1797457916.7851455,
+    "ast_hash": "f54e1cdbfe19188fbb433858d01be7f4",
     "semantic_hash": ""
   }
 }

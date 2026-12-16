@@ -12,6 +12,7 @@ import DATA from './options.json' with {type: 'json'};
 export const OPT = DATA.options;
 export const TYPES = Object.fromEntries(Object.entries(DATA.types).map(([t, d]) => [t, [d.cat, d.pool]]));   // item type: [category, {option: slot coefficient}]
 // an option's tier T has the value band [per*T ~ per*(T+1) - step]; it.roll[o] = which value in the band (0 = bottom)
+export const CRIT0 = .02, CRIT_MS = 5000;   // 대성공: starting chance, window length
 const step = o => 10 ** -OPT[o].dec, nVals = o => Math.round(OPT[o].per / step(o));
 export const rollPos = (it, o) => it.roll?.[o] == null ? .5 : it.roll[o] / (nVals(o) - 1);   // 0 .. 1 in the band
 export function optText(it, o) {   // e.g. "공격력 +27 [25 ~ 28]"
@@ -129,8 +130,11 @@ export class Game {
     this.R = rng(seed);
     this.relics = new Set(); this.rev = {}; this.cons = {}; this.storage = []; this.floor = [];
     this.G = 0; this.tmult = 1; this.forgive = 0; this.hunger = false; this.freeRelic = 0; this.grow = {};
+    this.critP = CRIT0; this.critUntil = 0; this.clock = () => Date.now();   // 대성공: chance, and when its window closes (ms)
     this.stage = 0; this.log = []; this.startStage(1);
   }
+  // 대성공 window open? Once it has run out the chance goes back to the start
+  crit() { if (this.critUntil && this.clock() >= this.critUntil) { this.critUntil = 0; this.critP = CRIT0; } return this.critUntil > 0; }
   say(t) { this.log.push(t); if (this.log.length > 60) this.log.shift(); }
 
   // ----- item and price (sim: new_item, value, item_mult, set_mult, storage_cap)
@@ -317,6 +321,10 @@ export class Game {
     const noAcc = count(this.rev, '첫 숨') && it.n === 1, k = this.relics.has('광기의 수정구') ? 1.5 : 1;
     if (R() < sr) {
       it.blessed = false;
+      // 대성공: rolled on a success outside the window; a miss adds 1%p. In the window every option granted gets its band's top value
+      let crit = this.crit(), started = false;
+      if (!crit) { if (R() < this.critP) { this.critUntil = this.clock() + CRIT_MS; crit = started = true; } else this.critP = Math.min(1, this.critP + .01); }
+      const maxRoll = o => { if (crit && o) it.roll[o] = nVals(o) - 1; };
       if (!noAcc) it.p += Math.max(.5, R.uni(2, 5) - .5 * count(this.rev, '굳은 손') - 1.5 * this.relics.has('고요한 마법진') + count(this.rev, '피의 계약')) * k / 100;
       let msg;
       if (!full) {
@@ -324,7 +332,7 @@ export class Game {
         let o = R.pick(pool);
         if (count(this.rev, '갈림길')) { const o2 = R.pick(pool); if (w(o2) > w(o)) o = o2; }
         const t0 = tierFloor(this.stage) + (R() < .25 * count(this.rev, '선명한 문양'));
-        const had = o in opts; this.setT(it, o, Math.min(cap, had ? opts[o] + 1 : t0));
+        const had = o in opts; this.setT(it, o, Math.min(cap, had ? opts[o] + 1 : t0)); maxRoll(o);
         msg = `${had ? '' : '새 옵션 '}${optText(it, o)} (T${opts[o]})`;
       } else {
         const cands = Object.keys(opts).filter(o => opts[o] < cap), top = () => cands.reduce((a, b) => opts[b] > opts[a] ? b : a);
@@ -333,7 +341,7 @@ export class Game {
         else if (cands.length && R() < .2 * count(this.rev, '편애')) o = top();
         else if (cands.length) o = R.pick(cands);
         const d = count(this.rev, '도약') * 5, gain = [1, 2, 3][R.wpick([1, 2, 3], [70 - d, 25 + d, 5])] + this.relics.has('광기의 수정구');
-        if (o) this.setT(it, o, Math.min(cap, opts[o] + gain));
+        if (o) this.setT(it, o, Math.min(cap, opts[o] + gain)); maxRoll(o);
         msg = o ? `${optText(it, o)} (T${opts[o]})` : '더 오를 옵션이 없다';
       }
       // special roll (set 5% / unique 0.2%) once the item has a T6+ option (T4+ with 이른 각성)
@@ -347,7 +355,7 @@ export class Game {
           it.special = ['set', sid]; msg += ` · 세트 문장 ${SET_NAME[sid]} 새김!`;
         }
       }
-      this.say(`성공: ${msg}`); it.p = Math.min(it.p, 1); return 'success';
+      this.say(`${started ? '대성공! ' : '성공: '}${msg}${crit ? ' (최고 수치)' : ''}`); it.p = Math.min(it.p, 1); return 'success';
     }
     if (!noAcc) it.p += Math.max(1, R.uni(10, 20) - 2 * count(this.rev, '침착') + count(this.rev, '피의 계약')) * k / 100;
     let msg = '실패';

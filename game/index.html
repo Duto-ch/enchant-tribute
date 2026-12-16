@@ -1248,7 +1248,7 @@ const ST = [
 const tags = {};
 ST.forEach(s => {
   const b = document.createElement('button'); b.className = 'tag'; b.textContent = s.name; b.setAttribute('aria-pressed', 'false');
-  b.addEventListener('click', () => select(s.id)); $('labels').append(b); tags[s.id] = b;
+  $('labels').append(b); tags[s.id] = b;   // a name tag only names its station: clicking it calls nothing up
 });
 function select(id) {
   const s = ST.find(x => x.id === id); state.sel = id;
@@ -1314,7 +1314,7 @@ function setMode(m) {
   zoom = zoomT = m === 'dio' ? ZMAX : 1; camera.clearViewOffset(); camera.fov = m === 'dio' ? 36 : 68; camera.updateProjectionMatrix();   // the diorama opens fully zoomed out
   yaw = pitch = 0;
   if (m === 'fp') lookTo.set(...ST.find(x => x.id === (state.sel || 'door')).look);
-  $('hint').textContent = m === 'dio' ? 'WASD·클릭: 캐릭터 이동 · 장소 클릭: 걸어가서 살펴보기 · F: 장비 줍기/올려놓기 · Space: 가까이 살펴보기 · 휠: 확대/축소 · 우클릭 드래그: 살짝 돌려 보기 · Esc: 메뉴 · 이름표 클릭: 설명' : '← → : 둘러보기 · ↑ 천장 · ↓ 제단 · 휠: 확대/축소 · 우클릭 드래그: 고개 돌리기';
+  $('hint').textContent = m === 'dio' ? 'WASD·클릭: 캐릭터 이동 · 장소 클릭: 걸어가서 살펴보기 · F: 장비 줍기/올려놓기 · Space: 가까이 살펴보기 · 휠: 확대/축소 · 우클릭 드래그: 살짝 돌려 보기 · Esc: 메뉴' : '← → : 둘러보기 · ↑ 천장 · ↓ 제단 · 휠: 확대/축소 · 우클릭 드래그: 고개 돌리기';
 }
 $('stage').addEventListener('input', e => { state.stage = +e.target.value; apply(); });
 $('risk').addEventListener('input', e => { state.risk = +e.target.value; apply(); });

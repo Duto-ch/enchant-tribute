@@ -10,7 +10,7 @@ const SP = require('path').join(__dirname, 'out') + '/'; require('fs').mkdirSync
   await p.evaluate(() => { room.onPlace(game.floor[0].id); game.altar.p = .1; dispatchEvent(new Event('room-sel')); __d.hero.position.set(0, __d.hero.position.y, 1.6); });
   await p.waitForTimeout(300); await p.keyboard.press('Space'); await p.waitForTimeout(3000);
   const look = () => p.evaluate(() => { const q = s => document.querySelector(s), r = s => q(s).getBoundingClientRect(), v = view.getBoundingClientRect(), bar = r('#pRate'), btn = r('#gItem .gAct button'), note = r('#pANote p'), val = r('#pAVal .val'), opt = r('#gItem .gOpts li');
-    return {cam: __d.camera.position.toArray().map(x => x.toFixed(3)).join(','), bar: [...q('#pRate').children].map(s => s.className + ' ' + s.textContent).join(' | '),
+    return {cam: __d.camera.position.toArray().map(x => x.toFixed(3)).join(','), bar: [...q('#pRate').querySelectorAll('span')].map(s => s.className + ' ' + s.textContent).join(' | '),
       barTop: bar.top - v.top > 25 && bar.top - v.top < 45 && Math.abs(bar.left + bar.width / 2 - (v.left + v.width / 2)) < 2, val: q('#pAVal').textContent, valAbove: val.bottom <= opt.top, valBig: parseFloat(getComputedStyle(q('#pAVal .val')).fontSize) >= 22,
       noteBelow: note.top >= btn.bottom, noteOneLine: note.height < 24, sub: q('#gItem .gSub').innerText, count: /부여 \d+회|상한/.test(q('#gItem').innerText)}; });
   const a = await look(); console.log('open:', JSON.stringify(a));

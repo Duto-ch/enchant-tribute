@@ -6,6 +6,10 @@ const sfx = n => window.sfx?.(n);
 const room = window.room, S = room.state, $ = id => document.getElementById(id), view = $('view');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
 const G = n => room.kr(Math.round(n)) + 'G', pct = x => Math.round(x * 100) + '%';
+// 대성공: its chance, or the seconds left in its window; a ticker counts down and redraws when the window closes
+const critLabel = () => g.crit() ? `대성공! ${Math.max(0, (g.critUntil - g.clock()) / 1000).toFixed(1)}초` : `대성공 ${pct(g.critP)}`;
+let critTick = 0;
+const critTimer = () => { critTick ||= setInterval(() => { const on = g.crit(); if (on) { const e = document.getElementById('pCrit'); if (e) e.textContent = critLabel(); } else { clearInterval(critTick); critTick = 0; render(); } }, 100); };
 const GRADE = {'일반': 'g1', '희귀': 'g2', '전설': 'g3', '성장': 'g4', '저주': 'g5'};
 
 // item icons: art/icons/<id>.png, the room's code sprite while a file is missing. Weapons have picture variants (RTD weapon art, tools/pack_rtd_icons.py): <type>, <type>_1.._n, picked by the item's art number
@@ -66,7 +70,7 @@ let optFx = null, revBusy = false, wasCalled = false;
 const pop = el => { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); clearTimeout(el._pt); el._pt = setTimeout(() => el.classList.remove('pop'), 1400); };
 let g, intro = true, lastAltar = -1, overAt = 0, runN = 0, logKey = '', logTok = 0, ghostTok = 0;
 const GHOST_MSG = '유령 상인이 나타났다';
-// the top-centre stage panel (#pLog): shown for 3 s when a stage begins, then dissolves away in 8x8 pixel blocks
+// the top-centre stage panel (#pLog): shown for 3 s when a stage begins, then dissolves away in 40x40 pixel blocks
 function stageLog() {
   const key = g.phase === 'play' && !intro ? `${runN}|${g.stage}` : '';
   if (!key || key === logKey) return; logKey = key;
@@ -84,7 +88,7 @@ function dissolveOut(el, tok, live = x => x === logTok) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return el.classList.add('gone');
   const w = el.offsetWidth + 8, h = el.offsetHeight + 8, c = document.createElement('canvas'), x = c.getContext('2d');
   c.width = w; c.height = h; x.fillRect(0, 0, w, h);
-  const B = 8, cw = Math.ceil(w / B), cells = [...Array(cw * Math.ceil(h / B)).keys()];
+  const B = 40, cw = Math.ceil(w / B), cells = [...Array(cw * Math.ceil(h / B)).keys()];
   for (let i = cells.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [cells[i], cells[j]] = [cells[j], cells[i]]; }
   el.style.setProperty('--dw', w + 'px'); el.style.setProperty('--dh', h + 'px');
   const N = 16; let n = 0;
@@ -161,7 +165,8 @@ function render() {
     // the next enchant's odds in one bar at the top: destruction is rolled first, then success
     const rb = $('pRate'); rb.hidden = !(it && called);
     if (it) { const d = g.relics.has('견습생의 마법서') && it.n < 3 ? 0 : Math.min(1, it.p), sr = g.successRate(it), seg = [['ok', '성공', (1 - d) * sr], ['bad', '실패', (1 - d) * (1 - sr)], ['die', '파괴', d]];
-      rb.innerHTML = seg.filter(([, , x]) => x > 0).map(([c, n, x]) => `<span class="${c}" style="flex-grow:${x}">${n} <b>${pct(x)}</b></span>`).join('') + (it.blessed ? '<i>축복</i>' : ''); }
+      rb.innerHTML = seg.filter(([, , x]) => x > 0).map(([c, n, x]) => `<span class="${c}" style="flex-grow:${x}">${n} <b>${pct(x)}</b></span>`).join('') + (it.blessed ? '<i>축복</i>' : '') + `<em id="pCrit">${critLabel()}</em>`; }
+    rb.classList.toggle('crit', g.crit()); if (g.crit()) critTimer();
     const ol = it ? Object.entries(it.opts).map(([o, t]) => `<li><button data-a="sel" data-o="${esc(o)}" aria-pressed="${g.sel === o}">${optFull(it, o)}${t >= cap ? ' <small>최대</small>' : ''}${it.aim === o ? ' <small>◎ 지정</small>' : ''}</button></li>`) : [`<li>${play ? (g.floor.length ? '바닥의 장비를 F로 주워 와 올리세요 · 보관 선반에서 꺼내 와도 됩니다' : '바닥이 비었습니다 · 상납 창구에서 상납을 확정하세요') : '빈 제단'}</li>`];
     if (it) for (let i = ol.length; i < it.slots; i++) ol.push('<li>빈 옵션 칸</li>');
     gi.querySelector('.gOpts').innerHTML = ol.join('');
@@ -280,11 +285,12 @@ const ACT = {
   sel: d => { g.sel = g.sel === d.o ? null : d.o; },
   enchant() {
     if (S.sel !== 'altar') return;
-    const lv = fxOf(g.altar).lv, before = {...g.altar.opts}; room.swing(); const r = g.enchant();
+    const lv = fxOf(g.altar).lv, before = {...g.altar.opts}, cu = g.critUntil; room.swing(); const r = g.enchant();
     const it = g.altar, f = it && fxOf(it);
     sfx({fail: 'fail', saved: 'saved', destroyed: 'break'}[r]);
     if (r === 'destroyed') { shatter(); if (doomed()) setTimeout(() => { if (doomed()) { ACT.confirm(); render(); } }, 900); }   // the last item broke short of the target: the spikes fall at once
     if (r === 'success') { const o = Object.keys(it.opts).find(k => it.opts[k] !== before[k]); optFx = o ? {o, cls: o in before ? 'up' : 'new', t: it.opts[o]} : null; sfx('opt', {t: o ? it.opts[o] : 1, isNew: !!o && !(o in before)}); room.enchantFx?.(); }
+    if (r === 'success' && g.critUntil !== cu) { sfx('up'); room.enchantFx?.(); }   // 대성공 started
     if (f && f.lv > lv) sfx('up'), g.say(`${itemName(it)}: ${FX_NAME[f.lv]}!`);   // a new FX level is announced
   },
   tribute: () => { if (g.tribute(room.held())) sfx('tribute'); }, store: () => { if (g.store(room.held())) sfx('store'); },

@@ -1,0 +1,36 @@
+// 대성공: 2% to start, +1%p per success that misses; on a hit, 5 s in which every option granted gets its band's top value; then back to 2%
+const {chromium} = require('playwright');
+const SP = require('path').join(__dirname, 'out') + '/'; require('fs').mkdirSync(SP, {recursive: true});
+(async () => {
+  const b = await chromium.launch({args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader']});
+  const p = await b.newPage({viewport: {width: 1440, height: 900}, deviceScaleFactor: 1});
+  const errs = []; p.on('pageerror', e => errs.push('PAGEERR ' + e.message));
+  await p.goto('http://localhost:8765/dbg.html', {waitUntil: 'networkidle', timeout: 60000}); await p.waitForTimeout(2000);
+  await p.click('[data-a=begin]'); await p.waitForTimeout(1200);
+  await p.evaluate(() => { room.onPlace(game.floor[0].id); dispatchEvent(new Event('room-sel')); __d.hero.position.set(0, __d.hero.position.y, 1.6); game.successRate = () => 1; });
+  await p.waitForTimeout(300); await p.keyboard.press('Space'); await p.waitForTimeout(2500);
+  const badge = () => p.evaluate(() => document.getElementById('pCrit')?.textContent);
+  console.log('start:', await badge());
+  const fix = x => p.evaluate(x => { const r = game.R0 ||= game.R; game.R = Object.assign(() => x, {uni: r.uni, pick: r.pick, wpick: r.wpick}); }, x);   // every roll = x (success rate is 1)
+  const tops = () => p.evaluate(async () => { const {rollPos} = await import('./rules.js'), it = game.altar; return Object.keys(it.opts).map(o => rollPos(it, o).toFixed(2)).join(','); });
+  await fix(.5);   // mid: above the 2% chance, values land mid-band
+  for (let i = 0; i < 2; i++) { await p.evaluate(() => { game.altar.p = 0; }); await p.click('[data-a=enchant] >> visible=true'); await p.waitForTimeout(700); }
+  console.log('after 2 plain successes:', await badge());
+  await p.evaluate(() => { game.critP = 1; game.altar.p = 0; }); await fix(.5);
+  await p.click('[data-a=enchant] >> visible=true'); await p.waitForTimeout(500);
+  console.log('hit:', JSON.stringify(await p.evaluate(() => ({on: game.crit(), log: game.log.at(-1), cls: document.getElementById('pRate').className}))), (await badge()).replace(/[\d.]+초/, 'N초'), 'values:', await tops());
+  const rr = await p.evaluate(() => { const r = document.getElementById('pRate').getBoundingClientRect(); return [r.left, r.top, r.width]; });
+  await p.screenshot({path: SP + 'crit.png', clip: {x: rr[0] - 30, y: rr[1] - 40, width: rr[2] + 60, height: 300}});
+  await p.evaluate(() => { game.critUntil = game.clock() + 60000; });   // the screenshot can outlast 5 s in software GL
+  const got = [];
+  for (let i = 0; i < 3; i++) {
+    const before = await p.evaluate(() => ({...game.altar.opts, ...Object.fromEntries(Object.entries(game.altar.roll).map(([o, r]) => ['r:' + o, r]))}));
+    await p.evaluate(() => { game.altar.p = 0; }); await p.click('[data-a=enchant] >> visible=true'); await p.waitForTimeout(300);
+    got.push(await p.evaluate(async b => { const {rollPos} = await import('./rules.js'), it = game.altar, o = Object.keys(it.opts).find(k => it.opts[k] !== b[k] || it.roll[k] !== b['r:' + k]); return o ? rollPos(it, o).toFixed(2) : game.log.at(-1).endsWith('(최고 수치)') ? 'same' : 'plain'; }, before));
+  }
+  console.log('in window, granted options (1 = top):', got.join(','));
+  await p.evaluate(() => { game.critUntil = game.clock() - 1; }); await p.waitForTimeout(400);
+  console.log('after window:', JSON.stringify(await p.evaluate(() => ({on: game.crit(), p: game.critP, cls: document.getElementById('pRate').className}))), await badge());
+  console.log('ERRORS:', errs.join('\n') || 'none');
+  await b.close();
+})();

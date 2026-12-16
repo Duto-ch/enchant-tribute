@@ -1,0 +1,6 @@
+^start: 대성공 2%
+^after 2 plain successes: 대성공 4%
+^hit: \{"on":true,"log":"대성공! .*\(최고 수치\)","cls":"crit"\} 대성공! N초 values: .*1\.00$
+^in window, granted options \(1 = top\): ((1\.00|same),?)+$
+^after window: \{"on":false,"p":0\.02,"cls":""\} 대성공 2%
+^ERRORS: none

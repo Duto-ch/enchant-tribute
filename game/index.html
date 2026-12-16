@@ -1295,6 +1295,7 @@ function icon(rows, pal, cw = 32, chh = cw) {
   rows.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== '.') { g.fillStyle = pal[ch]; g.fillRect(ox + x * k, oy + y * k, k, k); } }));
   return c;
 }
+const codeIcon = id => { const [rows, pal] = SP[CODE_SP[id.split('_')[0]] || 'sword'], r = rows.trim().split('\n'); return icon(rows, pal, r[0].trim().length + 4, r.length + 4); };   // the code sprite at one canvas px per dot, so it gets the same dot size as the art (eqTex)
 const GEM = `..gg..
 .gWGg.
 gWGGGg
@@ -1715,7 +1716,7 @@ function setFloor(list) {
     const used = new Set([...floorItems.values()].map(o => o.spot));
     let spot = SPOTS.findIndex((_, i) => !used.has(i)); if (spot < 0) spot = floorItems.size % SPOTS.length;
     const s = new THREE.Sprite(new THREE.SpriteMaterial({map: new THREE.Texture(), transparent: true, alphaTest: .4, color: 0xddd0d8}));
-    s.center.set(.5, .5); setTex(s, icon(...SP[CODE_SP[x.icon.split('_')[0]] || 'sword'], 64, 64), ITEM_SZ); loadIcon(x.icon, im => eqTex(s, im, ITEM_SZ));
+    s.center.set(.5, .5); eqTex(s, codeIcon(x.icon), ITEM_SZ); loadIcon(x.icon, im => eqTex(s, im, ITEM_SZ));
     const drop = dropIds.delete(x.id);
     const [fx, fz] = drop ? [(Math.random() < .5 ? -1 : 1) * (.5 + Math.random() * .5), 1.9 + Math.random() * .3] : SPOTS[spot], o = {s, spot: drop ? -1 : spot, x: fx + (Math.random() - .5) * .2, z: fz + (Math.random() - .5) * .2, d: drop ? 0 : .25 + (cuK > .05 ? .5 : 0) + k * .45, k: 0, b: 0, dir: Math.random() < .5 ? -1 : 1, launched: false, name: x.name || '', from: drop ? ALTAR_AT : null};
     if (!drop) k++; room.add(s); floorItems.set(x.id, o); setItemFx(s, x.fx);
@@ -1745,7 +1746,7 @@ function updateThrows(dt) {
 let altarTok = 0;
 function showOnAltar(id) {   // id: an icon id (art/icons/<id>.png, code sprite while it is missing) or null for an empty altar
   const tok = ++altarTok; item.visible = !!id; if (!id) return;
-  setTex(item, icon(...SP[CODE_SP[id.split('_')[0]] || 'sword'], 64, 64), 1);
+  eqTex(item, codeIcon(id), 1);
   loadIcon(id, im => tok === altarTok && eqTex(item, im, 1));
 }
 // ---------- item FX by enchant level (play.js fxOf): 1 halo, 2 twinkles, 3 rising motes, 4 element, 5 light pillar, 6 crown of stars; each level keeps the ones below
@@ -1930,7 +1931,7 @@ addEventListener('keydown', e => {
 function setShelf(list) {   // list: [{icon, set}] in storage order; same-set neighbours on one board get the cyan link
   shelfSlots.forEach((o, i) => {
     const id = list[i]?.icon ?? null; o.s.visible = !!id;
-    if (id && id !== o.id) { o.id = id; setTex(o.s, icon(...SP[CODE_SP[id.split('_')[0]] || 'sword'], 64, 64), .7); loadIcon(id, im => o.id === id && eqTex(o.s, im, .7)); }
+    if (id && id !== o.id) { o.id = id; eqTex(o.s, codeIcon(id), .7); loadIcon(id, im => o.id === id && eqTex(o.s, im, .7)); }
   });
   let pair = null;
   for (let i = 0; i < shelfSlots.length && !pair; i++) for (let j = i + 1; j < shelfSlots.length; j++) {
@@ -1942,7 +1943,7 @@ function setShelf(list) {   // list: [{icon, set}] in storage order; same-set ne
 }
 const setRelics = ids => relics.forEach((s, i) => { const id = ids[i]; s.visible = !!id; if (id && id !== s.userData.id) { s.userData.id = id; loadIcon(id, im => s.userData.id === id && setTex(s, im, .3)); } });   // ids: art/icons names of the owned relics
 const setBench = kinds => benchItems.forEach((o, i) => { o.potion.visible = kinds[i] === 'potion'; o.scroll.visible = kinds[i] === 'scroll'; });
-window.room = {state, apply, leave: () => closeUp(null), showOnAltar, setAltarFx, setFloor, setShelf, setRelics, setBench, dropFromAltar: id => dropIds.add(id), kr, icon, SP, loadIcon, CODE_SP, hold, held: () => carried,
+window.room = {state, apply, leave: () => closeUp(null), showOnAltar, setAltarFx, setFloor, setShelf, setRelics, setBench, dropFromAltar: id => dropIds.add(id), kr, icon, codeIcon, SP, loadIcon, CODE_SP, hold, held: () => carried,
   swing() { if (rtd.c) { rtd.anim = 'atk'; rtd.t0 = performance.now(); } },
   fall: startFall, revive,
   enchantFx() { if (!reduce) enchT = 0; }, shatterFx};

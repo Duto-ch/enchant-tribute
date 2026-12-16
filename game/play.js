@@ -12,7 +12,7 @@ const GRADE = {'일반': 'g1', '희귀': 'g2', '전설': 'g3', '성장': 'g4', '
 const VARIANTS = {melee: 3, ranged: 3, magic: 3, helmet: 5, ring: 3};   // image variants per type: <type>.png, <type>_1.png, ..; the rest have one
 const iconId = it => { const t = TYPE_ICON[it.type], n = VARIANTS[t] || 1, v = (it.art ?? it.id ?? 0) % n; return v ? `${t}_${v}` : t; };
 const ICON = {};
-const iconSrc = id => ICON[id] ?? (ICON[id] = room.icon(...room.SP[room.CODE_SP[id.split('_')[0]]], 64, 64).toDataURL(), room.loadIcon(id, im => { ICON[id] = im.src; render(); }), ICON[id]);
+const iconSrc = id => ICON[id] ?? (ICON[id] = room.codeIcon(id).toDataURL(), room.loadIcon(id, im => { ICON[id] = im.src; render(); }), ICON[id]);
 // relics: RTD's relic art (art/icons/relic_<rtd id>.png)
 const RELIC_ICON = {'수호의 부적': 'aegis', '확장의 룬': 'royal_seal_box', '축복의 성배': 'golden_grail', '고요한 마법진': 'blue_orb', '견습생의 마법서': 'guild_ledger',
   '무기고 열쇠:무기': 'hero_sword', '무기고 열쇠:방어구': 'knight_shield', '무기고 열쇠:악세사리': 'assassin_mask', '대마법사의 인장': 'merchant_seal', '수전노의 동전': 'lucky_coin',

@@ -130,6 +130,14 @@ button.chip{background:var(--wine);border:2px solid #000;box-shadow:inset 2px 2p
 /* enchant: the option that changed flashes; a new one slides in */
 #gItem .gOpts li>button.up{animation:optUp .7s ease-out}
 #gItem .gOpts li>button.new{animation:optNew .8s ease-out}
+/* 대성공: the slot slams in big and tilted, bounces, a rainbow sweeps over it and the list jolts */
+#gItem .gOpts li>button.smash{position:relative;z-index:2;animation:optSmash .6s steps(12) both}
+#gItem .gOpts li>button.smash::before{content:'';position:absolute;inset:-2px;pointer-events:none;background:linear-gradient(100deg,#ff4a4a,#ffb43a,#ffe04a,#3fdc7a,#3fd0ff,#a678ff);mix-blend-mode:screen;animation:smashFlash 1s steps(10) .12s both}
+@keyframes optSmash{0%{transform:scale(1.9) rotate(-6deg);opacity:0;filter:brightness(3)}25%{transform:scale(.9) rotate(1deg);opacity:1;filter:brightness(2.2)}40%{transform:scale(1.08) rotate(-1deg)}55%{transform:scale(.96)}72%{transform:scale(1.02)}100%{transform:none;filter:none}}
+@keyframes smashFlash{0%{opacity:.95;clip-path:inset(0 100% 0 0)}25%{opacity:.9;clip-path:inset(0)}100%{opacity:0;clip-path:inset(0)}}
+#gItem .gOpts.jolt{animation:jolt .32s steps(6)}
+@keyframes jolt{20%{transform:translate(-5px,3px)}40%{transform:translate(4px,-3px)}60%{transform:translate(-3px,2px)}80%{transform:translate(2px,-1px)}}
+@media(prefers-reduced-motion:reduce){#gItem .gOpts li>button.smash,#gItem .gOpts li>button.smash::before,#gItem .gOpts.jolt{animation:none}}
 @keyframes optUp{0%{background:var(--hi);color:#2a0610;scale:1.03 .96}45%{scale:.995 1.01}100%{scale:1}}   /* soft: a light tint that settles, no hard squash */
 @property --ta{syntax:'<angle>';inherits:false;initial-value:0deg}
 #gItem .gOpts li>button.tb{position:relative}

@@ -13,7 +13,7 @@ const critTimer = () => { critTick ||= setInterval(() => { const on = g.crit(); 
 const GRADE = {'일반': 'g1', '희귀': 'g2', '전설': 'g3', '성장': 'g4', '저주': 'g5'};
 
 // item icons: art/icons/<id>.png, the room's code sprite while a file is missing. Weapons have picture variants (RTD weapon art, tools/pack_rtd_icons.py): <type>, <type>_1.._n, picked by the item's art number
-const VARIANTS = {melee: 3, ranged: 3, magic: 3, helmet: 5, armor: 3, ring: 3};   // image variants per type: <type>.png, <type>_1.png, ..; the rest have one
+const VARIANTS = {melee: 3, ranged: 3, magic: 3, helmet: 5, armor: 3, ring: 3, necklace: 3};   // image variants per type: <type>.png, <type>_1.png, ..; the rest have one
 const iconId = it => { const t = TYPE_ICON[it.type], n = VARIANTS[t] || 1, v = (it.art ?? it.id ?? 0) % n; return v ? `${t}_${v}` : t; };
 const ICON = {};
 const iconSrc = id => ICON[id] ?? (ICON[id] = room.codeIcon(id).toDataURL(), room.loadIcon(id, im => { ICON[id] = im.src; render(); }), ICON[id]);
@@ -169,7 +169,9 @@ function render() {
     const ol = it ? Object.entries(it.opts).map(([o, t]) => `<li><button data-a="sel" data-o="${esc(o)}" aria-pressed="${g.sel === o}">${optFull(it, o)}${t >= cap ? ' <small>최대</small>' : ''}${it.aim === o ? ' <small>◎ 지정</small>' : ''}</button></li>`) : [`<li>${play ? (g.floor.length ? '바닥의 장비를 F로 주워 와 올리세요 · 보관 선반에서 꺼내 와도 됩니다' : '바닥이 비었습니다 · 상납 창구에서 상납을 확정하세요') : '빈 제단'}</li>`];
     if (it) for (let i = ol.length; i < it.slots; i++) ol.push('<li>빈 옵션 칸</li>');
     gi.querySelector('.gOpts').innerHTML = ol.join('');
-    if (optFx) { const b = [...gi.querySelectorAll('.gOpts button')].find(x => x.dataset.o === optFx.o); b?.classList.add(optFx.cls); if (b && optFx.t >= 4) tierFx(b, optFx.t); optFx = null; }
+    if (optFx) { const b = [...gi.querySelectorAll('.gOpts button')].find(x => x.dataset.o === optFx.o); b?.classList.add(optFx.cls); if (b && optFx.t >= 4 && optFx.cls !== 'smash') tierFx(b, optFx.t);
+      if (b && optFx.cls === 'smash') { const ul = gi.querySelector('.gOpts'); ul.classList.remove('jolt'); void ul.offsetWidth; ul.classList.add('jolt'); setTimeout(() => ul.classList.remove('jolt'), 400); }   // 대성공: the list jolts as the slot lands
+      optFx = null; }
     $('pANote').innerHTML = it?.mustEnchant ? '<p class="warn">보관함에서 꺼낸 아이템: 한 번 부여해야 상납할 수 있습니다</p>' : it ? '<p class="dim">다 되면 F로 들어 상납 창구나 보관 선반으로 가져가세요</p>' : '';
     gi.querySelector('.gAct').innerHTML = `<button data-a="enchant" ${it && g.canEnchant() && called ? '' : 'disabled'}>${it && g.maxed(it) ? '더 오를 수 없음' : '부여'}</button>`;
     if (called && !wasCalled) pop(gi); wasCalled = called;
@@ -284,11 +286,11 @@ const ACT = {
   sel: d => { g.sel = g.sel === d.o ? null : d.o; },
   enchant() {
     if (S.sel !== 'altar') return;
-    const lv = fxOf(g.altar).lv, before = {...g.altar.opts}, cu = g.critUntil; room.swing(); const r = g.enchant();
+    const lv = fxOf(g.altar).lv, before = {...g.altar.opts}, beforeR = {...g.altar.roll}, cu = g.critUntil; room.swing(); const r = g.enchant();
     const it = g.altar, f = it && fxOf(it);
     sfx({fail: 'fail', saved: 'saved', destroyed: 'break'}[r]);
     if (r === 'destroyed') { shatter(); if (doomed()) setTimeout(() => { if (doomed()) { ACT.confirm(); render(); } }, 900); }   // the last item broke short of the target: the spikes fall at once
-    if (r === 'success') { const o = Object.keys(it.opts).find(k => it.opts[k] !== before[k]); optFx = o ? {o, cls: o in before ? 'up' : 'new', t: it.opts[o]} : null; sfx(g.critUntil !== cu ? 'crit' : 'opt', {t: o ? it.opts[o] : 1, isNew: !!o && !(o in before)}); room.enchantFx?.(); }   // a 대성공 that just started gets its own sound
+    if (r === 'success') { const crit = g.crit(), o = Object.keys(it.opts).find(k => it.opts[k] !== before[k] || crit && it.roll[k] !== beforeR[k]); optFx = o ? {o, cls: crit ? 'smash' : o in before ? 'up' : 'new', t: it.opts[o]} : null; sfx(g.critUntil !== cu ? 'crit' : 'opt', {t: o ? it.opts[o] : 1, isNew: !!o && !(o in before)}); room.enchantFx?.(); if (g.critUntil !== cu) room.critFx?.(g.critUntil - g.clock()); }   // a 대성공 that just started gets its own sound and the item's bounce
     if (f && f.lv > lv) sfx('up'), g.say(`${itemName(it)}: ${FX_NAME[f.lv]}!`);   // a new FX level is announced
   },
   tribute: () => { if (g.tribute(room.held())) sfx('tribute'); }, store: () => { if (g.store(room.held())) sfx('store'); },

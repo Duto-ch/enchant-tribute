@@ -848,6 +848,28 @@ for (let i = 0; i < 16; i++) {
   const g = i % 3 ? new THREE.BoxGeometry(.12 + rnd() * .2, .06 + rnd() * .1, .1 + rnd() * .3) : new THREE.TetrahedronGeometry(.1 + rnd() * .12);
   const m = new THREE.Mesh(g, debM); m.position.set(-4.3 + (rnd() - .5) * 1.1, .05 + rnd() * .15, 3.0 + (rnd() - .5) * .9); m.rotation.set(rnd() * 3, rnd() * 3, rnd() * 3); m.castShadow = true; room.add(m); debris.push(m);
 }
+// broken wooden planks and a few oak barrels around the debris pile
+{
+  const plankM = mat(woodTex([1, 1]), {color: 0x8a7464}), barM = mat(woodTex([4, 1]), {color: 0x957a66}), lidM = mat(woodTex([1, 1]), {color: 0x7a6252});
+  const plank = (x, z, l, ry, tilt = 0, y = .02) => {   // a board with a splintered end (two uneven prongs)
+    const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.set(0, ry, tilt); room.add(g);
+    box(l, .035, .16, plankM, [0, 0, 0], g);
+    box(.12, .03, .05, plankM, [l / 2 + .05, 0, -.045], g); box(.06, .03, .05, plankM, [l / 2 + .03, 0, .05], g);
+    g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+  };
+  plank(-4.95, 3.6, .8, .5); plank(-3.7, 2.6, .6, 2.2); plank(-4.55, 2.4, .7, -.4, .35, .14);
+  plank(-3.55, 3.5, .5, 1.3); plank(-4.1, 3.8, .9, -.2); plank(-5.0, 2.7, .55, 1.0, -.3, .12);
+  const barrel = (x, z, s, ry, lying = false) => {
+    const g = new THREE.Group(), h = s, r = .38 * s; room.add(g);
+    const rad = t => r * (.86 + .14 * Math.sin(t * Math.PI));
+    const prof = []; for (let k = 0; k <= 8; k++) prof.push(new THREE.Vector2(rad(k / 8), k / 8 * h));
+    const body = new THREE.Mesh(new THREE.LatheGeometry(prof, 14), barM); body.castShadow = body.receiveShadow = true; g.add(body);
+    for (const [y, rx] of [[h - .005, -Math.PI / 2], [.005, Math.PI / 2]]) { const lid = new THREE.Mesh(new THREE.CircleGeometry(r * .86, 14), lidM); lid.rotation.x = rx; lid.position.y = y; lid.receiveShadow = true; g.add(lid); }
+    for (const t of [.1, .3, .7, .9]) { const ring = new THREE.Mesh(new THREE.TorusGeometry(rad(t) + .008, .022, 4, 16), ironM); ring.rotation.x = Math.PI / 2; ring.position.y = t * h; ring.castShadow = true; g.add(ring); }
+    if (lying) { g.position.set(x, r * .95, z); g.rotation.set(0, ry, Math.PI / 2); } else { g.position.set(x, 0, z); g.rotation.y = ry; }
+  };
+  barrel(-5.45, 2.3, .9, .4); barrel(-5.5, 3.25, .7, 1.2); barrel(-3.45, 2.15, .8, .9, true);
+}
 const broken = sprite(...SP.helmet, .05, {tint: 0x958d9d}); broken.position.set(-4.1, .12, 3.2); room.add(broken); useIcon(broken, 'helmet', .45);
 // scurrying rat: every few seconds it darts out of a wall hole, runs along the floor with short sniff stops, and vanishes
 const ratS = sprite(`........ee....
@@ -1576,7 +1598,7 @@ function frame(t) {
     mouth.material.emissiveIntensity = 2.5 + Math.sin(s * 2) * .8 + mouthFlash * 6;
     const cf = .82 + .18 * Math.sin(s * 3.1) * Math.sin(s * 1.7 + 1); cellL.intensity = 6 * cf; cellM.color.setScalar(.75 + .25 * cf);
   }
-  altarL.intensity = 5 + state.risk / 9; updatePlace(dt); updateShards(dt); updateFx(s); updateRim(s);
+  altarL.intensity = 5 + state.risk / 9; updatePlace(dt); updateCrit(dt); updateShards(dt); updateFx(s); updateRim(s);
   if (!reduce) vhs.uniforms.time.value = s;
   if (glitch.enabled && !reduce) glitch.uniforms.time.value = s;
   if (vhs.enabled && !reduce) {  // UI band follows the shader's tracking band (uv y = 1 - fract(t * .07))
@@ -1818,6 +1840,35 @@ function updatePlace(dt) {
     if (k >= 1) enchT = -1;
   }
 }
+// 대성공: the altar item hops twice with squash and stretch, then shimmers through the rainbow with sparks until the window closes
+const critG = new THREE.Group(), critHalo = new THREE.Sprite(fxMat(FXT.glow, 0xffffff)), critSp = [];
+critHalo.scale.setScalar(1.35); critHalo.position.z = -.1; critG.add(critHalo); critG.visible = false; room.add(critG);
+for (let i = 0; i < 14; i++) { const s = new THREE.Sprite(fxMat(FXT.star, 0xffffff)); s.userData = {per: .45 + Math.random() * .45, ph: i / 14, n: null}; critG.add(s); critSp.push(s); }
+const ITEM_TINT = item.material.color.clone(); let critT = -1, critEnd = 0, critMap = null; const critBase = new THREE.Vector2();
+function critFx(ms) { if (reduce) return; critT = 0; critEnd = performance.now() + ms; critMap = null; }
+function updateCrit(dt) {
+  if (critT < 0) return;
+  if (item.material.map !== critMap) { critMap = item.material.map; critBase.set(item.scale.x, item.scale.y); }   // a new picture brings its own size
+  critT += dt;
+  if (performance.now() >= critEnd && critT > 1.1) { critT = -1; critG.visible = false; item.material.color.copy(ITEM_TINT); item.scale.set(critBase.x, critBase.y, 1); return; }
+  let sx = 1, sy = 1;   // two hops (.5 s, .4 s): squashed at each push-off, stretched in the air, a last squash on landing
+  for (const [t0, d, h] of [[0, .5, .45], [.5, .4, .2]]) {
+    const f = (critT - t0) / d; if (f < 0 || f >= 1) continue;
+    const sq = Math.max(0, 1 - f / .18) * h / .45 * .3, st = Math.abs(1 - 2 * f) * h / .45 * .12;
+    item.position.y += h * 4 * f * (1 - f); sx = 1 + sq - st; sy = 1 - sq + st;
+  }
+  if (critT >= .9 && critT < 1.05) { const q = (1 - (critT - .9) / .15) * .15; sx = 1 + q; sy = 1 - q; }
+  item.scale.set(critBase.x * sx, critBase.y * sy, 1); item.position.y += (sy - 1) * critBase.y / 2;   // squash from the feet, not the middle
+  const hue = critT * .7 % 1; item.material.color.setHSL(hue, .9, .74);
+  critG.visible = item.visible; critG.position.copy(item.position); critG.scale.setScalar(critBase.y);
+  critHalo.material.color.setHSL(hue, 1, .6); critHalo.material.opacity = .3 + .15 * Math.sin(critT * 9);
+  for (const s of critSp) {   // sparks that blink somewhere new around the item, each its own colour
+    const u = critT / s.userData.per + s.userData.ph, n = Math.floor(u);
+    if (n !== s.userData.n) { s.userData.n = n; const a = Math.random() * 6.28, r = .4 + Math.random() * .4; s.position.set(Math.cos(a) * r, Math.sin(a) * r, .06); s.material.color.setHSL(Math.random(), 1, .65); s.scale.setScalar(.12 + Math.random() * .12); }
+    s.material.opacity = Math.round(Math.sin((u - n) * Math.PI) * 3) / 3;
+  }
+  altarL.intensity += 6 + 4 * Math.sin(critT * 9);
+}
 // a destroyed item: its altar sprite bursts into 8x8 pixel shards in the room; they fly out, land on the slab or the floor, bounce and fade, with a flare of altar light and dust
 const shards = []; let breakFlash = 0;
 function shatterFx() {
@@ -1918,7 +1969,7 @@ const setBench = kinds => benchItems.forEach((o, i) => { o.potion.visible = kind
 window.room = {state, apply, leave: () => closeUp(null), showOnAltar, setAltarFx, setFloor, setShelf, setRelics, setBench, dropFromAltar: id => dropIds.add(id), kr, icon, codeIcon, SP, loadIcon, CODE_SP, hold, held: () => carried,
   swing() { if (rtd.c) { rtd.anim = 'atk'; rtd.t0 = performance.now(); } },
   fall: startFall, revive,
-  enchantFx() { if (!reduce) enchT = 0; }, shatterFx};
+  enchantFx() { if (!reduce) enchT = 0; }, critFx, shatterFx};
 dispatchEvent(new Event('room-ready'));
 }
 </script>

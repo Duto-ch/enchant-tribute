@@ -1,7 +1,7 @@
 # Graph Report - enchant-tribute  (2026-12-16)
 
 ## Corpus Check
-- 37 files · ~59,722 words
+- 37 files · ~59,724 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: (none) 2, .orig 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 277,964 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `12de1592`
+- Built from commit: `758ca9b7`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -50,9 +50,9 @@
 10. `_play_stage()` - 14 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `TARGETS (stage target table)` --semantically_similar_to--> `TARGETS`  [INFERRED] [semantically similar]
-  game/index.html → game/rules.js
 - `floorT() new-option tier floor` --semantically_similar_to--> `tierFloor()`  [INFERRED] [semantically similar]
+  game/index.html → game/rules.js
+- `TARGETS (stage target table)` --semantically_similar_to--> `TARGETS`  [INFERRED] [semantically similar]
   game/index.html → game/rules.js
 - `마법 부여 이름 규칙` --conceptually_related_to--> `마법 부여`  [INFERRED]
   docs/naming.md → README.md

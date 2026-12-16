@@ -65,7 +65,7 @@ em.uq{color:#ffc04a}
 #pStation[hidden]{display:none}
 #pStation.shop{width:min(960px,100%);max-height:46cqh;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:8px;align-content:start}   /* the jailer's and the merchant's wares side by side: a low panel under the station, which stays centred above it */
 #pStation.shop>:not(.irow){grid-column:1/-1}
-#pStation h3:has(.hBtn){display:flex;align-items:center;gap:8px}#pStation h3>.hBtn{margin-left:auto;font-size:12px;padding:3px 10px}   /* the merchant's reroll sits in his title line: the low panel has no room for another row */
+#pStation h3:has(.hBtn){display:flex;align-items:center;gap:8px}#pStation h3>.hBtn{margin-left:auto;font-size:12px;padding:3px 10px}   /* the merchant's and the jailer's rerolls sit in the title line: the low panel has no room for another row */
 @container (max-width:900px){#pStation.shop{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @container (max-width:560px){#pStation.shop{grid-template-columns:minmax(0,1fr)}}
 #pStation>button{width:100%;margin-top:6px}

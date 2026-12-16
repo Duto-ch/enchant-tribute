@@ -289,8 +289,7 @@ const ACT = {
     const it = g.altar, f = it && fxOf(it);
     sfx({fail: 'fail', saved: 'saved', destroyed: 'break'}[r]);
     if (r === 'destroyed') { shatter(); if (doomed()) setTimeout(() => { if (doomed()) { ACT.confirm(); render(); } }, 900); }   // the last item broke short of the target: the spikes fall at once
-    if (r === 'success') { const o = Object.keys(it.opts).find(k => it.opts[k] !== before[k]); optFx = o ? {o, cls: o in before ? 'up' : 'new', t: it.opts[o]} : null; sfx('opt', {t: o ? it.opts[o] : 1, isNew: !!o && !(o in before)}); room.enchantFx?.(); }
-    if (r === 'success' && g.critUntil !== cu) { sfx('up'); room.enchantFx?.(); }   // 대성공 started
+    if (r === 'success') { const o = Object.keys(it.opts).find(k => it.opts[k] !== before[k]); optFx = o ? {o, cls: o in before ? 'up' : 'new', t: it.opts[o]} : null; sfx(g.critUntil !== cu ? 'crit' : 'opt', {t: o ? it.opts[o] : 1, isNew: !!o && !(o in before)}); room.enchantFx?.(); }   // a 대성공 that just started gets its own sound
     if (f && f.lv > lv) sfx('up'), g.say(`${itemName(it)}: ${FX_NAME[f.lv]}!`);   // a new FX level is announced
   },
   tribute: () => { if (g.tribute(room.held())) sfx('tribute'); }, store: () => { if (g.store(room.held())) sfx('store'); },

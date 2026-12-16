@@ -189,6 +189,11 @@
     card: () => { noise(.5, {f: 4000, type: 'bandpass', q: .7, vol: .05, atk: .25}); shim(659, {dur: .9, vol: .3, sw: .25}); },
     cardPick: () => { shim(880, {dur: .8, vol: .35, sw: .03}); tone(110, .3, {vol: .1}); },
     buy: () => { tone(1760, .25, {vol: .06}); tone(2637, .18, {vol: .04, at: .05}); noise(.02, {f: 5000, type: 'highpass', vol: .06, atk: .001}); },   // a soft coin chink
+    crit: () => {   // 대성공: a lifting thump, a bright strike, a fast rising chime, a high ring and glitter
+      tone(65, .5, {to: 98, vol: .25}); noise(.08, {f: 5000, type: 'highpass', vol: .12, atk: .001});
+      [523, 659, 784, 1047].forEach((f, i) => shim(f, {dur: .9, vol: .28, sw: .04, at: .05 + i * .06}));
+      shim(1568, {dur: 1.6, vol: .22, sw: .3, at: .35}); noise(1.2, {f: 7000, type: 'bandpass', q: 1.5, vol: .05, atk: .3, at: .3});
+    },
     win: () => { shim(262, {dur: 2.5, vol: .4, sw: .5}); shim(392, {dur: 2.5, vol: .35, sw: .5, at: .2}); shim(523, {dur: 2.5, vol: .3, sw: .5, at: .4}); tone(55, 2.5, {vol: .2, atk: .5}); },
     // the room's small life
     squeak: () => { tone(2600 * jit(), .07, {to: 3400, vol: .03}); tone(3100 * jit(), .06, {to: 2400, vol: .022, at: .09}); },

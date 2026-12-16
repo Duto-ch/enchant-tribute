@@ -308,7 +308,7 @@ export class Game {
     const price = this.value(it), sr = this.successRate(it), name = itemName(it);
     delete it.mustEnchant;
     const safe = this.relics.has('견습생의 마법서') && it.n < 3;
-    if (!safe && R() < it.p) {
+    if (!safe && !this.crit() && R() < it.p) {   // nothing breaks while the 대성공 window is open
       if (this.relics.has('수호의 부적') && !this.guardUsed) { this.guardUsed = true; this.say('수호의 부적이 파괴를 막았다'); return 'saved'; }
       if (count(this.cons, '보호 두루마리')) { this.cons['보호 두루마리']--; this.say('보호 두루마리가 파괴를 막았다'); return 'saved'; }
       const share = .10 * count(this.rev, '고물 줍기') + .10 * this.relics.has('고물상의 저울');
@@ -319,7 +319,7 @@ export class Game {
     }
     it.n++;
     const noAcc = count(this.rev, '첫 숨') && it.n === 1, k = this.relics.has('광기의 수정구') ? 1.5 : 1;
-    if (this.crit() || R() < sr) {   // no failure while the 대성공 window is open (destruction is rolled before this)
+    if (this.crit() || R() < sr) {   // no failure while the 대성공 window is open
       it.blessed = false;
       // 대성공: rolled on a success outside the window; a miss adds 1%p. In the window every option granted gets its band's top value
       let crit = this.crit(), started = false;

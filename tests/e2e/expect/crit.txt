@@ -1,7 +1,7 @@
 ^start: crit 대성공 [0-9.]+% \| ok 성공 [0-9]+%.* \(chance 2%\)$
 ^after 2 plain successes: crit 대성공 [0-9.]+% \| ok 성공 .* \(chance 4%\)$
-^hit: \{"on":true,"log":"대성공! .*\(최고 수치\)","cls":"crit"\} crit 대성공! N초( \| die 파괴 N%)? \(chance N%\) values: .*1\.00$
-^in window, success rate 0: success$
+^hit: \{"on":true,"log":"대성공! .*\(최고 수치\)","cls":"crit"\} crit 대성공! N초 \(chance N%\) values: .*1\.00$
+^in window, success rate 0, destruction 100%: success crit 대성공! [0-9.]+초 \(chance [0-9.]+%\)$
 ^in window, granted options \(1 = top\): ((1\.00|same),?)+$
 ^after window: \{"on":false,"p":0\.02,"cls":""\} crit 대성공 [0-9.]+% \| ok 성공 .* \(chance 2%\)$
 ^ERRORS: none

@@ -22,7 +22,7 @@ const SP = require('path').join(__dirname, 'out') + '/'; require('fs').mkdirSync
   const rr = await p.evaluate(() => { const r = document.getElementById('pRate').getBoundingClientRect(); return [r.left, r.top, r.width]; });
   await p.screenshot({path: SP + 'crit.png', clip: {x: rr[0] - 30, y: rr[1] - 40, width: rr[2] + 60, height: 300}});
   await p.evaluate(() => { game.critUntil = game.clock() + 60000; });   // the screenshot can outlast 5 s in software GL
-  console.log('in window, success rate 0:', await p.evaluate(() => { game.successRate = () => 0; game.altar.p = 0; return game.enchant(); }));
+  console.log('in window, success rate 0, destruction 100%:', await p.evaluate(() => { game.successRate = () => 0; game.altar.p = 1; return game.enchant(); }), await badge());
   await p.evaluate(() => { game.successRate = () => 1; });
   const got = [];
   for (let i = 0; i < 3; i++) {

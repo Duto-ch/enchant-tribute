@@ -39,7 +39,6 @@
 #gItem .gOpts li>button{width:100%;min-height:36px;padding:2px 6px}
 .irow{display:grid;grid-template-columns:36px 1fr auto;gap:8px;align-items:center;width:100%;text-align:left;margin-bottom:6px;padding:4px 8px;min-height:48px}
 .irow img,.ahead img,.card b img{width:32px;height:32px;image-rendering:pixelated;object-fit:contain}
-.irow img[data-eq],.card b img[data-eq]{width:48px;height:48px}   /* equipment: room for 2x dots */
 .irow small{display:block;color:var(--dim);line-height:1.25}
 .irow i{font-style:normal;color:var(--hi)}
 .irow:disabled,button:disabled{opacity:.5;cursor:default}

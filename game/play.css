@@ -187,7 +187,7 @@ button.chip{background:var(--wine);border:2px solid #000;box-shadow:inset 2px 2p
 #pAVal .val{font-size:20px;line-height:1}
 #gui > #gItem > #pAVal{margin-bottom:2px}
 #gui > #gItem .gSub{display:none}
-#pRate{height:18px;top:4px}
+#pRate{height:18px;top:14px}
 #pRate>span{font-size:11px}
 #gui > #gItem #gCons .slots{grid-auto-columns:38px;gap:4px}
 #gui > #gItem #gCons .slot{width:38px;height:38px}
@@ -210,7 +210,7 @@ button.chip{background:var(--wine);border:2px solid #000;box-shadow:inset 2px 2p
 #gui > #gItem > #pANote{order:9}   /* under the 부여 button and the consumable slots beside it */
 #pANote p{margin:4px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
 /* the next enchant's odds: one long bar at the top centre, success / fail / destruction in their own colours */
-#pRate{position:absolute;z-index:3;top:10px;left:50%;transform:translateX(-50%);width:min(560px,calc(100% - 24px));display:flex;height:26px;border:2px solid #000;box-shadow:inset 0 0 0 1px var(--line),3px 3px 0 rgba(0,0,0,.6);background:#0a0204;pointer-events:none}
+#pRate{position:absolute;z-index:3;top:34px;left:50%;transform:translateX(-50%);width:min(560px,calc(100% - 24px));display:flex;height:26px;border:2px solid #000;box-shadow:inset 0 0 0 1px var(--line),3px 3px 0 rgba(0,0,0,.6);background:#0a0204;pointer-events:none}
 #pRate[hidden]{display:none}
 #pRate>span{flex-basis:0;min-width:max-content;display:flex;gap:.4em;align-items:center;justify-content:center;padding:0 6px;font-size:13px;white-space:nowrap;color:#fff;text-shadow:1px 1px 0 #000}
 #pRate>.ok{background:#1f8a4c}

@@ -194,6 +194,14 @@
       [523, 659, 784, 1047].forEach((f, i) => shim(f, {dur: .9, vol: .28, sw: .04, at: .05 + i * .06}));
       shim(1568, {dur: 1.6, vol: .22, sw: .3, at: .35}); noise(1.2, {f: 7000, type: 'bandpass', q: 1.5, vol: .05, atk: .3, at: .3});
     },
+    // 대성공 started (sfx('crit', {t, isNew}) in place of 'opt'): the option's own sound, and over it a surge,
+    // shimmer grains whirling up from low to high in .6 s that scatter at the top with a low hit
+    crit: a => {
+      opt(a); lvl = .7;
+      for (let i = 0; i < 26; i++) { const k = i / 25; shim(220 * 2 ** (k * 3.2), {dur: .35 + .5 * k, vol: .12 + .08 * k, sw: .02, at: k * .6}); }
+      noise(.7, {f: 500, to: 8000, type: 'bandpass', q: .8, vol: .1, atk: .55});
+      tone(50, 1.2, {to: 30, vol: .45, atk: .002, at: .6}); for (let i = 0; i < 30; i++) tone(3000 + Math.random() * 6000, .05 + Math.random() * .1, {vol: .02, at: .6 + Math.random() * 1.2});
+    },
     win: () => { shim(262, {dur: 2.5, vol: .4, sw: .5}); shim(392, {dur: 2.5, vol: .35, sw: .5, at: .2}); shim(523, {dur: 2.5, vol: .3, sw: .5, at: .4}); tone(55, 2.5, {vol: .2, atk: .5}); },
     // the room's small life
     squeak: () => { tone(2600 * jit(), .07, {to: 3400, vol: .03}); tone(3100 * jit(), .06, {to: 2400, vol: .022, at: .09}); },

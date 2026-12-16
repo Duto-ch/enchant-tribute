@@ -7,7 +7,7 @@ const {chromium} = require('playwright');
   await p.goto('http://localhost:8765/', {waitUntil: 'networkidle', timeout: 60000});
   await p.waitForTimeout(1500);
   await p.click('[data-a=begin]'); await p.waitForTimeout(300);
-  const names = ['opt', 'click', 'open', 'close', 'step', 'pick', 'drop', 'place', 'toss', 'swing', 'ok', 'up', 'fail', 'saved', 'break', 'tribute', 'untribute', 'store', 'pass', 'forgiven', 'rumble', 'crash', 'blood', 'card', 'cardPick', 'buy', 'tick', 'win', 'squeak', 'scurry', 'drip', 'unknown'];
+  const names = ['opt', 'crit', 'click', 'open', 'close', 'step', 'pick', 'drop', 'place', 'toss', 'swing', 'ok', 'up', 'fail', 'saved', 'break', 'tribute', 'untribute', 'store', 'pass', 'forgiven', 'rumble', 'crash', 'blood', 'card', 'cardPick', 'buy', 'tick', 'win', 'squeak', 'scurry', 'drip', 'unknown'];
   console.log('played', await p.evaluate(async ns => { for (let t = 1; t <= 20; t++) { sfx('opt', {t, isNew: t % 2 === 0}); await new Promise(r => setTimeout(r, 50)); }   // every tier, past the T18 cap too
     for (const n of ns) { sfx(n); await new Promise(r => setTimeout(r, 30)); } return ns.length; }, names));
   await p.waitForFunction(() => window.sfx.amb, null, {timeout: 120000}); console.log('amb ready');   // the wind loop rendered offline and started

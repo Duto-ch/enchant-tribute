@@ -149,11 +149,11 @@
     s.connect(g).connect(ambBus); s.start(); window.sfx.amb = true;
   }
 
-  // interaction (UI click, close-up open/close, pick up/put down): one short firm "척" of cloth and air,
-  // a "chk" whose band snaps down over a small thump; p = pitch, g = loudness, tail = an airy tail after it
+  // interaction (UI click, close-up open/close, pick up/put down): one short, round "턱." of soft wood,
+  // a low-mid knock over a muffled tap; p = pitch, g = loudness, tail = an airy tail after it
   function chuck(p = 1, g = 1, tail = 0) {
     g *= .4;   // sits about as loud as the old interaction sounds
-    noise(.045, {f: 4000 * p, to: 800 * p, type: 'bandpass', q: 1.2, vol: .4 * g, atk: .001}); tone(110 * p, .07, {to: 70, vol: .25 * g, atk: .001});
+    tone(160 * p, .06, {to: 110 * p, vol: .4 * g, atk: .0008}); noise(.03, {f: 900 * p, vol: .35 * g, atk: .0008});
     if (tail) noise(.25, {f: 2500 * p, type: 'bandpass', q: .8, vol: .04 * tail, atk: .02, at: .02});
   }
   const S = {

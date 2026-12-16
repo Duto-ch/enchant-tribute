@@ -31,7 +31,7 @@ function fxOf(it) {
   return {lv, el, col};
 }
 // equipment icons keep square, even dots: a whole number of device pixels per texel, the most that fits the tallest art (24 px) in the CSS box; margins keep the box size
-window.eqPx = im => { const b = parseFloat(getComputedStyle(im).height) || 48, d = devicePixelRatio || 1, k = Math.max(1, Math.floor(b * d / 24)) / d, w = im.naturalWidth * k, h = im.naturalHeight * k;
+window.eqPx = im => { const b = parseFloat(getComputedStyle(im).height) || 48, d = devicePixelRatio || 1, m = Math.max(24, im.naturalWidth, im.naturalHeight), k = b * d >= m ? Math.floor(b * d / m) / d : b / m, w = im.naturalWidth * k, h = im.naturalHeight * k;
   Object.assign(im.style, {width: w + 'px', height: h + 'px', margin: `${(b - h) / 2}px ${(b - w) / 2}px`, objectFit: 'fill'}); };
 const img = it => { const f = fxOf(it); return `<img src="${iconSrc(iconId(it))}" alt="" data-eq onload="eqPx(this)"${f.lv ? ` class="fx${f.lv}" style="--fxc:${f.col}"` : ''}>`; };
 const nameOf = it => { const f = fxOf(it); return `<span class="iname"${f.lv ? ` style="color:${f.col}"` : ''}>${esc(itemName(it))}</span>`; };

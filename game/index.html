@@ -305,7 +305,8 @@ const nrmBuild = (t, k) => nrmCache.get(t) ?? nrmCache.set(t, (() => {
   const n = new THREE.CanvasTexture(o); n.magFilter = n.minFilter = THREE.NearestFilter; n.generateMipmaps = false;
   n.wrapS = t.wrapS; n.wrapT = t.wrapT; n.repeat.copy(t.repeat); return n;
 })()).get(t);
-const mat = (map, extra = {}) => { const n = nrmOf(map); return new THREE.MeshStandardMaterial({map, roughness: .92, metalness: 0, ...(n ? {normalMap: n} : {}), ...extra}); };
+const NRM_ON = false;   // normal maps off for now (asked); set true to bring them back
+const mat = (map, extra = {}) => { const n = NRM_ON ? nrmOf(map) : null; return new THREE.MeshStandardMaterial({map, roughness: .92, metalness: 0, ...(n ? {normalMap: n} : {}), ...extra}); };
 
 // ---------- pixel sprites
 function sprite(rows, pal, px, opts = {}) {
@@ -619,7 +620,7 @@ function snapFlames() {
 }
 // equipment art keeps square, even dots like the hero: for the render only, each item sprite is sized to a whole number of game pixels per texel
 // and pinned to the pixel grid (bottom edge kept), then put back. While the camera zooms the size follows smoothly; once it stops it glides to whole pixels.
-const _ev = new THREE.Vector3(), eqSaved = []; let eqRef = 0, eqCu = null;
+const _ev = new THREE.Vector3(), _er = new THREE.Vector3(), eqSaved = []; let eqRef = 0, eqCu = null;
 function snapEquip(t) {
   camera.updateMatrixWorld();
   const e = camera.projectionMatrix.elements, [W, H] = BASE;
@@ -628,8 +629,10 @@ function snapEquip(t) {
   for (const s of [item, ...[...floorItems.values()].map(o => o.s), ...shelfSlots.map(o => o.s)]) {
     const u = s.userData, im = s.material.map.image;
     if (!s.visible || !u.dot || !im) continue;   // code-drawn stand-ins keep their plain size
-    const z = -s.getWorldPosition(_ev).applyMatrix4(camera.matrixWorldInverse).z; if (z < .05) continue;
-    const ux = e[0] / z * W / 2, uy = e[5] / z * H / 2, want = u.dot * uy;   // game px per world unit there; wanted px per texel
+    s.getWorldPosition(_ev);
+    const zr = -_er.set(_ev.x - panX, _ev.y, _ev.z - panZ).applyMatrix4(camera.matrixWorldInverse).z;   // the item's depth in the unpanned view: its own size, which the camera's follow no longer changes
+    const z = -_ev.applyMatrix4(camera.matrixWorldInverse).z; if (z < .05 || zr < .05) continue;
+    const ux = e[0] / z * W / 2, uy = e[5] / z * H / 2, want = u.dot * e[5] / zr * H / 2;   // game px per world unit there; wanted px per texel (from the shared reference, not the item's depth)
     if (zooming || !u.k) { u.k = want; u.goal = 0; }
     else { if (!u.goal || Math.abs(want - u.goal) > .75) u.goal = Math.max(1, Math.round(want)); u.k += (u.goal - u.k) * .25; if (Math.abs(u.goal - u.k) < .02) u.k = u.goal; }
     const tw = im.width * u.k, th = im.height * u.k, h0 = s.scale.y * uy;
@@ -1699,7 +1702,7 @@ resize(); apply(); setMode('dio'); requestAnimationFrame(frame);
 // hooks for the playable build (play.js): the room shows the game's state
 const CODE_SP = {melee: 'sword', ranged: 'sword', magic: 'sword', armor: 'helmet', helmet: 'helmet', boots: 'boots', ring: 'ring', necklace: 'ring'};
 // floor items: each new one is tossed out of the tribute window's slot and lands on the floor in front of it
-const floorItems = new Map(), THROW_FROM = new THREE.Vector3(4.1, 1.2, -4.25), ITEM_SZ = 1.04;   // a 16 px item: one texel = .065, the hero's dot
+const floorItems = new Map(), THROW_FROM = new THREE.Vector3(4.1, 1.2, -4.25), ITEM_SZ = .825;   // a 16 px item's size; its dots are snapped to whole pixels each frame (snapEquip)
 const SPOTS = [[3.3, -2.2], [4.0, -1.8], [4.6, -2.2], [3.6, -1.3], [4.4, -1.3], [3.0, -1.6], [4.9, -1.6], [3.9, -.8]];
 let mouthFlash = 0, carried = null;   // carried: id of the floor item the character holds
 const dropIds = new Set(), ALTAR_AT = new THREE.Vector3(0, 1.15, .4);   // items knocked off the altar: they fall from it to the floor in front

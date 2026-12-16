@@ -18,7 +18,8 @@ const cases = [[1440, 900, 3], [1024, 640, 5], [800, 600, 3], [800, 600, 4], [70
       const it = __d.item, v = document.getElementById('view').getBoundingClientRect(), g = document.getElementById('gItem').getBoundingClientRect();
       const y = yy => { const q = it.position.clone(); q.y = yy; q.project(__d.camera); return v.top + (1 - q.y) / 2 * v.height; };
       const bot = it.position.y - it.scale.y * it.center.y;   // sprite bottom (world), then its top
-      return {view: Math.round(v.height), itemTop: Math.round(y(bot + it.scale.y)), itemBot: Math.round(y(bot)), panelTop: Math.round(g.top), scroll: document.getElementById('gItem').scrollHeight > document.getElementById('gItem').clientHeight + 1};
+      return {view: Math.round(v.height), itemTop: Math.round(y(bot + it.scale.y)), itemBot: Math.round(y(bot)), panelTop: Math.round(g.top - parseFloat(getComputedStyle(document.getElementById('gItem')).marginTop)),   // skip the empty headroom kept above the panel (negative margin) for the counting price
+         scroll: document.getElementById('gItem').scrollHeight > document.getElementById('gItem').clientHeight + 1};
     });
     // the bottom third of the item may tuck behind the panel's first row (it stands on the slab, which the panel sits under)
     const clear = r.panelTop >= r.itemBot - (r.itemBot - r.itemTop) / 3;

@@ -1446,7 +1446,7 @@ function cuFit() {  // free rects around the info panel and the bottom UI; the b
   const rects = [[x1, y0, Math.min(top($('hint')), top($('act')), gi ? gi.t : H) - 8]];   // [right edge, top, bottom], left edge 0
   if (gi && bp !== $('pStation')) rects.push([Math.min(x1, gi.l - 8), y0, top($('hint')) - 8]);   // beside the enchant panel; a station panel keeps its station centred above it
   const strip = cuSt.top && bp === $('gItem') && gi;   // the floating panel would cover the altar's item, so the slab and item go in the strip above it (too thin a strip: whole view, below)
-  if (strip) { const yb = top($('act')) - 16 - bp.offsetHeight; rects.splice(0, rects.length, [W, yb - y0 >= 40 ? y0 : 0, yb]); }   // a short screen: the strip runs up under the odds bar rather than lose the item behind the panel
+  if (strip) { const yb = top($('act')) - 16 - bp.offsetHeight - (parseFloat(getComputedStyle(bp).marginTop) || 0); rects.splice(0, rects.length, [W, yb - y0 >= 40 ? y0 : 0, yb]); }   // a short screen: the strip runs up under the odds bar rather than lose the item behind the panel; a negative top margin is empty headroom (play.css), not panel
   else if (cuSt.centre) rects.length = 0;   // whole view: the station sits in the screen centre
   const [a, b] = strip ? cuSt.top : cuSt.box; cuAt.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
   fitCam.fov = 36; fitCam.aspect = W / H; fitCam.zoom = camera.zoom; fitCam.updateProjectionMatrix();

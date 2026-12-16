@@ -417,7 +417,7 @@ for (const s of [-1, 1]) { plane(D, H, mat(brickT([5, 3.5])), [s * W / 2, H * 1.
 plane(W, D, mat(floorTex), [0, 0, D], 0, -Math.PI / 2);
 for (const x of [-W / 2 + .2, W / 2 - .2]) for (const z of [-D / 2 + .2]) box(.4, H, .4, mat(stoneTex([1, 8])), [x, H / 2, z]);
 // soft fill high up along the back and side walls, so their upper half is not lost in the dark (the candles sit low)
-for (const [x, z] of [[-3, -D / 2 + 2], [3, -D / 2 + 2], [-W / 2 + 2, -.5], [W / 2 - 2, -.5]]) { const l = new THREE.PointLight(0x8a7090, 5, 8, 2); l.position.set(x, 5.6, z); room.add(l); }
+for (const [x, z] of [[-3, -D / 2 + 2], [3, -D / 2 + 2], [-W / 2 + 2, -.5], [W / 2 - 2, -.5]]) { const l = new THREE.PointLight(0x8a7090, 1.8, 8, 2); l.position.set(x, 5.6, z); room.add(l); }
 
 // candles & flames
 const flames = [];
@@ -669,6 +669,24 @@ box(2.8, 3.8, .2, mat(ironTex, {color: 0xa8a4b4, metalness: .35, roughness: .6})
 const ironM = mat(ironTex);
 for (const y of [.6, 1.9, 3.2]) { box(2.9, .14, .26, ironM, [0, y, 0], door); for (let x = -1.2; x <= 1.21; x += .6) box(.07, .07, .05, ironM, [x, y, .15], door); }
 box(3.3, .3, .5, stoneM, [0, 3.95, 0], door);
+// stone moulding round the door: jambs with a plinth and a capital, an inner step and a cornice over the lintel
+for (const s of [-1, 1]) {
+  box(.26, 3.8, .5, stoneM, [s * 1.52, 1.9, 0], door);
+  box(.36, .3, .6, stoneM, [s * 1.52, .15, 0], door);
+  box(.36, .12, .6, stoneM, [s * 1.52, 3.74, 0], door);
+  box(.07, 3.68, .38, stoneM, [s * 1.42, 1.84, 0], door);
+}
+box(2.9, .08, .38, stoneM, [0, 3.72, 0], door);
+box(3.5, .1, .62, stoneM, [0, 4.15, 0], door);
+// baseboard: a stone skirting with a capping ledge along the foot of the back and side walls, broken by the door (its texture is a clone, so the room's seeded layout stays put)
+{
+  const skirt = (len, color) => { const t = stoneM.map.clone(); t.repeat.set(len / 1.2, .5); t.needsUpdate = true; return mat(t, {color}); };
+  // profile, bottom to top: [bottom, height, depth from the wall, tint] — a dark protruding foot, the face, a shadowed bead, a deep light cap and a thin top lip, so each step catches the light differently
+  const PROF = [[0, .08, .17, 0x6a6474], [.08, .26, .1, 0x8a8296], [.34, .04, .13, 0x6e6878], [.38, .06, .19, 0xa69eb0], [.44, .03, .12, 0x928aa0]];
+  const run = (x0, x1, z0) => { const L = x1 - x0, c = (x0 + x1) / 2; for (const [y, h, d, col] of PROF) box(L, h, d, skirt(L, col), [c, y + h / 2, z0 + d / 2]); };
+  run(-W / 2, -1.72, -D / 2); run(1.72, W / 2, -D / 2);
+  for (const s of [-1, 1]) for (const [y, h, d, col] of PROF) box(d, h, D, skirt(D, col), [s * (W / 2 - d / 2), y + h / 2, 0]);
+}
 const seals = [];
 const holeM = new THREE.MeshBasicMaterial({color: 0x050307});
 const cellTex = ctex(8, 12, (g, w, h) => { const gr = g.createRadialGradient(4, 8, 0, 4, 8, 8); gr.addColorStop(0, '#ff6a40'); gr.addColorStop(.45, '#c81808'); gr.addColorStop(1, '#1a0302'); g.fillStyle = gr; g.fillRect(0, 0, w, h); speck(g, w, h, ['#ff8a50', '#6a0a04'], 10); });
@@ -895,12 +913,12 @@ function updateRat(dt) {
 
 // spiked ceiling (moves with stage)
 const ceil = new THREE.Group(); scene.add(ceil);
-const slab = new THREE.Mesh(new THREE.BoxGeometry(W, .4, D), mat(ironTex)); slab.position.y = .2; slab.receiveShadow = true; ceil.add(slab);
+const slab = new THREE.Mesh(new THREE.BoxGeometry(W, 1.6, D), mat(ironTex, {color: 0x55505c})); slab.position.y = .8; slab.receiveShadow = true; ceil.add(slab);   // 4x thicker, grown upward: the underside stays put   // darker: the ceiling sits in shadow
 const spikes = [];
-for (let x = -W / 2 + .5; x < W / 2; x += .75) for (let z = -D / 2 + .5; z < D / 2; z += .75) if (Math.abs(x) > .9 || Math.abs(z - .4) > .9) spikes.push([x, z]);
-const spikeM = new THREE.InstancedMesh(new THREE.ConeGeometry(.27, .75, 4), new THREE.MeshStandardMaterial({color: 0x8a8696, metalness: .7, roughness: .35}), spikes.length);
+for (let x = -W / 2 + .6; x < W / 2; x += 1.1) for (let z = -D / 2 + .6; z < D / 2; z += 1.1) if (Math.abs(x) > 1.05 || Math.abs(z - .4) > 1.05) spikes.push([x, z]);   // fewer, bigger spikes
+const spikeM = new THREE.InstancedMesh(new THREE.ConeGeometry(.4, 1.1, 4), new THREE.MeshStandardMaterial({color: 0x56525e, metalness: .7, roughness: .45}), spikes.length);
 const tmp = new THREE.Object3D();
-spikes.forEach(([x, z], i) => { tmp.position.set(x, -.37, z); tmp.rotation.set(Math.PI, rnd(), 0); tmp.updateMatrix(); spikeM.setMatrixAt(i, tmp.matrix); });
+spikes.forEach(([x, z], i) => { tmp.position.set(x, -.55, z); tmp.rotation.set(Math.PI, rnd(), 0); tmp.updateMatrix(); spikeM.setMatrixAt(i, tmp.matrix); });
 spikeM.castShadow = true; ceil.add(spikeM);
 for (const [x, z] of [[-.85, .4], [.85, .4], [0, -.45], [0, 1.25]]) box(x ? .1 : 1.8, .25, x ? 1.8 : .1, ironM, [x, -.12, z], ceil);
 const hatch = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.6), new THREE.MeshBasicMaterial({color: 0x000000})); hatch.rotation.x = Math.PI / 2; hatch.position.set(0, -.01, .4); ceil.add(hatch);
@@ -923,7 +941,7 @@ let dripT = .5;
 function updateDrips(dt) {
   if (reduce) return;
   if (state.hard && !state.fall) { dripT -= dt; if (dripT <= 0) { dripT = .2 + Math.random() * .5; const d = drips.find(o => !o.st); if (d) { const [x, z] = spikes[(Math.random() * spikes.length) | 0]; Object.assign(d, {st: 1, t: 0, hold: .5 + Math.random() * .6, x, z, vy: 0}); d.p.visible = true; } } }
-  const tip = cy - .76;
+  const tip = cy - 1.11;
   for (const d of drips) {
     if (!d.st) continue;
     if (d.st === 1) { d.t += dt; const k = Math.min(1, d.t / d.hold); d.p.scale.set(.09 * (.5 + .5 * k), .12 * k + .01, 1); d.p.position.set(d.x, tip, d.z); if (d.t >= d.hold + .15) { d.st = 2; d.y = tip; } continue; }
@@ -971,7 +989,7 @@ function updateGush(dt) {
   if (!dead?.lift) return;
   dead.t += dt; const k = Math.min(1, Math.max(0, (dead.t - .3) / 1.5));
   pool.visible = reduce || k > 0; pool.scale.setScalar(reduce ? 1 : .15 + .85 * (1 - (1 - k) ** 2));   // spreads fast, then slows
-  const tip = cy - .76;
+  const tip = cy - 1.11;
   for (const o of gush) {
     if (o.st === 1 && (o.d -= dt) <= 0) { o.st = 2; o.y = tip; o.vy = -(.4 + Math.random() * 1.4); o.p.visible = true; }
     if (o.st !== 2) continue;
@@ -1199,7 +1217,7 @@ o.....owwo..
 }
 
 // ---------- stations, labels, info
-const ceilY = s => 18;   // fixed height, far above the top of the view (the room's walls go up to 20): the ceiling is only seen when a failed stage drops it
+const ceilY = s => 6.4;   // fixed height, a little above its old stage-1 place (5.8): seen again over the room; a failed stage still drops it
 const ST = [
   {id: 'altar', name: '부여 제단', at: () => [0, 1.95, .4], look: [0, 1.1, .4], info: '아이템을 올려 마법을 부여합니다. 제단 불꽃과 룬의 색이 이 아이템에 쌓인 파괴 확률입니다(초록 → 노랑 → 빨강). 아래 "파괴 확률" 슬라이더로 바꿔 보세요.'},
   {id: 'ceiling', name: '가시 천장', at: () => [-2.2, ceilY(state.stage) - .9, -1.5], look: [0, ceilY(1) + .2, -.6], info: '목표액을 못 채우면 그 자리에서 바로 떨어집니다. 가운데 투하구에서 스테이지마다 아이템 3개가 사슬에 매달려 내려옵니다.'},

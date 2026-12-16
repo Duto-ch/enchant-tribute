@@ -459,7 +459,7 @@ hcv.width = 56 * HS; hcv.height = 40 * HS; hcx.imageSmoothingEnabled = false;
 const heroTex = new THREE.CanvasTexture(hcv); heroTex.magFilter = heroTex.minFilter = THREE.NearestFilter; heroTex.generateMipmaps = false; heroTex.colorSpace = THREE.SRGBColorSpace;
 const hero = new THREE.Sprite(new THREE.SpriteMaterial({map: heroTex, transparent: true, alphaTest: .4, color: 0xddd0d8}));
 hero.layers.enable(1);   // layer 1: drawn again over the station outline (heroPass)
-hero.scale.set(56 * .065, 40 * .065, 1); hero.position.set(1.4, 0, .95); hero.visible = false; room.add(hero);
+hero.scale.set(56 * .065, 40 * .065, 1); hero.position.set(0, 0, 3.0); hero.visible = false; room.add(hero);
 const rtd = {chars: null, img: {}, c: null, anim: 'idle', t0: 0};
 let face = 1, moveTo = null, path = []; const keys = new Set();
 const dustPool = [];
@@ -1006,7 +1006,7 @@ function pourBlood() {   // the ceiling starts to lift: streams from the few spi
   if (!near.length) near.push([dead.x, dead.z]);   // under the hatch frame: it pours off the slab itself
   for (const o of gush) { const [x, z] = near[(Math.random() * near.length) | 0]; Object.assign(o, {st: 1, d: Math.random() ** 1.8 * 1.1, x: x + (Math.random() - .5) * .06, z: z + (Math.random() - .5) * .06}); }
 }
-const revive = () => { dead = null; pool.visible = false; for (const o of gush) { o.st = 0; o.p.visible = false; } };
+const revive = () => { hero.position.set(0, 0, 3.0); moveTo = null; path = []; dead = null; pool.visible = false; for (const o of gush) { o.st = 0; o.p.visible = false; } };
 
 // outer dungeon beyond the cutaway, so zooming out or turning never shows empty space
 {

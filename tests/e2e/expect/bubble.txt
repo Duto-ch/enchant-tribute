@@ -1,0 +1,3 @@
+^shown: \{"text":true,"inView":true\}$
+^hidden again: true$
+^ERRORS: none$

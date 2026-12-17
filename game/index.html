@@ -83,10 +83,7 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);w
 #act{position:absolute;z-index:3;transform:translate(-50%,-100%);font:16px/1.2 var(--f);color:var(--hi);background:var(--win);border:2px solid #000;border-radius:0;box-shadow:inset 0 0 0 2px var(--hi),3px 3px 0 rgba(0,0,0,.6),var(--ab,0 0 #0000);padding:4px 10px;min-height:32px;white-space:nowrap}
 #act[hidden]{display:none}
 /* where a floor click sends the character: a pixel ring on the floor that settles and fades */
-#clickMark{position:absolute;left:0;top:0;width:32px;height:16px;margin:-8px 0 0 -16px;pointer-events:none;background:0 0/100% 100% no-repeat;image-rendering:pixelated;opacity:0;filter:drop-shadow(0 0 3px rgba(255,111,140,.6))}
-#clickMark.on{animation:markIn .8s steps(8) forwards}
-@keyframes markIn{0%{opacity:1;transform:scale(1.8)}40%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1)}}
-@media(prefers-reduced-motion:reduce){#clickMark.on{animation:markFade .8s steps(1) forwards}@keyframes markFade{0%{opacity:1}100%{opacity:0}}}
+
 #act kbd{font:inherit;color:#fff}
 #act span{display:block}
 #act span+span{margin-top:6px}
@@ -1063,14 +1060,21 @@ composer.addPass(new RenderPass(scene, camera));
 // station under the pointer: a 1-game-pixel outline at full game resolution (it draws nothing while nothing is selected)
 const outline = new OutlinePass(new THREE.Vector2(256, 256), scene, camera);
 outline.downSampleRatio = 1; outline.edgeThickness = .01; outline.edgeStrength = 1.2; outline.edgeGlow = 0;   // no blur: a crisp pixel line
-outline.visibleEdgeColor.set(0x39ff14); outline.hiddenEdgeColor.set(0x39ff14);   // neon green; added after the bloom below so the line does not glow   // same colour behind things: sprite quads (the hero) would otherwise dim it
+outline.visibleEdgeColor.set(0xff1a1a); outline.hiddenEdgeColor.set(0x660a0a);   // behind things the line shows at ~40% (the overlay adds, so a darker colour reads as fainter)
+// sprites in front of an outlined station (the hero, the ghost merchant, floor and altar items): their quads would hide the line as whole rectangles, so they are left out of the outline's own renders and drawn over the line below at 60% instead (a sprite that is itself outlined stays in)
+const olSel = o => { for (let p = o; p; p = p.parent) if (outline.selectedObjects.includes(p)) return true; return false; };
+const olFront = () => [hero, ghost, item, ...floorItems.values().map(o => o.s)].filter(o => o.visible && !olSel(o));
+{ const r0 = outline.render.bind(outline); outline.render = (...a) => { const fr = olFront(); for (const o of fr) o.visible = false; r0(...a); for (const o of fr) o.visible = true; }; }   // the hero's sprite quad would hide the line as a whole rectangle: it is left out here and drawn over the line below instead   // neon green; added after the bloom below so the line does not glow   // same colour behind things: sprite quads (the hero) would otherwise dim it
 renderer.shadowMap.autoUpdate = false;   // shadows render once a frame (frame() asks), not again in the outline's extra scene renders
 const bloom =new UnrealBloomPass(new THREE.Vector2(256, 256), .45, .45, .74); composer.addPass(bloom); composer.addPass(outline);
 // the outline is drawn through everything, so the character is drawn once more over it, depth-tested against the scene (its opaque pixels only)
 composer.addPass({enabled: true, needsSwap: false, clear: false, renderToScreen: false, setSize() {}, dispose() {}, render(r, w, readBuffer) {
-  if (!outline.selectedObjects.length || !hero.visible) return;
+  const fr = outline.selectedObjects.length ? olFront() : []; if (!fr.length) return;
   const ac = r.autoClear, bg = scene.background, lm = camera.layers.mask;
+  const ms = []; for (const s of fr) { if (s !== hero) s.layers.enable(1); const m = s.material; if (m && !Array.isArray(m)) { ms.push([m, m.opacity, m.transparent, m.alphaTest]); m.opacity = Math.min(m.opacity, .6); m.transparent = true; if (m.alphaTest > .5) m.alphaTest = .5; } }   // drawn at 60%: the line behind the character shows through faintly, like behind other things
   r.autoClear = false; scene.background = null; camera.layers.set(1); r.setRenderTarget(readBuffer); r.render(scene, camera);
+  for (const [m, o, t, at] of ms) { m.opacity = o; m.transparent = t; m.alphaTest = at; }
+  for (const s of fr) if (s !== hero) s.layers.disable(1);
   r.autoClear = ac; scene.background = bg; camera.layers.mask = lm;
 }});
 composer.addPass(new OutputPass());
@@ -1388,19 +1392,21 @@ view.addEventListener('pointerleave', () => { hoverXY = null; });
 // left click on the floor: the character walks there (on touch screens the pad moves it instead)
 const clickRay = new THREE.Raycaster(), clickNdc = new THREE.Vector2(), floorPl = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), clickHit = new THREE.Vector3();
 // click marker: follows the clicked floor point on screen while it fades, so camera panning keeps it on the spot
-const clickMark = document.createElement('i'); clickMark.id = 'clickMark'; ($('ui') || view).prepend(clickMark);
-let markP = null, markT = 0; const markV = new THREE.Vector3();
-function markLoop() {
-  if (!markP) return;
-  if (performance.now() - markT > 800) { markP = null; clickMark.classList.remove('on'); return; }
-  markV.copy(markP).project(camera);
-  clickMark.style.left = ((markV.x + 1) / 2 * view.clientWidth).toFixed(1) + 'px'; clickMark.style.top = ((1 - markV.y) / 2 * view.clientHeight).toFixed(1) + 'px';
+// drawn in the room itself, flat on the floor and before the character (renderOrder -1, no depth write), so the character stands over it
+const markM = new THREE.MeshBasicMaterial({transparent: true, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4});
+const clickMark = new THREE.Mesh(new THREE.PlaneGeometry(.4, .4), markM); clickMark.rotation.x = -Math.PI / 2; clickMark.renderOrder = -1; clickMark.visible = false; room.add(clickMark);
+let markT = 0;
+function markLoop() {   // .8 s in 8 steps: settles from 1.8x to full size over the first 40%, then fades
+  if (!clickMark.visible) return;
+  const e = (performance.now() - markT) / 800; if (e >= 1) { clickMark.visible = false; return; }
+  const q = Math.floor(e * 8) / 8, s = reduce ? 1 : q < .4 ? 1.8 - .8 * q / .4 : 1;
+  clickMark.scale.set(s, s, 1); markM.opacity = reduce || q < .4 ? 1 : 1 - (q - .4) / .6;
   requestAnimationFrame(markLoop);
 }
 function showMark(x, z) {
-  if (!clickMark.style.backgroundImage) clickMark.style.backgroundImage = pixRing(16, ['#000', '#ff6f8c', '#ff6f8c', '#000'], 'transparent');
-  const was = markP; markP = new THREE.Vector3(x, .02, z); markT = performance.now();
-  clickMark.classList.remove('on'); void clickMark.offsetWidth; clickMark.classList.add('on');
+  if (!markM.map) { const rings = ['#000', '#ff6f8c', '#ff6f8c', '#000'], t = ctex(16, 16, g => { for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const c = rings[Math.min(x, y, 15 - x, 15 - y)]; if (c) { g.fillStyle = c; g.fillRect(x, y, 1, 1); } } });
+    t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; markM.map = t; markM.needsUpdate = true; }
+  const was = clickMark.visible; clickMark.position.set(x, .012, z); clickMark.visible = true; markT = performance.now();
   if (!was) markLoop();
 }
 view.addEventListener('pointerup', e => {
@@ -1427,6 +1433,9 @@ addEventListener('blur', () => { keys.clear(); moveTo = null; goal = null; });
 const pad = $('pad'), knob = pad.firstElementChild; let padV = null;
 const pixRing = (n, rings, fill) => { const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'), m = n / 2;
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const d = m - Math.hypot(x + .5 - m, y + .5 - m); if (d > 0) { g.fillStyle = rings[Math.floor(d)] ?? fill; g.fillRect(x, y, 1, 1); } }
+  return `url(${c.toDataURL()})`; };
+const pixSquare = (n, rings, fill) => { const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d');   // the click marker: square frames, outermost first
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const col = rings[Math.min(x, y, n - 1 - x, n - 1 - y)] ?? fill; if (col !== 'transparent') { g.fillStyle = col; g.fillRect(x, y, 1, 1); } }
   return `url(${c.toDataURL()})`; };
 view.style.setProperty('--padB', pixRing(30, ['#000', '#ff6f8c', '#000'], 'rgba(30,6,13,.55)'));
 view.style.setProperty('--padK', pixRing(12, ['#000', '#ff6f8c'], '#6e1226'));
@@ -1645,7 +1654,7 @@ function frame(t) {
   hovItem = hoverXY && canGo() ? itemAt(hoverXY.x, hoverXY.y) : null;   // a floor item under the mouse: rimmed and named (it wins over the station behind it)
   const hov = hovItem == null && hoverXY && canGo() ? stationAt(hoverXY.x, hoverXY.y) : null;   // the station under the mouse: outlined and named like the one the character stands at
   const olIds = flashT > performance.now() ? [flashId] : [...new Set([hov, !state.close && state.near].filter(Boolean))];   // the hovered station and the one the character stands at both keep their outline
-  outline.selectedObjects = olIds.length ? olIds.flatMap(i => PICK[i]) : NONE; renderer.shadowMap.needsUpdate = true;
+  const olObj = olIds.filter(i => i !== 'ghost').flatMap(i => PICK[i]); outline.selectedObjects = olObj.length ? olObj : NONE; putGhostOl(olIds.includes('ghost'));   // the ghost is a sprite: the outline pass would draw her quad, so she gets her own pixel line (putGhostOl) renderer.shadowMap.needsUpdate = true;
   snapHero(); snapFlames(); composer.render(); unsnapHero(); crt.uniforms.on.value = crt.enabled ? 1 : 0; crt.render(renderer, null, composer.readBuffer);
   // interact prompt
   {
@@ -1899,10 +1908,26 @@ function updateShards(dt) {
 function nearItem() { let best = null, bd = .9; for (const [id, o] of floorItems) { if (o.b < 1 || id === carried) continue; const d = Math.hypot(hero.position.x - o.x, hero.position.z - o.z); if (d < bd) { bd = d; best = id; } } return best; }
 const nearAltar = () => Math.hypot(hero.position.x, hero.position.z - .4) < 1.9;
 // the item Space would pick up (a floor item nearby, else the altar's item) gets a pink pixel rim: a solid, slightly larger copy just behind it
-const mkRim = () => { const r = new THREE.Sprite(new THREE.SpriteMaterial({map: new THREE.Texture(), color: 0xff2bd6, transparent: true, alphaTest: .4, depthWrite: false, toneMapped: false}));
+const mkRim = () => { const r = new THREE.Sprite(new THREE.SpriteMaterial({map: new THREE.Texture(), color: 0xff1a1a, transparent: true, alphaTest: .4, depthWrite: false, toneMapped: false}));
   r.material.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\n\tdiffuseColor.rgb = diffuse;'); };
   r.visible = false; room.add(r); return r; };
-const rim = mkRim(), rimH = mkRim();   // rimH: the floor item under the mouse
+const rim = mkRim(), rimH = mkRim();
+// the ghost merchant's outline: the same neon green line as the stations, from eight copies of her sprite in solid green, nudged ~2 screen px each way just behind her
+const ghostOl = (() => { const m = new THREE.SpriteMaterial({map: new THREE.Texture(), color: 0xff1a1a, transparent: true, alphaTest: .4, depthWrite: false, toneMapped: false});
+  m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\n\tdiffuseColor.rgb = diffuse;'); };
+  return [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]].map(o => { const s = new THREE.Sprite(m); s.userData.o = o; s.visible = false; room.add(s); return s; }); })();
+const _gr = new THREE.Vector3(), _gu = new THREE.Vector3();
+function putGhostOl(on) {
+  on = on && ghost.visible && !!ghost.material.map;
+  for (const s of ghostOl) s.visible = on;
+  if (!on) return;
+  ghost.material.opacity = 1;   // solid while outlined, so the green behind her does not tint her
+  camera.updateMatrixWorld(); _gr.setFromMatrixColumn(camera.matrixWorld, 0); _gu.setFromMatrixColumn(camera.matrixWorld, 1); camera.getWorldDirection(_rd);
+  const px = 2 * camera.position.distanceTo(ghost.position) * Math.tan(camera.fov * Math.PI / 360) / camera.zoom / Math.max(1, view.clientHeight) * 2;
+  ghostOl[0].material.map = ghost.material.map;
+  for (const s of ghostOl) { const [x, y] = s.userData.o; s.center.copy(ghost.center); s.scale.copy(ghost.scale); s.material.rotation = ghost.material.rotation;
+    s.position.copy(ghost.position).addScaledVector(_gr, x * px).addScaledVector(_gu, y * px).addScaledVector(_rd, .02); }
+}   // rimH: the floor item under the mouse
 let hovItem = null;
 const itemTag = document.createElement('span'); itemTag.className = 'tag'; itemTag.style.cssText = 'pointer-events:none;display:none'; $('labels').append(itemTag);
 function itemAt(x, y) {   // the landed floor item under the pointer

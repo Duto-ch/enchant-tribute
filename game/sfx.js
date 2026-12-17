@@ -196,6 +196,26 @@
       for (let i = 0; i < 26; i++) { const k = i / 25; shim(220 * 2 ** (k * 3.2), {dur: .35 + .5 * k, vol: .12 + .08 * k, sw: .02, at: k * .6}); }
       noise(.7, {f: 500, to: 8000, type: 'bandpass', q: .8, vol: .1, atk: .55});
       tone(50, 1.2, {to: 30, vol: .45, atk: .002, at: .6}); for (let i = 0; i < 30; i++) tone(3000 + Math.random() * 6000, .05 + Math.random() * .1, {vol: .02, at: .6 + Math.random() * 1.2});
+      window.sfx('critBgm');   // last: it resets the level trim when it returns
+    },
+    // 대성공 BGM (9 s, started by crit): a slot-machine win, three 3 s phrases, each a step higher (C, D, E) — an arpeggio racing up,
+    // a wave of notes rolling up and down, a run tumbling down from the top; every note echoed an 8th later an octave lower; a bass note keeps the beat
+    critBgm: () => {
+    const Bt = .375, s16 = Bt / 4;   // 160 BPM: a 3 s phrase is 8 beats
+    const pluck0 = (f, at, v = 1, d = .3) => { tone(f, d, {vol: .085 * v, atk: .002, at}); tone(f * 2.01, d * .5, {vol: .03 * v, atk: .002, at}); };
+    const pluck = (f, at, v = 1, d = .3) => { pluck0(f, at, v, d); pluck0(f / 2, at + Bt / 2, v * .45, d * 1.4); };   // every note again an 8th later, an octave lower and softer, like an echo underneath
+    // one 3 s jackpot phrase, pitched notes only: an arpeggio racing up two octaves, a wave of notes rolling up, down and up,
+    // the chord landing, then a fast run tumbling down from the top; a bass note on every beat keeps time
+    const phrase = (t0, up, land, k = 0) => {
+      up.forEach((f, i) => pluck(f, t0 + i * s16, .8 + .02 * i));
+      const w = [up[4], up[5], up[6], up[7]]; [0, 1, 2, 3, 2, 1, 2, 3].forEach((n, i) => pluck(w[n], t0 + 2 * Bt + i * s16, .8 + .15 * n, .22));   // a wave: up, back down, up again; louder at the crest
+      const L = t0 + 4 * Bt;   // no chord hit here (asked): the run tumbles straight in
+      const run = [land[0] * 16, land[2] * 8, land[1] * 8, land[0] * 8, land[2] * 4, land[1] * 4, land[0] * 4, land[2] * 2, land[1] * 2, land[0] * 2];   // down from the top, twice over
+      for (let i = 0; i < 20; i++) pluck(run[i % 10] / (i < 10 ? 1 : 2), L + .12 + i * s16 * .9, .7 - .015 * i + .1 * k, .18);
+      for (let i = 0; i < 8; i++) tone((i % 2 ? land[2] : land[0]) / 2, Bt * .9, {vol: .13, atk: .005, at: t0 + i * Bt});
+    };
+    const arp = ch => [ch[0], ch[1], ch[2], ch[0] * 2, ch[1] * 2, ch[2] * 2, ch[0] * 4, ch[1] * 4].map(f => f * 2);
+    [[261.6, 329.6, 392], [293.7, 370, 440], [329.6, 415.3, 493.9]].forEach((M, r) => phrase(r * 3, arp(M), M, r / 2));
     },
     win: () => { shim(262, {dur: 2.5, vol: .4, sw: .5}); shim(392, {dur: 2.5, vol: .35, sw: .5, at: .2}); shim(523, {dur: 2.5, vol: .3, sw: .5, at: .4}); tone(55, 2.5, {vol: .2, atk: .5}); },
     // the room's small life
@@ -204,11 +224,11 @@
     drip: () => tone(1500 * jit(), .1, {to: 2800, vol: .07}),   // a clear water plink that bends up, ringing in the room
   };
   // level trims so the new, longer sounds sit about as loud as the old beeps did (measured by peak, then eased for length)
-  const LV = {open: .6, step: .35, place: .6, swing: .6, up: .6, fail: .45, saved: .5, store: .6, pass: .5, forgiven: .5, card: .5, cardPick: .7, win: .55, toss: .8};
-  const last = {}, GAP = {drip: 4000};   // hard-mode drops fall every .2-.7 s: only one in several is heard
+  const LV = {critBgm: 1.6, open: .6, step: .35, place: .6, swing: .6, up: .6, fail: .45, saved: .5, store: .6, pass: .5, forgiven: .5, card: .5, cardPick: .7, win: .55, toss: .8};
+  const last = {}, GAP = {drip: 4000, critBgm: 9000};   // critBgm: a 대성공 inside the 9 s tune does not start a second copy   // hard-mode drops fall every .2-.7 s: only one in several is heard
   window.sfx = (name, a) => {
     if (!ac || ac.state !== 'running' || set.mute || !S[name]) return;
-    const now = performance.now(); if (now - (last[name] || 0) < (GAP[name] || 40)) return; last[name] = now;   // a burst of the same sound (count-up ticks) plays once per 40 ms
+    const now = performance.now(); if (now - (last[name] ?? -Infinity) < (GAP[name] || 40)) return;   // never played yet: not blocked, even right after page load last[name] = now;   // a burst of the same sound (count-up ticks) plays once per 40 ms
     lvl = LV[name] || 1; S[name](a); lvl = 1;
   };
 

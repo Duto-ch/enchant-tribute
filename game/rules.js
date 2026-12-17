@@ -12,7 +12,14 @@ import DATA from './options.json' with {type: 'json'};
 export const OPT = DATA.options;
 export const TYPES = Object.fromEntries(Object.entries(DATA.types).map(([t, d]) => [t, [d.cat, d.pool]]));   // item type: [category, {option: slot coefficient}]
 // an option's tier T has the value band [per*T ~ per*(T+1) - step]; it.roll[o] = which value in the band (0 = bottom)
-export const CRIT0 = .02, CRIT_MS = 5000;   // 대성공: starting chance, window length
+// enchant numbers in one place, so the tuning page (tune.html) can change them live; the defaults are the game's
+export const ENCH = {
+  critStart: .02, critUp: .01, critMs: 5000,          // 대성공: starting chance, +chance per success that misses, window length (ms)
+  srBase: .90, srTier: .02, srMin: .25, srMax: .95,   // success rate: base − per tier (sum of the item's tiers), floor, ceiling
+  blessAdd: .25,                                      // 축복 주문서: + success rate
+  pOk: [2, 5], pFail: [10, 20],                       // destruction chance added (%) on a success / a failure: uniform in [lo, hi]
+  gain: [70, 25, 5],                                  // a full item's success raises an option +1 / +2 / +3 with these weights
+};
 const step = o => 10 ** -OPT[o].dec, nVals = o => Math.round(OPT[o].per / step(o));
 export const rollPos = (it, o) => it.roll?.[o] == null ? .5 : it.roll[o] / (nVals(o) - 1);   // 0 .. 1 in the band
 export function optText(it, o) {   // e.g. "공격력 +27 [25 ~ 28]"
@@ -131,11 +138,11 @@ export class Game {
     this.R = rng(seed);
     this.relics = new Set(); this.rev = {}; this.cons = {}; this.storage = []; this.floor = [];
     this.G = 0; this.tmult = 1; this.forgive = 0; this.hunger = false; this.freeRelic = 0; this.grow = {};
-    this.critP = CRIT0; this.critUntil = 0; this.clock = () => Date.now();   // 대성공: chance, and when its window closes (ms)
+    this.critP = ENCH.critStart; this.critUntil = 0; this.clock = () => Date.now();   // 대성공: chance, and when its window closes (ms)
     this.stage = 0; this.log = []; this.startStage(1);
   }
   // 대성공 window open? Once it has run out the chance goes back to the start
-  crit() { if (this.critUntil && this.clock() >= this.critUntil) { this.critUntil = 0; this.critP = CRIT0; } return this.critUntil > 0; }
+  crit() { if (this.critUntil && this.clock() >= this.critUntil) { this.critUntil = 0; this.critP = ENCH.critStart; } return this.critUntil > 0; }
   say(t) { this.log.push(t); if (this.log.length > 60) this.log.shift(); }
 
   // ----- item and price (sim: new_item, value, item_mult, set_mult, storage_cap)
@@ -181,8 +188,8 @@ export class Game {
   cap() { return tierCap(this.stage) + count(this.rev, '피의 계약'); }
   successRate(it) {
     const tiers = Object.values(it.opts).reduce((a, b) => a + b, 0);
-    let sr = Math.min(.95, Math.max(.25, .90 - .02 * tiers) + .03 * count(this.rev, '집중') + .08 * this.relics.has('축복의 성배') + .10 * count(this.rev, '무모함') + this.ember);
-    if (it.blessed) sr = Math.min(.95, sr + .25);
+    let sr = Math.min(ENCH.srMax, Math.max(ENCH.srMin, ENCH.srBase - ENCH.srTier * tiers) + .03 * count(this.rev, '집중') + .08 * this.relics.has('축복의 성배') + .10 * count(this.rev, '무모함') + this.ember);
+    if (it.blessed) sr = Math.min(ENCH.srMax, sr + ENCH.blessAdd);
     return sr;
   }
   maxed(it) { return Object.keys(it.opts).length >= it.slots && Object.values(it.opts).every(t => t >= this.cap()); }
@@ -324,9 +331,9 @@ export class Game {
       it.blessed = false;
       // 대성공: rolled on a success outside the window; a miss adds 1%p. In the window every option granted gets its band's top value
       let crit = this.crit(), started = false;
-      if (!crit) { if (R() < this.critP) { this.critUntil = this.clock() + CRIT_MS; crit = started = true; } else this.critP = Math.min(1, this.critP + .01); }
+      if (!crit) { if (R() < this.critP) { this.critUntil = this.clock() + ENCH.critMs; crit = started = true; } else this.critP = Math.min(1, this.critP + ENCH.critUp); }
       const maxRoll = o => { if (crit && o) it.roll[o] = nVals(o) - 1; };
-      if (!noAcc) it.p += Math.max(.5, R.uni(2, 5) - .5 * count(this.rev, '굳은 손') - 1.5 * this.relics.has('고요한 마법진') + count(this.rev, '피의 계약')) * k / 100;
+      if (!noAcc) it.p += Math.max(.5, R.uni(...ENCH.pOk) - .5 * count(this.rev, '굳은 손') - 1.5 * this.relics.has('고요한 마법진') + count(this.rev, '피의 계약')) * k / 100;
       let msg;
       if (!full) {
         const pool = Object.keys(TYPES[it.type][1]), w = x => OPT[x].c * TYPES[it.type][1][x];
@@ -341,7 +348,7 @@ export class Game {
         if (cands.includes(it.aim) && count(this.cons, '지정 주문서')) { this.cons['지정 주문서']--; o = it.aim; delete it.aim; }
         else if (cands.length && R() < .2 * count(this.rev, '편애')) o = top();
         else if (cands.length) o = R.pick(cands);
-        const d = count(this.rev, '도약') * 5, gain = [1, 2, 3][R.wpick([1, 2, 3], [70 - d, 25 + d, 5])] + this.relics.has('광기의 수정구');
+        const d = count(this.rev, '도약') * 5, gain = [1, 2, 3][R.wpick([1, 2, 3], [ENCH.gain[0] - d, ENCH.gain[1] + d, ENCH.gain[2]])] + this.relics.has('광기의 수정구');
         if (o) this.setT(it, o, Math.min(cap, opts[o] + gain)); maxRoll(o);
         msg = o ? `${optText(it, o)} (T${opts[o]})` : '더 오를 옵션이 없다';
       }
@@ -358,7 +365,7 @@ export class Game {
       }
       this.say(`${started ? '대성공! ' : '성공: '}${msg}${crit ? ' (최고 수치)' : ''}`); it.p = Math.min(it.p, 1); return 'success';
     }
-    if (!noAcc) it.p += Math.max(1, R.uni(10, 20) - 2 * count(this.rev, '침착') + count(this.rev, '피의 계약')) * k / 100;
+    if (!noAcc) it.p += Math.max(1, R.uni(...ENCH.pFail) - 2 * count(this.rev, '침착') + count(this.rev, '피의 계약')) * k / 100;
     let msg = '실패';
     const keys = Object.keys(opts);
     if (keys.length) {

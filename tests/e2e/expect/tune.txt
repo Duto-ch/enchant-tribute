@@ -1,0 +1,8 @@
+^rows 15 altar item true$
+^critStart in game 0\.1$
+^forced crit true force ""$
+^forced die true$
+^sim rows 9$
+^copy 대성공 시작 확률: 2% → 10%$
+^reset 0\.02$
+^ERRORS: none$

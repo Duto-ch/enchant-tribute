@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>제단 부여 조정실</title>
+<style>
+@font-face{font-family:VHS;src:url(https://cdn.jsdelivr.net/npm/@kfonts/neodgm@0.5.0/neodgm.woff2) format("woff2");font-display:swap}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0b0608;color:#e8dccb;font:14px/1.45 VHS,ui-monospace,monospace}
+body{display:flex}
+#game{flex:1;min-width:0;border:0;height:100%;background:#000}
+#side{width:400px;flex:none;height:100%;overflow-y:auto;border-left:2px solid #4a1626;background:#140a0e;padding:10px 12px 40px}
+h1{font-size:18px;margin:2px 0 8px;color:#ffcf5a}
+h2{font-size:15px;margin:16px 0 6px;color:#ff8aa6;border-bottom:1px solid #4a1626;padding-bottom:3px;display:flex;align-items:center;gap:8px}
+h2 small{margin-left:auto;color:#9a8a80;font-size:12px}
+.row{display:grid;grid-template-columns:1fr 70px 46px;gap:6px;align-items:center;margin:3px 0}
+.row label{font-size:13px}
+.row.ch label{color:#ffcf5a}
+.row.ch label::after{content:' ●';font-size:10px}
+.row input[type=range]{grid-column:1/-1;width:100%;margin:0 0 4px;accent-color:#e0345a}
+.row .def{font-size:11px;color:#7d6f66;text-align:right}
+input[type=number],select{width:100%;background:#21121a;color:#fff;border:1px solid #5a2234;font:inherit;padding:2px 4px}
+button{background:#7a1730;color:#fff;border:1px solid #c23a5c;font:inherit;padding:4px 9px;cursor:pointer}
+button:hover{background:#9a2140}
+button.alt{background:#2a1820;border-color:#5a2234}
+.bar{display:flex;flex-wrap:wrap;gap:5px;margin:5px 0}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:1px 10px;font-size:13px}
+.kv b{color:#fff;text-align:right}
+.note{font-size:12px;color:#9a8a80;margin:4px 0}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{padding:2px 4px;text-align:right;border-bottom:1px solid #2a1820}
+th:first-child,td:first-child{text-align:left}
+td.up{color:#7dff9a}td.dn{color:#ff7a7a}
+.hist{display:grid;grid-template-columns:52px 1fr 1fr;gap:2px 6px;font-size:11px;align-items:center}
+.hist i{display:block;height:8px;background:#e0345a}.hist i.d{background:#6a6a8a}
+#copyBox{width:100%;height:110px;background:#21121a;color:#fff;border:1px solid #5a2234;font:12px ui-monospace,monospace;display:none;margin-top:5px}
+.seg{display:flex;height:22px;margin:4px 0;font-size:11px;overflow:hidden;border:1px solid #4a1626}
+.seg span{display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden;color:#000}
+.s-crit{background:#c99a1c}.s-ok{background:#5ad27a}.s-bad{background:#d08a3a}.s-die{background:#d0344a;color:#fff!important}
+</style>
+</head>
+<body>
+<iframe id="game" title="게임"></iframe>
+<div id="side">
+  <h1>제단 부여 조정실</h1>
+  <p class="note">왼쪽은 실제 게임입니다. 여기서 바꾼 수치는 바로 게임에 들어가고, 이 브라우저에 저장됩니다. 마음에 들면 <b>바뀐 값 복사</b>로 가져가 "이 값으로 적용해줘" 하시면 됩니다.</p>
+
+  <h2>장면</h2>
+  <div class="bar">
+    <label>스테이지 <select id="stage"></select></label>
+    <label>종류 <select id="type"></select></label>
+  </div>
+  <div class="bar">
+    <label>시작 옵션 <input id="nOpt" type="number" min="0" max="5" value="0" style="width:52px"></label>
+    <label>티어 <input id="tOpt" type="number" min="1" max="20" value="1" style="width:52px"></label>
+    <label>파괴 % <input id="p0" type="number" min="0" max="100" value="0" style="width:58px"></label>
+  </div>
+  <div class="bar"><button id="newItem">제단에 새 아이템</button><button class="alt" id="reload">게임 다시 불러오기</button></div>
+
+  <h2>지금 제단 <small id="live"></small></h2>
+  <div class="seg" id="seg"></div>
+  <div class="kv" id="state"></div>
+  <div class="bar">
+    <label>다음 결과 <select id="force"><option value="">자동(확률대로)</option><option value="ok">성공</option><option value="crit">대성공</option><option value="bad">실패</option><option value="die">파괴</option></select></label>
+    <label><input type="checkbox" id="keep"> 계속</label>
+  </div>
+  <div class="bar"><button id="critNow">대성공 지금 켜기</button><button class="alt" id="critOff">대성공 끄기·초기화</button><button class="alt" id="enchant">부여 1회</button></div>
+  <p class="note">"다음 결과"는 한 번 쓰면 자동으로 돌아갑니다(계속에 체크하면 유지). 대성공은 성공 확률과 파괴를 무시하고 터집니다.</p>
+
+  <h2>수치 <small><button class="alt" id="reset">기본값으로</button> <button id="copy">바뀐 값 복사</button></small></h2>
+  <textarea id="copyBox" readonly></textarea>
+  <div id="params"></div>
+
+  <h2>성공률 표 <small>아이템 티어 합 기준</small></h2>
+  <table id="srTable"></table>
+
+  <h2>시뮬레이션 <small>현재 값 vs 기본값</small></h2>
+  <div class="bar">
+    <label>아이템 <input id="mN" type="number" value="2000" min="100" max="20000" step="100" style="width:72px"></label>
+    <label>클릭 간격(초) <input id="mDt" type="number" value="0.6" min="0.1" max="5" step="0.1" style="width:56px"></label>
+  </div>
+  <div class="bar">
+    <label>파괴 %가 <input id="mStopP" type="number" value="40" min="1" max="100" style="width:52px"> 넘으면 멈춤</label>
+    <label>최대 <input id="mStopN" type="number" value="40" min="1" max="200" style="width:52px">회</label>
+  </div>
+  <div class="bar"><button id="run">돌리기</button></div>
+  <p class="note">스테이지는 위 장면 설정을 씁니다. 아이템 하나를 멈춤 조건까지 계속 부여하고 다음 아이템으로 넘어갑니다(아이템 사이 4초). 대성공 확률은 아이템이 바뀌어도 이어집니다. 유물·계시·소모품은 없는 상태입니다.</p>
+  <div id="mOut"></div>
+</div>
+<script type="module">
+const $ = id => document.getElementById(id), frame = $('game');
+frame.src = location.pathname.endsWith('tune.html') ? 'index.html' : 'game.html';   // repo: game/tune.html next to index.html · artifact: this page is index.html, the game is game.html
+const W = () => frame.contentWindow;
+const pct = (x, d = 1) => (x * 100).toFixed(d).replace(/\.0+$/, '') + '%';
+
+// ---------------- parameters: [path in ENCH, label, unit, display scale, min, max, step]
+const P = [
+  ['critStart', '대성공 시작 확률', '%', 100, 0, 30, .5],
+  ['critUp', '대성공 안 터진 성공마다 +', '%p', 100, 0, 10, .5],
+  ['critMs', '대성공 지속 시간', '초', .001, .5, 20, .5],
+  ['srBase', '기본 성공률', '%', 100, 20, 100, 1],
+  ['srTier', '티어 1당 성공률 −', '%p', 100, 0, 5, .1],
+  ['srMin', '최저 성공률', '%', 100, 0, 95, 1],
+  ['srMax', '최고 성공률', '%', 100, 50, 100, 1],
+  ['blessAdd', '축복 주문서 성공률 +', '%p', 100, 0, 60, 1],
+  ['pOk.0', '성공 시 파괴 확률 + 최소', '%p', 1, 0, 20, .5],
+  ['pOk.1', '성공 시 파괴 확률 + 최대', '%p', 1, 0, 20, .5],
+  ['pFail.0', '실패 시 파괴 확률 + 최소', '%p', 1, 0, 50, .5],
+  ['pFail.1', '실패 시 파괴 확률 + 최대', '%p', 1, 0, 50, .5],
+  ['gain.0', '꽉 찬 아이템: +1티어 가중치', '', 1, 0, 100, 1],
+  ['gain.1', '꽉 찬 아이템: +2티어 가중치', '', 1, 0, 100, 1],
+  ['gain.2', '꽉 찬 아이템: +3티어 가중치', '', 1, 0, 100, 1],
+];
+const get = (o, p) => p.split('.').reduce((a, k) => a[k], o);
+const set = (o, p, v) => { const ks = p.split('.'), k = ks.pop(); ks.reduce((a, x) => a[x], o)[k] = v; };
+const KEY = 'enchTune.v1';
+let DEF = null, cur = null;
+const load = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(cur)); } catch {} };
+const apply = () => { const E = W().rules?.ENCH; if (E) for (const [p] of P) set(E, p, get(cur, p)); };
+const fmt = (v, s) => +(v * s).toFixed(3);
+
+function buildParams() {
+  $('params').innerHTML = P.map(([p, l, u, s, mi, ma, st], i) => `<div class="row" id="r${i}"><label for="n${i}">${l}${u ? ` (${u})` : ''}</label><input id="n${i}" type="number" min="${mi}" max="${ma}" step="${st}"><span class="def">기본 ${fmt(get(DEF, p), s)}</span><input id="s${i}" type="range" min="${mi}" max="${ma}" step="${st}" aria-label="${l}"></div>`).join('');
+  P.forEach(([p, , , s], i) => {
+    const on = e => { const v = +e.target.value / s; set(cur, p, v); show(); apply(); save(); refresh(); };
+    $('n' + i).addEventListener('change', on); $('s' + i).addEventListener('input', on);
+  });
+  show();
+}
+function show() {
+  P.forEach(([p, , , s], i) => { const v = fmt(get(cur, p), s); $('n' + i).value = v; $('s' + i).value = v; $('r' + i).classList.toggle('ch', get(cur, p) !== get(DEF, p)); });
+  srTable();
+}
+$('reset').onclick = () => { cur = structuredClone(DEF); show(); apply(); save(); refresh(); };
+$('copy').onclick = async () => {
+  const ch = P.filter(([p]) => get(cur, p) !== get(DEF, p)).map(([p, l, u, s]) => `${l}: ${fmt(get(DEF, p), s)}${u} → ${fmt(get(cur, p), s)}${u}`);
+  const txt = ch.length ? '제단 부여 수치 변경\n' + ch.join('\n') : '바뀐 값이 없습니다';
+  const box = $('copyBox'); box.value = txt; box.style.display = 'block'; box.select();
+  try { await navigator.clipboard.writeText(txt); $('copy').textContent = '복사됨'; setTimeout(() => $('copy').textContent = '바뀐 값 복사', 1500); } catch {}
+};
+
+// success rate by the item's tier sum, through the game's own successRate
+function srTable() {
+  const g = W().game; if (!g) return;
+  const t = new g.constructor(1), sums = [0, 3, 6, 10, 15, 20, 25, 30, 40, 50, 60];
+  const sr = s => t.successRate({opts: s ? {x: s} : {}});
+  $('srTable').innerHTML = `<tr><th>티어 합</th>${sums.map(s => `<th>${s}</th>`).join('')}</tr><tr><td>성공률</td>${sums.map(s => `<td>${Math.round(sr(s) * 100)}</td>`).join('')}</tr>`;
+}
+
+// ---------------- scene
+for (let i = 1; i <= 20; i++) $('stage').insertAdjacentHTML('beforeend', `<option>${i}</option>`);
+function ensurePlay() {
+  const w = W(), g = w.game;
+  w.document.querySelector('[data-a=begin]')?.click();   // past the title
+  if (g.phase === 'rev') g.chooseRev(null);
+  if (g.phase !== 'play') { g.phase = 'play'; }
+  return g;
+}
+$('newItem').onclick = () => {
+  const w = W(), g = ensurePlay(), st = +$('stage').value, ty = $('type').value;
+  g.stage = st; g.critUntil = 0;
+  let it = g.newItem(); for (let i = 0; i < 400 && ty && it.type !== ty; i++) it = g.newItem();
+  const pool = Object.keys(poolOf(it)), n = Math.min(+$('nOpt').value, it.slots), t = +$('tOpt').value;
+  for (const o of shuffle(pool).slice(0, n)) g.setT(it, o, Math.min(t, g.cap()));
+  it.p = +$('p0').value / 100;
+  if (g.altar) g.floor.push(g.altar);
+  g.altar = it; g.sel = null;
+  w.room.open('altar'); w.dispatchEvent(new w.Event('room-sel'));
+  refresh();
+};
+const poolOf = it => W().rules.TYPES[it.type][1];   // the type's options: {option: slot coefficient}
+const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+$('reload').onclick = () => { frame.src = frame.src; };
+$('critNow').onclick = () => { const w = W(), g = w.game; g.critUntil = g.clock() + w.rules.ENCH.critMs; w.room.critFx?.(w.rules.ENCH.critMs); w.dispatchEvent(new w.Event('room-sel')); refresh(); };
+$('critOff').onclick = () => { const w = W(), g = w.game; g.critUntil = 0; g.critP = w.rules.ENCH.critStart; w.dispatchEvent(new w.Event('room-sel')); refresh(); };
+$('enchant').onclick = () => { const w = W(); if (w.game.altar && w.room.state.sel !== 'altar') w.room.open('altar'); w.document.querySelector('#gItem [data-a=enchant]')?.click(); refresh(); };
+
+// "next result": wraps this game's enchant once (a new game gets wrapped again)
+function hook(g) {
+  if (g.__tuned) return; g.__tuned = true;
+  const orig = g.enchant.bind(g);
+  g.enchant = () => {
+    const f = $('force').value, it = g.altar; if (!f || !it) return orig();
+    const sr = g.successRate, p = it.p, cp = g.critP, mag = g.relics.has('견습생의 마법서');
+    if (f === 'die') { it.p = 1; g.relics.delete('견습생의 마법서'); }
+    else { it.p = 0; g.successRate = () => f === 'bad' ? 0 : 1; if (f === 'crit') g.critP = 1; else if (f === 'ok') g.critP = 0; }
+    const cu = g.critUntil, cw = g.critP; if (f === 'die' || f === 'bad') g.critUntil = 0;   // an open 대성공 window would block these: shut it for this one enchant
+    const r = orig();
+    if (f === 'die' || f === 'bad') { g.critUntil = cu; g.critP = cw; }
+    g.successRate = sr; if (mag) g.relics.add('견습생의 마법서');
+    if (g.altar === it && f !== 'die') it.p = Math.min(1, p + it.p);   // keep the real destruction chance, plus what this enchant added
+    if (f === 'ok' && !g.crit()) g.critP = Math.min(1, cp + W().rules.ENCH.critUp);   // a forced plain success still counts toward 대성공
+    if (!$('keep').checked) $('force').value = '';
+    return r;
+  };
+}
+function refresh() {
+  const w = W(), g = w?.game; if (!g) return;
+  hook(g);
+  const it = g.altar, on = g.crit();
+  $('live').textContent = on ? `대성공 ${((g.critUntil - g.clock()) / 1000).toFixed(1)}초` : '';
+  if (!it) { $('state').innerHTML = '<span>제단이 비었습니다</span><b></b>'; $('seg').innerHTML = ''; return; }
+  const sr = g.successRate(it), d = on || g.relics.has('견습생의 마법서') && it.n < 3 ? 0 : Math.min(1, it.p), cp = on ? 1 : g.critP;
+  const seg = [['crit', '대성공', (1 - d) * (on ? 1 : sr) * cp], ['ok', '성공', (1 - d) * sr * (1 - cp)], ['bad', '실패', (1 - d) * (on ? 0 : 1 - sr)], ['die', '파괴', d]];
+  $('seg').innerHTML = seg.filter(s => s[2] > 0).map(([c, n, x]) => `<span class="s-${c}" style="flex-grow:${x}" title="${n} ${pct(x)}">${n} ${pct(x)}</span>`).join('');
+  const sum = Object.values(it.opts).reduce((a, b) => a + b, 0);
+  $('state').innerHTML = [['성공률', pct(sr)], ['파괴 확률', pct(it.p)], ['대성공 확률(다음 성공 때)', on ? '창 열림' : pct(g.critP)], ['부여 횟수', it.n], ['옵션', `${Object.keys(it.opts).length} / ${it.slots}칸 · 티어 합 ${sum}`], ['티어 범위', `T${1 + Math.floor(3 * (g.stage - 1) / 4)} ~ T${g.cap()} (스테이지 ${g.stage})`]].map(([k, v]) => `<span>${k}</span><b>${v}</b>`).join('');
+}
+
+// ---------------- Monte Carlo through the game's own rules
+function sim(E) {
+  const w = W(), keep = structuredClone(cur), real = w.rules.ENCH;
+  for (const [p] of P) set(real, p, get(E, p));
+  const N = +$('mN').value, dt = +$('mDt').value * 1000, stopP = +$('mStopP').value / 100, stopN = +$('mStopN').value, st = +$('stage').value;
+  const g = new w.game.constructor(12345); g.stage = st; let t = 0; g.clock = () => t;
+  const r = {n: 0, destroyed: 0, enchants: 0, crits: 0, inWin: 0, tierSum: 0, value: 0, maxT: 0, hist: {}};
+  for (let i = 0; i < N; i++) {
+    const it = g.newItem(); g.altar = it; g.phase = 'play';
+    let k = 0;
+    while (g.altar && !g.maxed(it) && k < stopN && it.p < stopP) {
+      const win = g.crit(), cu = g.critUntil, res = g.enchant(); k++; t += dt;
+      if (win) r.inWin++; if (g.critUntil !== cu && g.critUntil) r.crits++;
+      if (res === 'destroyed') r.destroyed++;
+    }
+    r.enchants += k; t += 4000;
+    if (g.altar) { const s = Object.values(it.opts).reduce((a, b) => a + b, 0); r.tierSum += s; r.value += g.value(it); r.maxT = Math.max(r.maxT, ...Object.values(it.opts), 0); const b = Math.min(60, Math.floor(s / 5) * 5); r.hist[b] = (r.hist[b] || 0) + 1; }
+  }
+  for (const [p] of P) set(real, p, get(keep, p));
+  r.n = N; return r;
+}
+$('run').onclick = () => {
+  $('run').disabled = true; $('mOut').innerHTML = '<p class="note">계산 중…</p>';
+  setTimeout(() => {
+    const a = sim(cur), b = sim(DEF), live = a.n - a.destroyed, liveB = b.n - b.destroyed;
+    const rows = [
+      ['파괴된 아이템', a.destroyed / a.n, b.destroyed / b.n, pct, -1],
+      ['아이템당 부여 횟수', a.enchants / a.n, b.enchants / b.n, x => x.toFixed(1), 0],
+      ['아이템당 대성공 발동', a.crits / a.n, b.crits / b.n, x => x.toFixed(2), 1],
+      ['대성공 창 안에서 부여', a.inWin / a.enchants, b.inWin / b.enchants, pct, 1],
+      ['살아남은 아이템 티어 합', a.tierSum / live, b.tierSum / liveB, x => x.toFixed(1), 1],
+      ['살아남은 아이템 평균 값', a.value / live, b.value / liveB, x => Math.round(x).toLocaleString() + 'G', 1],
+      ['아이템 하나당 기대 값(파괴=0)', a.value / a.n, b.value / b.n, x => Math.round(x).toLocaleString() + 'G', 1],
+      ['가장 높은 티어', a.maxT, b.maxT, x => 'T' + x, 1],
+    ];
+    const cls = (x, y, s) => !s || Math.abs(x - y) < 1e-9 ? '' : (x > y) === (s > 0) ? 'up' : 'dn';
+    const keys = [...new Set([...Object.keys(a.hist), ...Object.keys(b.hist)].map(Number))].sort((x, y) => x - y), mx = Math.max(...keys.map(k => Math.max(a.hist[k] || 0, b.hist[k] || 0)), 1);
+    $('mOut').innerHTML = `<table><tr><th></th><th>현재</th><th>기본</th></tr>${rows.map(([l, x, y, f, s]) => `<tr><td>${l}</td><td class="${cls(x, y, s)}">${f(x)}</td><td>${f(y)}</td></tr>`).join('')}</table>
+      <p class="note">살아남은 아이템의 티어 합 분포 (빨강 현재 · 회색 기본)</p>
+      <div class="hist">${keys.map(k => `<span>${k}~${k + 4}</span><i style="width:${(a.hist[k] || 0) / mx * 100}%"></i><i class="d" style="width:${(b.hist[k] || 0) / mx * 100}%"></i>`).join('')}</div>`;
+    $('run').disabled = false;
+  }, 30);
+};
+
+// ---------------- start: wait for the game in the frame, take its numbers as the defaults, put the saved ones back
+frame.addEventListener('load', () => {
+  const t = setInterval(() => {
+    const w = W(); if (!w?.rules || !w.game || !w.room) return;
+    clearInterval(t);
+    if (!DEF) {
+      DEF = structuredClone(w.rules.ENCH); const s = load(); cur = structuredClone(DEF);
+      if (s) for (const [p] of P) { const v = get(s, p); if (typeof v === 'number') set(cur, p, v); }
+      buildParams();
+      $('type').innerHTML = '<option value="">아무거나</option>' + Object.keys(w.rules.TYPES).map(x => `<option>${x}</option>`).join('');
+    }
+    apply(); show();
+    $('newItem').onclick();   // straight to the altar close-up with an item on it
+  }, 100);
+});
+setInterval(refresh, 200);
+</script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 const {chromium} = require('playwright');
 const SP = require('path').join(__dirname, 'out') + '/'; require('fs').mkdirSync(SP, {recursive: true});
-const W = {altar: [0, 1, .4], statue: [4.1, 1.2, -4.6], shelf: [-5.7, 1.5, -.8], bench: [5.2, 1, .9], debris: [-4.3, .2, 3], door: [0, 2, -4.8], relic: [-3.4, 1.5, -4.7], ghost: null};   // the merchant wanders: her spot is read live
+const W = {altar: [0, 1, .4], statue: [4.1, 1.2, -4.6], shelf: [-5.7, 1.5, -.8], bench: [5.2, 1, .9], debris: [-4.3, .2, 3], door: [0, 2, -4.8], relic: [-3.9, 1.5, -4.7], ghost: null};   // the merchant wanders: her spot is read live
 (async () => {
   const b = await chromium.launch({args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader']});
   const errs = [];
@@ -12,9 +12,13 @@ const W = {altar: [0, 1, .4], statue: [4.1, 1.2, -4.6], shelf: [-5.7, 1.5, -.8],
     await p.click('[data-a=begin]'); await p.waitForTimeout(1500);
     console.log('touch class on desktop:', await p.evaluate(() => document.getElementById('view').classList.contains('touch')), 'pad visible:', await p.isVisible('#pad'));
     for (const id of Object.keys(W)) {
-      const [x, y] = await p.evaluate(a => __d.scr(...(a || [__d.CU.ghost.near[0], 1.25, __d.CU.ghost.near[1]])), W[id]);
-      await p.mouse.move(x, y); await p.waitForTimeout(150);
-      console.log('hover', id.padEnd(7), '->', await p.evaluate(() => __d.sel()));
+      let got;   // the merchant walks between random spots and can pass behind furniture: try her a few times
+      for (let k = 0; k < (W[id] ? 1 : 6) && got !== id; k++) {
+        if (k) await p.waitForTimeout(1500);
+        const [x, y] = await p.evaluate(a => __d.scr(...(a || [__d.CU.ghost.near[0], 1.25, __d.CU.ghost.near[1]])), W[id]);
+        await p.mouse.move(x, y); await p.waitForTimeout(150); got = await p.evaluate(() => __d.sel());
+      }
+      console.log('hover', id.padEnd(7), '->', got);
     }
     const [sx, sy] = await p.evaluate(a => __d.scr(...a), W.shelf);
     await p.mouse.move(sx, sy); await p.waitForTimeout(200);

@@ -1,5 +1,5 @@
 // Playable build: game panels over the room. Rules live in rules.js; the room page exposes window.room.
-import {Game, TYPE_NAME, TYPE_ICON, SET_NAME, RELICS, REV, CONS, OPT, optText, rollPos, itemName} from './rules.js';
+import {Game, ENCH, TYPES, TYPE_NAME, TYPE_ICON, SET_NAME, RELICS, REV, CONS, OPT, optText, rollPos, itemName} from './rules.js';
 
 const start = () => {
 const sfx = n => window.sfx?.(n);
@@ -103,7 +103,7 @@ function dissolveOut(el, tok, live = x => x === logTok) {
 }
 room.onLift = () => { const id = g.lift(); render(); return id; };   // Space at the altar: take its item back up
 room.onPlace = id => { const prev = g.altar, ok = g.place(id); if (ok && prev) room.dropFromAltar?.(prev.id); render(); return ok; };   // a replaced altar item falls off in front   // F at the altar with a carried floor item
-const newGame = () => { room.revive?.(); runN++; g = window.game = new Game(); intro = true; overAt = 0; render(); };   // window.game: for poking at the rules from the console
+const newGame = () => { room.revive?.(); runN++; g = window.game = new Game(); window.rules = {ENCH, TYPES}; intro = true; overAt = 0; render(); };   // window.game: for poking at the rules from the console; window.rules: the tuning page (tune.html) changes the enchant numbers live
 
 // ---------- render
 function render() {

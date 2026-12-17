@@ -270,6 +270,15 @@ export class Game {
   canSlot(c) { return this.phase === 'play' && count(this.cons, c) > 0 && !this.belt.includes(c) && this.belt.length < this.consCap(); }
   slotCons(c) { if (!this.canSlot(c)) return false; this.belt.push(c); return true; }
   unslotCons(c) { if (this.phase !== 'play' || !this.belt.includes(c)) return false; this.belt = this.belt.filter(x => x !== c); return true; }
+  moveCons(c, i) {   // a drag on the 시약 탁자: i = slot index (what sits there goes back to the drawer, or swaps places if c was slotted), -1 = into the drawer
+    if (this.phase !== 'play' || !(count(this.cons, c) > 0)) return false;
+    if (i < 0) return this.unslotCons(c);
+    const j = this.belt.indexOf(c), cap = this.consCap();
+    if (i >= cap) return false;
+    if (j >= 0) { if (i < this.belt.length) [this.belt[i], this.belt[j]] = [this.belt[j], this.belt[i]]; return i !== j && i < this.belt.length; }
+    if (i < this.belt.length) this.belt[i] = c; else if (this.belt.length < cap) this.belt.push(c); else return false;
+    return true;
+  }
   beginPlay() {
     this.target = this.baseTarget * this.tmult; let n = 3;
     if (this.hunger) { this.hunger = false; this.target *= .65; n = 2; }

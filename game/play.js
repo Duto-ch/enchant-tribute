@@ -149,11 +149,13 @@ function render() {
     if (at === 'shelf') st.innerHTML = `<h3>보관 선반 <small>${g.storage.length} / ${g.storageCap()}</small></h3>${hand('store', g.canStore(held), '선반이 가득 찼다')}
       ${g.storage.map(x => row(x, 'take')).join('') || '<p class="dim">비었다 · 세트 문장 아이템을 모아 두는 곳</p>'}
       ${g.storage.length ? `<p class="dim">${hi ? '손이 비어야 꺼낼 수 있습니다' : '고르면 손에 들고 나옵니다 · 한 번 부여해야 상납할 수 있습니다'}</p>` : ''}`;
-    else if (at === 'bench') { const ci = c => `<img src="${consIcon(c)}" alt="">`, owned = Object.keys(g.cons).filter(c => g.cons[c] > 0), drawer = owned.filter(c => !g.belt.includes(c));
-      st.innerHTML = `<h3>시약 탁자 <small>슬롯 ${g.belt.length} / ${g.consCap()}</small></h3>
-      ${g.belt.map(c => `<button class="irow" data-a="unslot" data-c="${esc(c)}" ${play ? '' : 'disabled'}>${ci(c)}<span><b>${esc(c)} ×${g.cons[c]}</b> <small>슬롯</small><small>${esc(CONS[c][1])}</small></span><i>빼기</i></button>`).join('') || '<p class="dim">슬롯이 비었다</p>'}
-      ${drawer.length ? `<h3>서랍</h3>${drawer.map(c => `<button class="irow" data-a="slot" data-c="${esc(c)}" ${g.canSlot(c) ? '' : 'disabled'}>${ci(c)}<span><b>${esc(c)} ×${g.cons[c]}</b> <small>서랍</small><small>${esc(CONS[c][1])}</small></span><i>${g.belt.length < g.consCap() ? '슬롯에 넣기' : '슬롯 가득'}</i></button>`).join('')}` : ''}
-      <p class="dim">슬롯에 넣은 것만 쓰이고 발동합니다 · 슬롯이 차면 새 소모품은 서랍으로</p>`; }
+    else if (at === 'bench') { const owned = Object.keys(g.cons).filter(c => g.cons[c] > 0), drawer = owned.filter(c => !g.belt.includes(c)), cap = g.consCap();
+      const cell = (c, z, i) => c ? `<div class="cell" data-z="${z}" data-i="${i}" data-c="${esc(c)}" data-tip="${esc(`${c} ×${g.cons[c]}\n${CONS[c][1]}\n${z === 'belt' ? '슬롯: 쓸 수 있고 발동합니다' : '서랍: 슬롯에 넣어야 쓰입니다'}`)}"><img src="${consIcon(c)}" alt="${esc(c)}" draggable="false"><b>${g.cons[c]}</b></div>` : `<div class="cell" data-z="${z}" data-i="${i}"></div>`;
+      st.innerHTML = `<h3>시약 탁자 <small>슬롯 ${g.belt.length} / ${cap}</small></h3>
+      <div class="inv belt" data-z="belt">${Array.from({length: cap}, (_, i) => cell(g.belt[i], 'belt', i)).join('')}</div>
+      <h3>서랍 <small>${drawer.length}종</small></h3>
+      <div class="inv" data-z="drawer">${Array.from({length: Math.max(10, Math.ceil(drawer.length / 5) * 5)}, (_, i) => cell(drawer[i], 'drawer', i)).join('')}</div>
+      <p class="dim">끌어서 옮깁니다 · 슬롯에 넣은 것만 쓰이고 발동합니다</p>`; }
     else if (at === 'statue') st.innerHTML = hand('tribute', g.canTribute(held), '한 번 부여해야 상납할 수 있다') + pileHtml;
     else if (at === 'door') { const p = g.jailCost(); st.innerHTML = `<h3>간수 <small>문 너머 · 보유 ${G(g.G)}</small><button class="hBtn" data-a="jreroll" ${g.jailRerolls && g.G >= g.jailRerollCost() ? '' : 'disabled'}>다른 물건 보여 줘 (−${G(g.jailRerollCost())}, 남은 ${g.jailRerolls}회)</button></h3>${g.jail.map((c, i) => ware(c, 'jbuy', i, p)).join('')}<p class="dim">문 너머 보이지 않는 곳에서 간수가 몰래 들여온 소모품. 스테이지마다 바뀝니다.</p>`; }
     else if (at === 'ghost') st.innerHTML = g.slots ? `<h3>유령 상인 <small>보유 ${G(g.G)}${g.freeRelic ? ` · 유물 무료 ${g.freeRelic}회` : ''}</small><button class="hBtn" data-a="greroll" ${g.ghostRerolls && g.G >= g.ghostRerollCost() ? '' : 'disabled'}>${g.ghostRerolls ? `다른 물건 보여 줘 (−${G(g.ghostRerollCost())}, 남은 ${g.ghostRerolls}회)` : '다른 물건 보여 줘 (남은 0회)'}</button></h3>${g.slots.map((c, i) => ware(c, 'buy', i, g.price(c))).join('')}<p class="dim">이번 스테이지 동안만 머뭅니다. 장비는 사면 바로 바닥에 놓입니다.</p>`
@@ -184,8 +186,8 @@ function render() {
   }
   // consumables, relics, revelations
   const cons = g.belt.map(c => [c, g.cons[c]]);   // only the slotted kinds; the rest wait in the 시약 탁자's drawer
-  const cslots = cons.map(([c, n]) => { const tip = esc(`${c} ×${n} · ${CONS[c][1]}${CONS[c][0] === 'opt' ? ' · 옵션을 먼저 고르세요' : ''}`), inner = `<img src="${consIcon(c)}" alt=""><b>${n}</b>`;
-    return CONS[c][0] === 'auto' ? `<div class="slot" title="${tip}" role="img" aria-label="${tip}">${inner}</div>` : `<button class="slot" data-a="use" data-c="${esc(c)}" title="${tip}" aria-label="${tip}" ${g.canUse(c) ? '' : 'disabled'}>${inner}</button>`; });
+  const cslots = cons.map(([c, n]) => { const tip = esc(`${c} ×${n}\n${CONS[c][1]}${CONS[c][0] === 'opt' ? '\n옵션을 먼저 고르세요' : ''}`), inner = `<img src="${consIcon(c)}" alt=""><b>${n}</b>`;
+    return CONS[c][0] === 'auto' ? `<div class="slot" data-tip="${tip}" role="img" aria-label="${tip}">${inner}</div>` : `<button class="slot" data-a="use" data-c="${esc(c)}" data-tip="${tip}" aria-label="${tip}" ${g.canUse(c) ? '' : 'disabled'}>${inner}</button>`; });
   while (cslots.length < g.consCap()) cslots.push('<div class="slot"></div>');
   $('gConsS').innerHTML = cslots.join('');
   void cons.map(([c, n]) => CONS[c][0] === 'auto'
@@ -313,6 +315,32 @@ gui.addEventListener('click', e => {
   ACT[b.dataset.a]?.(b.dataset); render();
 });
 addEventListener('room-sel', render);
+// 시약 탁자: drag consumables between the slot row and the drawer (pointer events, so a finger works too)
+let drag = null;
+const dropAt = (x, y) => document.elementFromPoint(x, y)?.closest('#pStation .cell, #pStation .inv');
+gui.addEventListener('pointerdown', e => {
+  const c = e.target.closest('#pStation .cell[data-c]'); if (!c || g.phase !== 'play' || e.button > 0) return;
+  e.preventDefault(); tip.hidden = true;
+  const im = c.querySelector('img').cloneNode(); im.className = 'dragGhost'; document.body.append(im);
+  drag = {c: c.dataset.c, z: c.dataset.z, i: +c.dataset.i, im}; c.classList.add('dragging'); moveDrag(e);
+});
+const moveDrag = e => { if (!drag) return; drag.im.style.left = e.clientX + 'px'; drag.im.style.top = e.clientY + 'px';
+  document.querySelectorAll('#pStation .over').forEach(x => x.classList.remove('over')); dropAt(e.clientX, e.clientY)?.classList.add('over'); };
+addEventListener('pointermove', moveDrag);
+addEventListener('pointerup', e => {
+  if (!drag) return; const t = dropAt(e.clientX, e.clientY), d = drag; drag = null; d.im.remove();
+  if (t) { const belt = t.dataset.z === 'belt', i = belt && t.classList.contains('cell') ? +t.dataset.i : belt ? g.belt.length : -1;
+    if (!(d.z === t.dataset.z && (!belt || d.i === i)) && g.moveCons(d.c, i)) sfx(belt ? 'store' : 'click'); }
+  render();
+});
+addEventListener('pointercancel', () => { if (drag) { drag.im.remove(); drag = null; render(); } });
+// tooltips for consumables (slots, drawer): a window of the game's own, next to the pointer
+const tip = document.body.appendChild(Object.assign(document.createElement('div'), {id: 'tip', hidden: true}));
+addEventListener('pointermove', e => {
+  const t = !drag && e.pointerType === 'mouse' && e.target.closest?.('[data-tip]'); tip.hidden = !t; if (!t) return;
+  if (tip.textContent !== t.dataset.tip) tip.textContent = t.dataset.tip;
+  tip.style.left = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 4) + 'px'; tip.style.top = Math.min(e.clientY + 16, innerHeight - tip.offsetHeight - 4) + 'px';
+});
 // numbers: when one changes it counts up (or down) to its new value, stretched tall while counting, then squashes as it lands (steps, like the panels)
 const NUM_SEL = '.hs>b,#pAVal b,.ptot>b,#gRisk,.astat b,.irow>i,#pModal .score b,#pModal h2 small', NUM = {}, NUM_MS = 800, NUM_RX = /\d[\d,]*(?:\.\d+)?/;
 const numNode = el => { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); for (let n; (n = w.nextNode());) if (/\d/.test(n.data)) return n; };

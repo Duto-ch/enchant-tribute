@@ -2,6 +2,9 @@
 ^slot when full false \| unslot then slot true true 축복 주문서,보호 두루마리,정화$
 ^spent last frees the slot 2 true$
 ^revelation cap 4$
-^bench full \{"slots":3,"unslot":3,"slot":\[true\]\}$
-^after swap \{"slots":3,"unslot":3,"slot":\[true\]\} true$
+^bench full {"slots":3,"belt":"축복 주문서,망각의 가루,보호 두루마리","drawer":"정화"}$
+^drop on slot 2 \{"slots":3,"belt":"축복 주문서,정화,보호 두루마리","drawer":"망각의 가루"\}$
+^back to drawer \{"slots":2,"belt":"정화,보호 두루마리,-","drawer":"축복 주문서,망각의 가루"\}$
+^reorder \{"slots":2,"belt":"보호 두루마리,정화,-","drawer":"축복 주문서,망각의 가루"\}$
+^tooltip 축복 주문서 ×1$
 ^ERRORS: none$

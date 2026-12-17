@@ -315,3 +315,18 @@ img.fx6{filter:drop-shadow(0 0 7px var(--fxc)) drop-shadow(0 0 3px #fff) drop-sh
 @keyframes t20{0%{color:#ff4a4a}17%{color:#ffb43a}33%{color:#ffe04a}50%{color:#3fdc7a}67%{color:#3fd0ff}83%{color:#a678ff}}
 @media (prefers-reduced-motion:reduce){.t20{animation:none;color:#ffe04a}}
 small.brk{color:#ffcf5a;text-shadow:0 0 6px rgba(255,207,90,.6)}   /* an option broken through the stage cap */
+
+/* 시약 탁자: an inventory grid, the slot row above it; consumables are dragged between them */
+#pStation .inv{display:grid;grid-template-columns:repeat(5,52px);gap:6px;margin:4px 0 10px}
+#pStation .inv.belt{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:52px;padding:6px;background:#0a0204;box-shadow:inset 0 0 0 2px var(--line);width:max-content}
+#pStation .cell{position:relative;width:52px;height:52px;background:var(--wineD);box-shadow:inset 0 0 0 2px var(--line);touch-action:none}
+#pStation .inv.belt .cell{background:#1a0509;box-shadow:inset 0 0 0 2px var(--wine)}
+#pStation .cell[data-c]{cursor:grab}
+#pStation .cell[data-c]:hover,#pStation .cell.over,#pStation .inv.over{box-shadow:inset 0 0 0 2px var(--hi)}
+#pStation .cell.dragging img{opacity:.3}
+#pStation .cell img{width:44px;height:44px;margin:4px;image-rendering:pixelated;pointer-events:none}
+#pStation .cell b{position:absolute;right:4px;bottom:2px;line-height:1;color:var(--ink);pointer-events:none}
+.dragGhost{position:fixed;z-index:50;width:44px;height:44px;margin:-22px 0 0 -22px;image-rendering:pixelated;pointer-events:none;filter:drop-shadow(3px 3px 0 rgba(0,0,0,.6))}
+#tip{position:fixed;z-index:49;max-width:260px;padding:6px 10px;background:var(--win);color:var(--dim);font:13px/1.35 var(--f);white-space:pre-line;pointer-events:none;box-shadow:0 0 0 2px var(--line),0 0 0 4px #000}
+#tip::first-line{color:var(--ink);font-weight:bold}
+#tip[hidden]{display:none}

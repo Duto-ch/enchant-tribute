@@ -16,11 +16,18 @@ const {chromium} = require('playwright');
   await p.waitForTimeout(1500); await p.click('[data-a=begin]'); await p.waitForTimeout(500);
   await p.evaluate(() => { for (const c of ['축복 주문서', '망각의 가루', '보호 두루마리', '정화']) game.addCons(c); room.open('bench'); });
   await p.waitForTimeout(1500);
-  const ui = () => p.evaluate(() => ({slots: document.querySelectorAll('#gConsS .slot img').length, unslot: document.querySelectorAll('#pStation [data-a=unslot]').length, slot: [...document.querySelectorAll('#pStation [data-a=slot]')].map(b => b.disabled)}));
+  const ui = () => p.evaluate(() => ({slots: document.querySelectorAll('#gConsS .slot img').length, belt: [...document.querySelectorAll('#pStation .inv.belt .cell')].map(c => c.dataset.c || '-').join(), drawer: [...document.querySelectorAll('#pStation .inv:not(.belt) .cell[data-c]')].map(c => c.dataset.c).join()}));
   console.log('bench full', JSON.stringify(await ui()));
-  await p.click('#pStation [data-a=unslot]'); await p.waitForTimeout(300);
-  await p.click('#pStation [data-a=slot][data-c="정화"]'); await p.waitForTimeout(300);
-  console.log('after swap', JSON.stringify(await ui()), await p.evaluate(() => game.belt.includes('정화')));
+  const drag = async (from, to) => { const a = await p.locator(from).boundingBox(), z = await p.locator(to).boundingBox();
+    await p.mouse.move(a.x + a.width / 2, a.y + a.height / 2); await p.mouse.down(); await p.mouse.move(z.x + 10, z.y + 10, {steps: 5}); await p.mouse.up(); await p.waitForTimeout(300); };
+  await drag('#pStation .cell[data-c="정화"]', '#pStation .inv.belt .cell[data-i="1"]');   // drawer -> occupied slot: swaps
+  console.log('drop on slot 2', JSON.stringify(await ui()));
+  await drag('#pStation .inv.belt .cell[data-i="0"]', '#pStation .inv:not(.belt) .cell:last-child');   // slot -> drawer
+  console.log('back to drawer', JSON.stringify(await ui()));
+  await drag('#pStation .inv.belt .cell[data-i="0"]', '#pStation .inv.belt .cell[data-i="1"]');   // reorder inside the slot row
+  console.log('reorder', JSON.stringify(await ui()));
+  await p.mouse.move(0, 0); const c = await p.locator('#pStation .cell[data-c="축복 주문서"]').boundingBox(); await p.mouse.move(c.x + 20, c.y + 20); await p.mouse.move(c.x + 24, c.y + 24); await p.waitForTimeout(200);
+  console.log('tooltip', await p.evaluate(() => !document.getElementById('tip').hidden && document.getElementById('tip').textContent.split('\n')[0]));
   await p.screenshot({path: __dirname + '/out/cons_bench.png'});
   console.log('ERRORS:', errs.length ? errs.join(' | ') : 'none');
   await b.close();

@@ -222,9 +222,9 @@
     "semantic_hash": ""
   },
   "game/sfx.js": {
-    "mtime": 1797461860.659267,
-    "seen": 1797461956.3943698,
-    "ast_hash": "caac2bf1b8828a186887225f75d5cab7",
+    "mtime": 1797506927.7166655,
+    "seen": 1797506981.4945917,
+    "ast_hash": "57797ba1782ef154cd67586d2bd863f5",
     "semantic_hash": ""
   },
   "tests/e2e/sound.cjs": {

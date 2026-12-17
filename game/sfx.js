@@ -189,11 +189,6 @@
     card: () => { noise(.5, {f: 4000, type: 'bandpass', q: .7, vol: .05, atk: .25}); shim(659, {dur: .9, vol: .3, sw: .25}); },
     cardPick: () => { shim(880, {dur: .8, vol: .35, sw: .03}); tone(110, .3, {vol: .1}); },
     buy: () => { tone(1760, .25, {vol: .06}); tone(2637, .18, {vol: .04, at: .05}); noise(.02, {f: 5000, type: 'highpass', vol: .06, atk: .001}); },   // a soft coin chink
-    crit: () => {   // 대성공: a lifting thump, a bright strike, a fast rising chime, a high ring and glitter
-      tone(65, .5, {to: 98, vol: .25}); noise(.08, {f: 5000, type: 'highpass', vol: .12, atk: .001});
-      [523, 659, 784, 1047].forEach((f, i) => shim(f, {dur: .9, vol: .28, sw: .04, at: .05 + i * .06}));
-      shim(1568, {dur: 1.6, vol: .22, sw: .3, at: .35}); noise(1.2, {f: 7000, type: 'bandpass', q: 1.5, vol: .05, atk: .3, at: .3});
-    },
     // 대성공 started (sfx('crit', {t, isNew}) in place of 'opt'): the option's own sound, and over it a surge,
     // shimmer grains whirling up from low to high in .6 s that scatter at the top with a low hit
     crit: a => {

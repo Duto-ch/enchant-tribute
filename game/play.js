@@ -145,7 +145,7 @@ function render() {
 `;
   {
     const st = $('pStation'), at = play ? S.close : null;
-    const stWas = st.hidden; st.hidden = !['shelf', 'statue', 'door', 'ghost', 'bench'].includes(at); st.classList.toggle('shop', at === 'door' || at === 'ghost');   // shops: two columns, so the panel stays low under the station
+    const stWas = st.hidden; st.hidden = !['shelf', 'statue', 'door', 'ghost', 'bench'].includes(at); st.classList.toggle('shop', at === 'door' || at === 'ghost'); st.classList.toggle('bench', at === 'bench');   // shops: two columns, so the panel stays low under the station
     if (at === 'shelf') st.innerHTML = `<h3>보관 선반 <small>${g.storage.length} / ${g.storageCap()}</small></h3>${hand('store', g.canStore(held), '선반이 가득 찼다')}
       ${g.storage.map(x => row(x, 'take')).join('') || '<p class="dim">비었다 · 세트 문장 아이템을 모아 두는 곳</p>'}
       ${g.storage.length ? `<p class="dim">${hi ? '손이 비어야 꺼낼 수 있습니다' : '고르면 손에 들고 나옵니다 · 한 번 부여해야 상납할 수 있습니다'}</p>` : ''}`;

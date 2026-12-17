@@ -82,10 +82,12 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);w
 @media(prefers-reduced-motion:reduce){#view.glitch #ui,#view.glitchLo #ui{animation:none}}
 #act{position:absolute;z-index:3;transform:translate(-50%,-100%);font:16px/1.2 var(--f);color:var(--hi);background:var(--win);border:2px solid #000;border-radius:0;box-shadow:inset 0 0 0 2px var(--hi),3px 3px 0 rgba(0,0,0,.6),var(--ab,0 0 #0000);padding:4px 10px;min-height:32px;white-space:nowrap}
 #act[hidden]{display:none}
-#bubble{position:absolute;z-index:3;transform:translate(-50%,calc(-100% - 10px));pointer-events:none;font:15px/1.25 var(--f);color:var(--ink);background:var(--win);border:2px solid #000;box-shadow:inset 0 0 0 2px var(--line),3px 3px 0 rgba(0,0,0,.6);padding:4px 9px;max-width:300px;width:max-content;text-align:center;word-break:keep-all;opacity:0;transition:opacity .25s}
+#bubble{position:absolute;z-index:3;transform:translate(-50%,calc(-100% - 14px));pointer-events:none;font:15px/1.25 var(--f);color:var(--ink);background:var(--win);border:2px solid #000;box-shadow:inset 0 0 0 2px var(--line),3px 3px 0 rgba(0,0,0,.6);padding:4px 9px;max-width:300px;width:max-content;text-align:center;word-break:keep-all;opacity:0;transition:opacity .25s}
 #bubble.on{opacity:1}
 @container (max-width:700px) or (max-height:600px){#bubble{font-size:12px;max-width:170px}}
-#bubble::after{content:'';position:absolute;left:50%;bottom:-10px;margin-left:-5px;border:5px solid transparent;border-top:6px solid #000}   /* the tail points at the head */
+#bubble::before,#bubble::after{content:'';position:absolute;left:50%;top:100%;width:0;height:0;border-style:solid;border-color:transparent}
+#bubble::before{margin-left:-9px;border-width:13px 9px 0;border-top-color:var(--line)}   /* the tail: an outline triangle with the bubble's dark fill inside, pointing down at the head */
+#bubble::after{margin-left:-6px;border-width:9px 6px 0;border-top-color:#1e060d}
 /* where a floor click sends the character: a pixel ring on the floor that settles and fades */
 
 #act kbd{font:inherit;color:#fff}
@@ -1709,7 +1711,7 @@ function frame(t) {
     if (t > gripe.next && !gripe.until) { if (free) { let i; do i = Math.random() * GRIPES.length | 0; while (i === gripe.last && GRIPES.length > 1); gripe.last = i; bubble.textContent = GRIPES[i]; gripe.until = t + 2600 + 70 * GRIPES[i].length; } else gripe.next = t + 3000; }
     if (gripe.until && (t > gripe.until || !free)) { gripe.until = 0; gripe.next = t + 20000 + Math.random() * 25000; }
     bubble.classList.toggle('on', !!gripe.until);
-    if (gripe.until) { v.set(hero.position.x, hero.position.y + hero.scale.y * .38, hero.position.z).project(camera);   // just over the head: the 40-row frame's figure fills about its lower half
+    if (gripe.until) { v.set(hero.position.x, hero.position.y + hero.scale.y * .56, hero.position.z).project(camera);   // just over the head: the 40-row frame's figure fills about its lower half
       bubble.style.left = ((v.x + 1) / 2 * view.clientWidth) + 'px'; bubble.style.top = ((1 - v.y) / 2 * view.clientHeight - ($('act').hidden ? 0 : $('act').offsetHeight + 4)) + 'px'; } }   // above the Space hint when one shows
   // labels: below the top bar, inside the view, pushed apart; hidden where a panel would cover them
   const labEl = $('labels'); labEl.hidden = !state.tags && !state.near && !hov && hovItem == null;   // tags off: only the station the character stands at shows its name

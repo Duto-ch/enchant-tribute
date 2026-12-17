@@ -1043,7 +1043,8 @@ poolT.wrapS = poolT.wrapT = THREE.ClampToEdgeWrapping;
 const pool = new THREE.Mesh(new THREE.PlaneGeometry(3, 3), new THREE.MeshStandardMaterial({map: poolT, transparent: true, alphaTest: .05, depthWrite: false, roughness: .2, polygonOffset: true, polygonOffsetFactor: -4}));
 pool.rotation.x = -Math.PI / 2; pool.position.y = .014; pool.visible = false; pool.receiveShadow = true; room.add(pool);
 // thick streams: a few spikes pour a solid column for a moment, then it breaks off and falls
-const streams = Array.from({length: 5}, () => { const p = sprite('dRRd', {d: '#5a060a', R: '#a3141c'}, .03); p.center.set(.5, 1); p.visible = false; room.add(p); return {p, st: 0, d: 0, x: 0, z: 0, t: 0, dur: 0, w: .12}; });
+// each stream breaks for a moment now and then (cuts: [start, end] of each pour, s), and each stops at its own time
+const streams = Array.from({length: 5}, () => ({segs: Array.from({length: 5}, () => { const p = sprite('dRRd', {d: '#5a060a', R: '#a3141c'}, .03); p.center.set(.5, 1); p.visible = false; room.add(p); return p; }), cuts: [], st: 0, d: 0, x: 0, z: 0, t: 0, w: .12}));
 function startFall(pre = 0) {   // returns how long the whole sequence takes, in ms
   if (state.fall) return 0;
   if (state.close) closeUp(null);
@@ -1072,12 +1073,17 @@ function updateGush(dt) {
   }
   const fell = s => s <= 0 ? 0 : 1.2 * s + 4.9 * s * s;
   for (const o of streams) {
-    if (o.st === 1 && (o.d -= dt) <= 0) { o.st = 2; o.t = 0; o.p.visible = true; }
+    if (o.st === 1 && (o.d -= dt) <= 0) { o.st = 2; o.t = 0; }
     if (o.st !== 2) continue;
-    o.t += dt; const bot = Math.max(0, tip - fell(o.t)), top = tip - fell(o.t - o.dur);
-    if (top <= .02) { o.st = 0; o.p.visible = false; continue; }
-    o.p.position.set(o.x, top, o.z); o.p.scale.set(o.w, Math.max(.03, top - bot), 1);
-    if (bot <= 0 && Math.random() < dt * 25) { const p = specks.find(q => q.life <= 0); if (p) { const a = Math.random() * 6.28; Object.assign(p, {life: .35, vx: Math.cos(a) * 1.3, vz: Math.sin(a) * 1.3, vy: 1 + Math.random()}); p.p.visible = true; p.p.position.set(o.x, .02, o.z); } }
+    o.t += dt; let live = false, hit = false;
+    o.cuts.forEach(([a, b], i) => {
+      const p = o.segs[i], bot = Math.max(0, tip - fell(o.t - a)), top = tip - fell(o.t - b);
+      if (o.t < a) { live = true; p.visible = false; return; }
+      if (top <= .02) { p.visible = false; return; }
+      live = true; p.visible = true; p.position.set(o.x, top, o.z); p.scale.set(o.w, Math.max(.03, top - bot), 1); if (bot <= 0) hit = true;
+    });
+    if (!live) { o.st = 0; continue; }
+    if (hit && Math.random() < dt * 25) { const p = specks.find(q => q.life <= 0); if (p) { const a = Math.random() * 6.28; Object.assign(p, {life: .35, vx: Math.cos(a) * 1.3, vz: Math.sin(a) * 1.3, vy: 1 + Math.random()}); p.p.visible = true; p.p.position.set(o.x, .02, o.z); } }
   }
 }
 function pourBlood() {   // the ceiling starts to lift: streams from the few spikes nearest the body, front-loaded
@@ -1085,9 +1091,11 @@ function pourBlood() {   // the ceiling starts to lift: streams from the few spi
   const near = spikes.map(([x, z]) => [x, z, Math.hypot(x - dead.x, z - dead.z)]).sort((a, b) => a[2] - b[2]).slice(0, 9).filter(s => s[2] < 1.8);
   if (!near.length) near.push([dead.x, dead.z]);   // under the hatch frame: it pours off the slab itself
   for (const o of gush) { const [x, z] = near[(Math.random() * near.length) | 0]; Object.assign(o, {st: 1, d: Math.random() ** 1.8 * 1.6, x: x + (Math.random() - .5) * .06, z: z + (Math.random() - .5) * .06}); }
-  for (const o of streams) { const a = Math.random() * 6.28, r = Math.random() * .18, x = dead.x + Math.cos(a) * r, z = dead.z + Math.sin(a) * r; Object.assign(o, {st: 1, d: Math.random() * .5, x, z, t: 0, dur: .7 + Math.random() * 1.1, w: .1 + Math.random() * .07}); }
+  for (const o of streams) { const a = Math.random() * 6.28, r = Math.random() * .18, x = dead.x + Math.cos(a) * r, z = dead.z + Math.sin(a) * r; const dur = .4 + Math.random() * 1.5, cuts = []; for (let s = 0; s < dur && cuts.length < o.segs.length;) { const e = Math.min(dur, s + .2 + Math.random() * .4); cuts.push([s, e]); s = e + .05 + Math.random() * .1; }
+    for (const p of o.segs) p.visible = false;
+    Object.assign(o, {st: 1, d: Math.random() * .6, x, z, t: 0, cuts, w: .1 + Math.random() * .07}); }
 }
-const revive = () => { hero.position.set(0, 0, 3.0); moveTo = null; path = []; dead = null; pool.visible = false; for (const o of [...gush, ...streams]) { o.st = 0; o.p.visible = false; } };
+const revive = () => { hero.position.set(0, 0, 3.0); moveTo = null; path = []; dead = null; pool.visible = false; for (const o of gush) { o.st = 0; o.p.visible = false; } for (const o of streams) { o.st = 0; for (const p of o.segs) p.visible = false; } };
 
 // outer dungeon beyond the cutaway, so zooming out or turning never shows empty space
 {

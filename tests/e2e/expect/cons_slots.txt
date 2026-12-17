@@ -1,0 +1,7 @@
+^belt 3 drawer has 정화 true use from drawer false$
+^slot when full false \| unslot then slot true true 축복 주문서,보호 두루마리,정화$
+^spent last frees the slot 2 true$
+^revelation cap 4$
+^bench full \{"slots":3,"unslot":3,"slot":\[true\]\}$
+^after swap \{"slots":3,"unslot":3,"slot":\[true\]\} true$
+^ERRORS: none$

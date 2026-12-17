@@ -9,7 +9,7 @@ const SP = require('path').join(__dirname, 'out') + '/'; require('fs').mkdirSync
   await p.click('[data-a=begin]'); await p.waitForTimeout(1500);
   const where = () => p.evaluate(() => document.getElementById('gCons').parentElement.id + ' / gItem in ' + document.getElementById('gItem').parentElement.id + ' / cons visible ' + !!document.getElementById('gCons').offsetParent);
   console.log('room   :', await where());
-  await p.evaluate(() => { game.cons['축복 주문서'] = 2; game.cons['보호 두루마리'] = 1; room.onPlace(game.floor[0].id); __d.hero.position.set(0, __d.hero.position.y, 1.6); });
+  await p.evaluate(() => { game.cons['축복 주문서'] = 2; game.cons['보호 두루마리'] = 1; game.belt.push('축복 주문서', '보호 두루마리'); room.onPlace(game.floor[0].id); __d.hero.position.set(0, __d.hero.position.y, 1.6); });
   await p.waitForTimeout(300); await p.keyboard.press('Space'); await p.waitForTimeout(2500);
   console.log('altar  :', await where());
   const bless = () => p.evaluate(() => [game.cons['축복 주문서'], !!game.altar.blessed]);

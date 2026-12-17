@@ -145,10 +145,15 @@ function render() {
 `;
   {
     const st = $('pStation'), at = play ? S.close : null;
-    const stWas = st.hidden; st.hidden = !['shelf', 'statue', 'door', 'ghost'].includes(at); st.classList.toggle('shop', at === 'door' || at === 'ghost');   // shops: two columns, so the panel stays low under the station
+    const stWas = st.hidden; st.hidden = !['shelf', 'statue', 'door', 'ghost', 'bench'].includes(at); st.classList.toggle('shop', at === 'door' || at === 'ghost');   // shops: two columns, so the panel stays low under the station
     if (at === 'shelf') st.innerHTML = `<h3>보관 선반 <small>${g.storage.length} / ${g.storageCap()}</small></h3>${hand('store', g.canStore(held), '선반이 가득 찼다')}
       ${g.storage.map(x => row(x, 'take')).join('') || '<p class="dim">비었다 · 세트 문장 아이템을 모아 두는 곳</p>'}
       ${g.storage.length ? `<p class="dim">${hi ? '손이 비어야 꺼낼 수 있습니다' : '고르면 손에 들고 나옵니다 · 한 번 부여해야 상납할 수 있습니다'}</p>` : ''}`;
+    else if (at === 'bench') { const ci = c => `<img src="${consIcon(c)}" alt="">`, owned = Object.keys(g.cons).filter(c => g.cons[c] > 0), drawer = owned.filter(c => !g.belt.includes(c));
+      st.innerHTML = `<h3>시약 탁자 <small>슬롯 ${g.belt.length} / ${g.consCap()}</small></h3>
+      ${g.belt.map(c => `<button class="irow" data-a="unslot" data-c="${esc(c)}" ${play ? '' : 'disabled'}>${ci(c)}<span><b>${esc(c)} ×${g.cons[c]}</b> <small>슬롯</small><small>${esc(CONS[c][1])}</small></span><i>빼기</i></button>`).join('') || '<p class="dim">슬롯이 비었다</p>'}
+      ${drawer.length ? `<h3>서랍</h3>${drawer.map(c => `<button class="irow" data-a="slot" data-c="${esc(c)}" ${g.canSlot(c) ? '' : 'disabled'}>${ci(c)}<span><b>${esc(c)} ×${g.cons[c]}</b> <small>서랍</small><small>${esc(CONS[c][1])}</small></span><i>${g.belt.length < g.consCap() ? '슬롯에 넣기' : '슬롯 가득'}</i></button>`).join('')}` : ''}
+      <p class="dim">슬롯에 넣은 것만 쓰이고 발동합니다 · 슬롯이 차면 새 소모품은 서랍으로</p>`; }
     else if (at === 'statue') st.innerHTML = hand('tribute', g.canTribute(held), '한 번 부여해야 상납할 수 있다') + pileHtml;
     else if (at === 'door') { const p = g.jailCost(); st.innerHTML = `<h3>간수 <small>문 너머 · 보유 ${G(g.G)}</small><button class="hBtn" data-a="jreroll" ${g.jailRerolls && g.G >= g.jailRerollCost() ? '' : 'disabled'}>다른 물건 보여 줘 (−${G(g.jailRerollCost())}, 남은 ${g.jailRerolls}회)</button></h3>${g.jail.map((c, i) => ware(c, 'jbuy', i, p)).join('')}<p class="dim">문 너머 보이지 않는 곳에서 간수가 몰래 들여온 소모품. 스테이지마다 바뀝니다.</p>`; }
     else if (at === 'ghost') st.innerHTML = g.slots ? `<h3>유령 상인 <small>보유 ${G(g.G)}${g.freeRelic ? ` · 유물 무료 ${g.freeRelic}회` : ''}</small><button class="hBtn" data-a="greroll" ${g.ghostRerolls && g.G >= g.ghostRerollCost() ? '' : 'disabled'}>${g.ghostRerolls ? `다른 물건 보여 줘 (−${G(g.ghostRerollCost())}, 남은 ${g.ghostRerolls}회)` : '다른 물건 보여 줘 (남은 0회)'}</button></h3>${g.slots.map((c, i) => ware(c, 'buy', i, g.price(c))).join('')}<p class="dim">이번 스테이지 동안만 머뭅니다. 장비는 사면 바로 바닥에 놓입니다.</p>`
@@ -178,10 +183,10 @@ function render() {
     if (called && !wasCalled) pop(gi); wasCalled = called;
   }
   // consumables, relics, revelations
-  const cons = Object.entries(g.cons).filter(([, n]) => n > 0);
+  const cons = g.belt.map(c => [c, g.cons[c]]);   // only the slotted kinds; the rest wait in the 시약 탁자's drawer
   const cslots = cons.map(([c, n]) => { const tip = esc(`${c} ×${n} · ${CONS[c][1]}${CONS[c][0] === 'opt' ? ' · 옵션을 먼저 고르세요' : ''}`), inner = `<img src="${consIcon(c)}" alt=""><b>${n}</b>`;
     return CONS[c][0] === 'auto' ? `<div class="slot" title="${tip}" role="img" aria-label="${tip}">${inner}</div>` : `<button class="slot" data-a="use" data-c="${esc(c)}" title="${tip}" aria-label="${tip}" ${g.canUse(c) ? '' : 'disabled'}>${inner}</button>`; });
-  while (cslots.length < 3) cslots.push('<div class="slot"></div>');
+  while (cslots.length < g.consCap()) cslots.push('<div class="slot"></div>');
   $('gConsS').innerHTML = cslots.join('');
   void cons.map(([c, n]) => CONS[c][0] === 'auto'
     ? `<div class="chip" title="${esc(CONS[c][1])}">${esc(c)} ×${n}<small>${esc(CONS[c][1])}</small></div>`
@@ -295,7 +300,7 @@ const ACT = {
     if (f && f.lv > lv) sfx('up'), g.say(`${itemName(it)}: ${FX_NAME[f.lv]}!`);   // a new FX level is announced
   },
   tribute: () => { if (g.tribute(room.held())) sfx('tribute'); }, store: () => { if (g.store(room.held())) sfx('store'); },
-  use: d => g.use(d.c),
+  use: d => g.use(d.c), slot: d => { if (g.slotCons(d.c)) sfx('store'); }, unslot: d => { if (g.unslotCons(d.c)) sfx('click'); },
   confirm() { const c = g.confirm(); sfx(c); if (c === 'fail') { const ms = room.fall(.7); overAt = performance.now() + ms; setTimeout(render, ms + 50); } },   // the room plays the death, then the game-over window
   rev: d => revOut(d.n), skip: () => revOut(null), reroll: () => g.reroll(),
   buy: d => { if (g.buy(+d.i)) sfx('buy'); },

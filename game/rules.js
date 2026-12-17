@@ -114,7 +114,7 @@ export const REV = {
   '이자': ['일반', 2, 2, '스테이지 시작 때 보유 G의 10% (목표액의 5%까지)'], '고물 줍기': ['일반', 2, 2, '파괴된 아이템 값의 10%를 G로'],
   '흥정': ['일반', 2, 3, '상인 가격 −10%'], '넘치는 잔': ['희귀', 4, 2, '초과 상납으로 받는 G +20%'],
   '문장의 메아리': ['희귀', 4, 3, '세트 확률 +1.5%p'], '별의 속삭임': ['희귀', 4, 2, '고유 확률 +0.1%p'],
-  '혈맹': ['희귀', 4, 2, '세트 배수 +0.3'], '빈 선반': ['희귀', 4, 2, '보관함 +1칸'],
+  '혈맹': ['희귀', 4, 2, '세트 배수 +0.3'], '빈 선반': ['희귀', 4, 2, '보관함 +1칸'], '시약 주머니': ['희귀', 4, 2, '소모품 슬롯 +1칸'],
   '피의 계약': ['저주', 4, 99, '티어 상한 +1, 부여할 때마다 파괴 확률 +1%p 더'], '탐욕': ['저주', 4, 99, '아이템 값 +20%(합산), 목표액 ×1.1 (계속)'],
   '무모함': ['저주', 4, 1, '성공률 +10%p, 실패하면 티어가 2 내려간다'], '공허 계약': ['저주', 4, 99, '다음 상인의 유물 하나가 무료, 보관함 −1칸'],
   '유예': ['저주', 4, 1, '목표 미달을 한 번 봐준다, 목표액 ×1.15 (계속)'], '굶주림': ['저주', 4, 99, '이번 스테이지 아이템 2개, 목표액 ×0.65'],
@@ -139,7 +139,7 @@ let nextId = 1;
 export class Game {
   constructor(seed) {
     this.R = rng(seed);
-    this.relics = new Set(); this.rev = {}; this.cons = {}; this.storage = []; this.floor = [];
+    this.relics = new Set(); this.rev = {}; this.cons = {}; this.belt = []; this.storage = []; this.floor = [];   // belt: the consumable kinds in the slots, in order; the rest wait in the 시약 탁자's drawer
     this.G = 0; this.tmult = 1; this.forgive = 0; this.hunger = false; this.freeRelic = 0; this.grow = {};
     this.critP = ENCH.critStart; this.critUntil = 0; this.clock = () => Date.now();   // 대성공: chance, and when its window closes (ms)
     this.stage = 0; this.log = []; this.startStage(1);
@@ -260,7 +260,16 @@ export class Game {
     if (this.phase !== 'rev' || !this.rerolls || this.G < fee) return false;
     this.G -= fee; this.rerolls--; this.offers = this.rollOffers(); this.say(`계시를 다시 굴렸다: −${Math.round(fee)}G`); return true;
   }
-  addCons(c) { this.cons[c] = count(this.cons, c) + 1; this.say(`소모품: ${c}`); }
+  addCons(c) { this.say(`소모품: ${c}${this.gainCons(c) ? '' : ' (슬롯이 차서 시약 탁자에 보관)'}`); }
+  // consumables: only the ones in a slot can be used (or work by themselves); 3 slots, more only from a revelation.
+  // A new kind goes into a free slot; with the slots full it waits in the 시약 탁자's drawer until the player slots it there
+  consCap() { return 3 + count(this.rev, '시약 주머니'); }
+  gainCons(c) { this.cons[c] = count(this.cons, c) + 1; if (!this.belt.includes(c) && this.belt.length < this.consCap()) this.belt.push(c); return this.belt.includes(c); }
+  ready(c) { return this.belt.includes(c) && count(this.cons, c) > 0; }
+  spend(c) { if (--this.cons[c] <= 0) { delete this.cons[c]; this.belt = this.belt.filter(x => x !== c); } }
+  canSlot(c) { return this.phase === 'play' && count(this.cons, c) > 0 && !this.belt.includes(c) && this.belt.length < this.consCap(); }
+  slotCons(c) { if (!this.canSlot(c)) return false; this.belt.push(c); return true; }
+  unslotCons(c) { if (this.phase !== 'play' || !this.belt.includes(c)) return false; this.belt = this.belt.filter(x => x !== c); return true; }
   beginPlay() {
     this.target = this.baseTarget * this.tmult; let n = 3;
     if (this.hunger) { this.hunger = false; this.target *= .65; n = 2; }
@@ -323,7 +332,7 @@ export class Game {
     const first = !it.n;   // the first enchant: no destruction, no failure, no 대성공
     if (!safe && !first && !this.crit() && R() < it.p) {   // nothing breaks while the 대성공 window is open
       if (this.relics.has('수호의 부적') && !this.guardUsed) { this.guardUsed = true; this.say('수호의 부적이 파괴를 막았다'); return 'saved'; }
-      if (count(this.cons, '보호 두루마리')) { this.cons['보호 두루마리']--; this.say('보호 두루마리가 파괴를 막았다'); return 'saved'; }
+      if (this.ready('보호 두루마리')) { this.spend('보호 두루마리'); this.say('보호 두루마리가 파괴를 막았다'); return 'saved'; }
       const share = .10 * count(this.rev, '고물 줍기') + .10 * this.relics.has('고물상의 저울');
       this.G += share * price; this.altar = null; this.sel = null;
       if (this.relics.has('파멸의 성배')) this.grow['파멸의 성배'] = count(this.grow, '파멸의 성배') + 1;
@@ -358,7 +367,7 @@ export class Game {
       } else {
         const cands = Object.keys(opts).filter(o => opts[o] < cap + ENCH.breakUp), top = () => cands.reduce((a, b) => opts[b] > opts[a] ? b : a);
         let o = null;
-        if (cands.includes(it.aim) && count(this.cons, '지정 주문서')) { this.cons['지정 주문서']--; o = it.aim; delete it.aim; }
+        if (cands.includes(it.aim) && this.ready('지정 주문서')) { this.spend('지정 주문서'); o = it.aim; delete it.aim; }
         else if (cands.length && R() < .2 * count(this.rev, '편애')) o = top();
         else if (cands.length) o = R.pick(cands);
         const d = count(this.rev, '도약') * 5, gain = [1, 2, 3][R.wpick([1, 2, 3], [ENCH.gain[0] - d, ENCH.gain[1] + d, ENCH.gain[2]])] + this.relics.has('광기의 수정구');
@@ -383,7 +392,7 @@ export class Game {
     let msg = '실패';
     const keys = Object.keys(opts);
     if (keys.length) {
-      if (count(this.cons, '안정의 물약')) { this.cons['안정의 물약']--; msg += ' · 안정의 물약이 티어 하락을 막았다'; }
+      if (this.ready('안정의 물약')) { this.spend('안정의 물약'); msg += ' · 안정의 물약이 티어 하락을 막았다'; }
       else if (this.relics.has('매듭 부적') && R() < .3) msg += ' · 매듭 부적이 티어 하락을 막았다';
       else {
         const o = count(this.rev, '희생양') ? keys.reduce((a, b) => opts[b] < opts[a] ? b : a) : R.pick(keys);
@@ -397,7 +406,7 @@ export class Game {
 
   // ----- consumables used by hand
   canUse(c) {
-    if (this.phase !== 'play' || !count(this.cons, c)) return false;
+    if (this.phase !== 'play' || !this.ready(c)) return false;
     const [use] = CONS[c], it = this.altar;
     if (use === 'auto') return false;
     if (use === 'stage') return !this.pardoned;
@@ -416,7 +425,7 @@ export class Game {
   use(c) {
     if (!this.canUse(c)) return false;
     const it = this.altar, o = this.sel;
-    if (c !== '지정 주문서') this.cons[c]--;   // 지정 주문서 is spent when it takes effect
+    if (c !== '지정 주문서') this.spend(c);   // 지정 주문서 is spent when it takes effect
     if (c === '면죄부') { this.pardoned = true; this.target *= .85; }
     else if (c === '슬롯 확장 주문서') it.slots++;
     else if (c === '축복 주문서') it.blessed = true;
@@ -457,7 +466,7 @@ export class Game {
     const c = this.jail?.[i];
     if (this.phase !== 'play' || !c || c.n >= c.max) return false;
     const p = this.jailCost(); if (this.G < p) return false;
-    this.G -= p; c.n++; this.cons[c.x] = count(this.cons, c.x) + 1; this.say(`간수에게서 샀다: ${c.x} −${Math.round(p)}G`); return true;
+    this.G -= p; c.n++; const slotted = this.gainCons(c.x); this.say(`간수에게서 샀다: ${c.x} −${Math.round(p)}G${slotted ? '' : ' (슬롯이 차서 시약 탁자에 보관)'}`); return true;
   }
   jailReroll() {
     const p = this.jailRerollCost();
@@ -499,7 +508,7 @@ export class Game {
     if (c.kind === '유물' && this.freeRelic) this.freeRelic--; else this.G -= p;
     c.n++;
     if (c.kind === '유물') this.relics.add(c.x);
-    else if (c.kind === '소모품') { this.cons[c.x] = count(this.cons, c.x) + 1; }
+    else if (c.kind === '소모품') { if (!this.gainCons(c.x)) this.say(`${c.x}: 슬롯이 차서 시약 탁자에 보관`); }
     else this.floor.push({...structuredClone(c.x), id: nextId++});   // bought equipment lands on the floor at once
     this.say(`구매: ${c.kind === '장비' ? itemName(c.x) : c.x}${p ? ` −${Math.round(p)}G` : ' (무료)'}`); return true;
   }

@@ -111,6 +111,9 @@ const P = [
   ['gain.0', '꽉 찬 아이템: +1티어 가중치', '', 1, 0, 100, 1],
   ['gain.1', '꽉 찬 아이템: +2티어 가중치', '', 1, 0, 100, 1],
   ['gain.2', '꽉 찬 아이템: +3티어 가중치', '', 1, 0, 100, 1],
+  ['breakUp', '상한 돌파: 상한 위로 몇 티어까지', '티어', 1, 0, 3, 1],
+  ['reW', '상한에서 수치 다시 정하는 폭(티어 범위 대비)', '%', 100, 0, 200, 10],
+  ['reUp', '그 폭 중 위쪽 비율', '%', 100, 0, 100, 5],
 ];
 const get = (o, p) => p.split('.').reduce((a, k) => a[k], o);
 const set = (o, p, v) => { const ks = p.split('.'), k = ks.pop(); ks.reduce((a, x) => a[x], o)[k] = v; };
@@ -145,7 +148,7 @@ $('copy').onclick = async () => {
 function srTable() {
   const g = W().game; if (!g) return;
   const t = new g.constructor(1), sums = [0, 3, 6, 10, 15, 20, 25, 30, 40, 50, 60];
-  const sr = s => t.successRate({opts: s ? {x: s} : {}});
+  const sr = s => t.successRate({n: 1, opts: s ? {x: s} : {}});   // n: past the first enchant, which always succeeds
   $('srTable').innerHTML = `<tr><th>티어 합</th>${sums.map(s => `<th>${s}</th>`).join('')}</tr><tr><td>성공률</td>${sums.map(s => `<td>${Math.round(sr(s) * 100)}</td>`).join('')}</tr>`;
 }
 
@@ -183,13 +186,14 @@ function hook(g) {
   const orig = g.enchant.bind(g);
   g.enchant = () => {
     const f = $('force').value, it = g.altar; if (!f || !it) return orig();
-    const sr = g.successRate, p = it.p, cp = g.critP, mag = g.relics.has('견습생의 마법서');
+    const sr = g.successRate, p = it.p, cp = g.critP, mag = g.relics.has('견습생의 마법서'), skip1 = !it.n && f !== 'ok';
+    if (skip1) it.n = 1;   // the first enchant always succeeds: count it as a later one so the forced result can happen
     if (f === 'die') { it.p = 1; g.relics.delete('견습생의 마법서'); }
     else { it.p = 0; g.successRate = () => f === 'bad' ? 0 : 1; if (f === 'crit') g.critP = 1; else if (f === 'ok') g.critP = 0; }
     const cu = g.critUntil, cw = g.critP; if (f === 'die' || f === 'bad') g.critUntil = 0;   // an open 대성공 window would block these: shut it for this one enchant
     const r = orig();
     if (f === 'die' || f === 'bad') { g.critUntil = cu; g.critP = cw; }
-    g.successRate = sr; if (mag) g.relics.add('견습생의 마법서');
+    g.successRate = sr; if (mag) g.relics.add('견습생의 마법서'); if (skip1 && g.altar === it) it.n--;
     if (g.altar === it && f !== 'die') it.p = Math.min(1, p + it.p);   // keep the real destruction chance, plus what this enchant added
     if (f === 'ok' && !g.crit()) g.critP = Math.min(1, cp + W().rules.ENCH.critUp);   // a forced plain success still counts toward 대성공
     if (!$('keep').checked) $('force').value = '';
@@ -202,7 +206,7 @@ function refresh() {
   const it = g.altar, on = g.crit();
   $('live').textContent = on ? `대성공 ${((g.critUntil - g.clock()) / 1000).toFixed(1)}초` : '';
   if (!it) { $('state').innerHTML = '<span>제단이 비었습니다</span><b></b>'; $('seg').innerHTML = ''; return; }
-  const sr = g.successRate(it), d = on || g.relics.has('견습생의 마법서') && it.n < 3 ? 0 : Math.min(1, it.p), cp = on ? 1 : g.critP;
+  const sr = g.successRate(it), d = !it.n || on || g.relics.has('견습생의 마법서') && it.n < 3 ? 0 : Math.min(1, it.p), cp = on ? 1 : it.n ? g.critP : 0;   // the first enchant always succeeds, without 대성공
   const seg = [['crit', '대성공', (1 - d) * (on ? 1 : sr) * cp], ['ok', '성공', (1 - d) * sr * (1 - cp)], ['bad', '실패', (1 - d) * (on ? 0 : 1 - sr)], ['die', '파괴', d]];
   $('seg').innerHTML = seg.filter(s => s[2] > 0).map(([c, n, x]) => `<span class="s-${c}" style="flex-grow:${x}" title="${n} ${pct(x)}">${n} ${pct(x)}</span>`).join('');
   const sum = Object.values(it.opts).reduce((a, b) => a + b, 0);

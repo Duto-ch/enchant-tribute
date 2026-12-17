@@ -42,6 +42,7 @@ const TIER_COL = [, '#8c8c8c', '#8c8c8c', '#f2f2f2', '#4d8dff', '#3fd0ff', '#3fd
 const tierAttr = t => t >= 20 ? 'class="t20"' : `style="color:${TIER_COL[Math.max(1, t)]}${t >= 17 ? `;text-shadow:0 0 6px ${TIER_COL[t]}` : ''}"`;
 const optsLine = it => Object.keys(it.opts).map(o => `<span ${tierAttr(it.opts[o])}>${esc(optText(it, o).replace(/ \[.*/, ''))}</span>`).join(' · ') || '옵션 없음';   // rows: value only (HTML)
 // altar: value, its tier's [min ~ max] band, tier, and what the roll does to the option's price (x0.8 .. x1.2)
+const capTag = (t, cap) => t > cap ? ' <small class="brk">돌파</small>' : t >= cap ? ' <small>상한</small>' : '';   // at the stage's cap the option can still break through one tier (rules.js ENCH.breakUp)
 const optFull = (it, o) => { const r = rollPos(it, o); return `<span ${tierAttr(it.opts[o])}>${esc(optText(it, o))}</span> <b ${tierAttr(it.opts[o])}>T${it.opts[o]}</b> <small>값 ×${(.8 + .4 * r).toFixed(2)}</small>`; };
 
 // ---------- layout
@@ -121,7 +122,7 @@ function render() {
   if (!it) $('pAltar').innerHTML = `<h3>부여 제단</h3><p class="dim">${play ? (g.floor.length ? '바닥의 장비를 F로 주워 와 제단 앞에서 다시 F로 올리세요. 보관 선반에서 꺼내 올 수도 있습니다.' : '바닥이 비었습니다. 상납 창구에서 상납을 확정하세요.') : ''}</p>`;
   else {
     const cap = g.cap(), sr = g.successRate(it), safe = g.relics.has('견습생의 마법서') && it.n < 3;
-    const opts = Object.entries(it.opts).map(([o, t]) => `<li><button data-a="sel" data-o="${esc(o)}" aria-pressed="${g.sel === o}">${optFull(it, o)}${t >= cap ? ' <small>최대</small>' : ''}${it.aim === o ? ' <small>◎ 지정</small>' : ''}</button></li>`);
+    const opts = Object.entries(it.opts).map(([o, t]) => `<li><button data-a="sel" data-o="${esc(o)}" aria-pressed="${g.sel === o}">${optFull(it, o)}${capTag(t, cap)}${it.aim === o ? ' <small>◎ 지정</small>' : ''}</button></li>`);
     for (let i = opts.length; i < it.slots; i++) opts.push('<li class="empty">빈 칸</li>');
     const mustNote = (it.mustEnchant ? '<p class="warn">보관함에서 꺼낸 아이템: 한 번 부여해야 상납할 수 있습니다.</p>' : '');
     $('pAltar').innerHTML = `
@@ -163,10 +164,10 @@ function render() {
     $('pAVal').innerHTML = it ? `<b class="val">${G(g.value(it))}</b>` : '';
     // the next enchant's odds in one bar at the top: destruction is rolled first, then success
     const rb = $('pRate'); rb.hidden = !(it && called);
-    if (it) { const d = g.crit() || g.relics.has('견습생의 마법서') && it.n < 3 ? 0 : Math.min(1, it.p), sr = g.successRate(it), on = g.crit(), cp = on ? 1 : g.critP, seg = [['crit', on ? critLabel() : '대성공', (1 - d) * (on ? 1 : sr) * cp], ['ok', '성공', (1 - d) * sr * (1 - cp)], ['bad', '실패', (1 - d) * (on ? 0 : 1 - sr)], ['die', '파괴', d]];
+    if (it) { const d = !it.n || g.crit() || g.relics.has('견습생의 마법서') && it.n < 3 ? 0 : Math.min(1, it.p), sr = g.successRate(it), on = g.crit(), cp = on ? 1 : it.n ? g.critP : 0, seg = [['crit', on ? critLabel() : '대성공', (1 - d) * (on ? 1 : sr) * cp], ['ok', '성공', (1 - d) * sr * (1 - cp)], ['bad', '실패', (1 - d) * (on ? 0 : 1 - sr)], ['die', '파괴', d]];
       rb.innerHTML = seg.filter(([, , x]) => x > 0).map(([c, n, x]) => `<span class="${c}" style="flex-grow:${x}"${c === 'crit' ? ' id="pCrit"' : ''}>${c === 'crit' && on ? n : `${n} <b>${x < .1 ? +(x * 100).toFixed(1) + '%' : pct(x)}</b>`}</span>`).join('') + (it.blessed ? '<i>축복</i>' : ''); }
     rb.classList.toggle('crit', g.crit()); if (g.crit()) critTimer();
-    const ol = it ? Object.entries(it.opts).map(([o, t]) => `<li><button data-a="sel" data-o="${esc(o)}" aria-pressed="${g.sel === o}">${optFull(it, o)}${t >= cap ? ' <small>최대</small>' : ''}${it.aim === o ? ' <small>◎ 지정</small>' : ''}</button></li>`) : [`<li>${play ? (g.floor.length ? '바닥의 장비를 F로 주워 와 올리세요 · 보관 선반에서 꺼내 와도 됩니다' : '바닥이 비었습니다 · 상납 창구에서 상납을 확정하세요') : '빈 제단'}</li>`];
+    const ol = it ? Object.entries(it.opts).map(([o, t]) => `<li><button data-a="sel" data-o="${esc(o)}" aria-pressed="${g.sel === o}">${optFull(it, o)}${capTag(t, cap)}${it.aim === o ? ' <small>◎ 지정</small>' : ''}</button></li>`) : [`<li>${play ? (g.floor.length ? '바닥의 장비를 F로 주워 와 올리세요 · 보관 선반에서 꺼내 와도 됩니다' : '바닥이 비었습니다 · 상납 창구에서 상납을 확정하세요') : '빈 제단'}</li>`];
     if (it) for (let i = ol.length; i < it.slots; i++) ol.push('<li>빈 옵션 칸</li>');
     gi.querySelector('.gOpts').innerHTML = ol.join('');
     if (optFx) { const b = [...gi.querySelectorAll('.gOpts button')].find(x => x.dataset.o === optFx.o); b?.classList.add(optFx.cls); if (b && optFx.t >= 4 && optFx.cls !== 'smash') tierFx(b, optFx.t);
@@ -290,7 +291,7 @@ const ACT = {
     const it = g.altar, f = it && fxOf(it);
     sfx({fail: 'fail', saved: 'saved', destroyed: 'break'}[r]);
     if (r === 'destroyed') { shatter(); if (doomed()) setTimeout(() => { if (doomed()) { ACT.confirm(); render(); } }, 900); }   // the last item broke short of the target: the spikes fall at once
-    if (r === 'success') { const crit = g.crit(), o = Object.keys(it.opts).find(k => it.opts[k] !== before[k] || crit && it.roll[k] !== beforeR[k]); optFx = o ? {o, cls: crit ? 'smash' : o in before ? 'up' : 'new', t: it.opts[o]} : null; sfx(g.critUntil !== cu ? 'crit' : 'opt', {t: o ? it.opts[o] : 1, isNew: !!o && !(o in before)}); room.enchantFx?.(); if (g.critUntil !== cu) room.critFx?.(g.critUntil - g.clock()); }   // a 대성공 that just started gets its own sound and the item's bounce
+    if (r === 'success') { const crit = g.crit(), o = Object.keys(it.opts).find(k => it.opts[k] !== before[k] || it.roll[k] !== beforeR[k]); optFx = o ? {o, cls: crit ? 'smash' : o in before ? 'up' : 'new', t: it.opts[o]} : null; sfx(g.critUntil !== cu ? 'crit' : 'opt', {t: o ? it.opts[o] : 1, isNew: !!o && !(o in before)}); room.enchantFx?.(); if (g.critUntil !== cu) room.critFx?.(g.critUntil - g.clock()); }   // a 대성공 that just started gets its own sound and the item's bounce
     if (f && f.lv > lv) sfx('up'), g.say(`${itemName(it)}: ${FX_NAME[f.lv]}!`);   // a new FX level is announced
   },
   tribute: () => { if (g.tribute(room.held())) sfx('tribute'); }, store: () => { if (g.store(room.held())) sfx('store'); },

@@ -1,4 +1,4 @@
-^rows 15 altar item true$
+^rows 18 altar item true$
 ^critStart in game 0\.1$
 ^forced crit true force ""$
 ^forced die true$

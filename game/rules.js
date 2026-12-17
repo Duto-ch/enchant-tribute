@@ -19,6 +19,9 @@ export const ENCH = {
   blessAdd: .25,                                      // 축복 주문서: + success rate
   pOk: [2, 5], pFail: [10, 20],                       // destruction chance added (%) on a success / a failure: uniform in [lo, hi]
   gain: [70, 25, 5],                                  // a full item's success raises an option +1 / +2 / +3 with these weights
+  // at the stage's tier cap the same option again re-rolls its value inside a window around the current one (reW × the band's width,
+  // reUp of it above, the rest below: it can come out lower); at the band's top it breaks through instead, up to breakUp tiers over the cap
+  breakUp: 1, reW: 1, reUp: .7,
 };
 const step = o => 10 ** -OPT[o].dec, nVals = o => Math.round(OPT[o].per / step(o));
 export const rollPos = (it, o) => it.roll?.[o] == null ? .5 : it.roll[o] / (nVals(o) - 1);   // 0 .. 1 in the band
@@ -187,12 +190,13 @@ export class Game {
   }
   cap() { return tierCap(this.stage) + count(this.rev, '피의 계약'); }
   successRate(it) {
+    if (!it.n) return 1;   // an item's first enchant always succeeds
     const tiers = Object.values(it.opts).reduce((a, b) => a + b, 0);
     let sr = Math.min(ENCH.srMax, Math.max(ENCH.srMin, ENCH.srBase - ENCH.srTier * tiers) + .03 * count(this.rev, '집중') + .08 * this.relics.has('축복의 성배') + .10 * count(this.rev, '무모함') + this.ember);
     if (it.blessed) sr = Math.min(ENCH.srMax, sr + ENCH.blessAdd);
     return sr;
   }
-  maxed(it) { return Object.keys(it.opts).length >= it.slots && Object.values(it.opts).every(t => t >= this.cap()); }
+  maxed(it) { return Object.keys(it.opts).length >= it.slots && Object.values(it.opts).every(t => t >= this.cap() + ENCH.breakUp); }
 
   // ----- tribute pile: set items group by set (distinct types, 3 at most), the rest stand alone
   groups(items = this.pile) {
@@ -218,7 +222,7 @@ export class Game {
     this.stage = s; this.baseTarget = TARGETS[s - 1]; this.rerolls = REV_REROLLS; this.pardoned = false;
     if (s > 1) {   // resonance: stored items keep pace with the rising floor
       const up = tierFloor(s) - tierFloor(s - 1);
-      if (up) for (const x of this.storage) for (const o in x.opts) x.opts[o] = Math.min(tierCap(s), x.opts[o] + up);
+      if (up) for (const x of this.storage) for (const o in x.opts) x.opts[o] = Math.max(x.opts[o], Math.min(tierCap(s), x.opts[o] + up));   // a broken-through tier is kept
       if (up) this.say(`방의 마력이 올랐다: 새 옵션 T${tierFloor(s)}~T${tierCap(s)}`);
     }
     if (count(this.rev, '이자')) { const g = Math.min(.1 * this.rev['이자'] * this.G, .05 * this.rev['이자'] * this.baseTarget); this.G += g; if (g) this.say(`이자 +${Math.round(g)}G`); }
@@ -316,7 +320,8 @@ export class Game {
     const price = this.value(it), sr = this.successRate(it), name = itemName(it);
     delete it.mustEnchant;
     const safe = this.relics.has('견습생의 마법서') && it.n < 3;
-    if (!safe && !this.crit() && R() < it.p) {   // nothing breaks while the 대성공 window is open
+    const first = !it.n;   // the first enchant: no destruction, no failure, no 대성공
+    if (!safe && !first && !this.crit() && R() < it.p) {   // nothing breaks while the 대성공 window is open
       if (this.relics.has('수호의 부적') && !this.guardUsed) { this.guardUsed = true; this.say('수호의 부적이 파괴를 막았다'); return 'saved'; }
       if (count(this.cons, '보호 두루마리')) { this.cons['보호 두루마리']--; this.say('보호 두루마리가 파괴를 막았다'); return 'saved'; }
       const share = .10 * count(this.rev, '고물 줍기') + .10 * this.relics.has('고물상의 저울');
@@ -327,12 +332,19 @@ export class Game {
     }
     it.n++;
     const noAcc = count(this.rev, '첫 숨') && it.n === 1, k = this.relics.has('광기의 수정구') ? 1.5 : 1;
-    if (this.crit() || R() < sr) {   // no failure while the 대성공 window is open
+    if (first || this.crit() || R() < sr) {   // no failure while the 대성공 window is open
       it.blessed = false;
       // 대성공: rolled on a success outside the window; a miss adds 1%p. In the window every option granted gets its band's top value
       let crit = this.crit(), started = false;
-      if (!crit) { if (R() < this.critP) { this.critUntil = this.clock() + ENCH.critMs; crit = started = true; } else this.critP = Math.min(1, this.critP + ENCH.critUp); }
+      if (!crit && !first) { if (R() < this.critP) { this.critUntil = this.clock() + ENCH.critMs; crit = started = true; } else this.critP = Math.min(1, this.critP + ENCH.critUp); }
       const maxRoll = o => { if (crit && o) it.roll[o] = nVals(o) - 1; };
+      const capHit = o => {   // the option is at (or over) the cap: break through from the band's top, else a new value in the window (ENCH.reW / reUp)
+        const n = nVals(o), c = it.roll[o] ?? Math.floor(n / 2);
+        if (c >= n - 1 && opts[o] < cap + ENCH.breakUp) { this.setT(it, o, opts[o] + 1); maxRoll(o); return '돌파! '; }
+        if (crit) { maxRoll(o); return ''; }
+        const w = ENCH.reW * (n - 1), lo = c - (1 - ENCH.reUp) * w, hi = c + ENCH.reUp * w;
+        it.roll[o] = Math.max(0, Math.min(n - 1, Math.round(lo + R() * (hi - lo)))); return '';
+      };
       if (!noAcc) it.p += Math.max(.5, R.uni(...ENCH.pOk) - .5 * count(this.rev, '굳은 손') - 1.5 * this.relics.has('고요한 마법진') + count(this.rev, '피의 계약')) * k / 100;
       let msg;
       if (!full) {
@@ -340,17 +352,19 @@ export class Game {
         let o = R.pick(pool);
         if (count(this.rev, '갈림길')) { const o2 = R.pick(pool); if (w(o2) > w(o)) o = o2; }
         const t0 = tierFloor(this.stage) + (R() < .25 * count(this.rev, '선명한 문양'));
-        const had = o in opts; this.setT(it, o, Math.min(cap, had ? opts[o] + 1 : t0)); maxRoll(o);
-        msg = `${had ? '' : '새 옵션 '}${optText(it, o)} (T${opts[o]})`;
+        const had = o in opts; let pre = '';
+        if (had && opts[o] >= cap) pre = capHit(o); else { this.setT(it, o, Math.min(cap, had ? opts[o] + 1 : t0)); maxRoll(o); }
+        msg = `${pre}${had ? '' : '새 옵션 '}${optText(it, o)} (T${opts[o]})`;
       } else {
-        const cands = Object.keys(opts).filter(o => opts[o] < cap), top = () => cands.reduce((a, b) => opts[b] > opts[a] ? b : a);
+        const cands = Object.keys(opts).filter(o => opts[o] < cap + ENCH.breakUp), top = () => cands.reduce((a, b) => opts[b] > opts[a] ? b : a);
         let o = null;
         if (cands.includes(it.aim) && count(this.cons, '지정 주문서')) { this.cons['지정 주문서']--; o = it.aim; delete it.aim; }
         else if (cands.length && R() < .2 * count(this.rev, '편애')) o = top();
         else if (cands.length) o = R.pick(cands);
         const d = count(this.rev, '도약') * 5, gain = [1, 2, 3][R.wpick([1, 2, 3], [ENCH.gain[0] - d, ENCH.gain[1] + d, ENCH.gain[2]])] + this.relics.has('광기의 수정구');
-        if (o) this.setT(it, o, Math.min(cap, opts[o] + gain)); maxRoll(o);
-        msg = o ? `${optText(it, o)} (T${opts[o]})` : '더 오를 옵션이 없다';
+        let pre = '';
+        if (o && opts[o] >= cap) pre = capHit(o); else if (o) { this.setT(it, o, Math.min(cap, opts[o] + gain)); maxRoll(o); }
+        msg = o ? `${pre}${optText(it, o)} (T${opts[o]})` : '더 오를 옵션이 없다';
       }
       // special roll (set 5% / unique 0.2%) once the item has a T6+ option (T4+ with 이른 각성)
       if (it.special === null && Math.max(...Object.values(opts)) >= (this.relics.has('이른 각성') ? 4 : 6)) {

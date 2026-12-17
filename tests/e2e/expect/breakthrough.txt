@@ -1,0 +1,7 @@
+^window from mid: low below true high above true tier stays at cap true$
+^at the top: broke through true true$
+^over the cap: no higher true$
+^full item: cap option re-rolled true broken one untouched true maxed false$
+^all over the cap: maxed true$
+^resonance keeps it true$
+^breakUp 0: no breakthrough true$

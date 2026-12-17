@@ -1,17 +1,17 @@
 # Graph Report - enchant-tribute  (2026-12-17)
 
 ## Corpus Check
-- 38 files · ~64,222 words
+- 39 files · ~65,934 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: (none) 2, .orig 1)
 
 ## Summary
-- 488 nodes · 902 edges · 20 communities (18 shown, 2 thin omitted)
+- 489 nodes · 905 edges · 20 communities (18 shown, 2 thin omitted)
 - Extraction: 93% EXTRACTED · 6% INFERRED · 1% AMBIGUOUS · INFERRED: 55 edges (avg confidence: 0.86)
 - Token cost: 277,964 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `6ad3facd`
+- Built from commit: `589dc9f6`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -38,7 +38,7 @@
 - sfx.js
 
 ## God Nodes (most connected - your core abstractions)
-1. `Game` - 52 edges
+1. `Game` - 53 edges
 2. `석상의 계시` - 42 edges
 3. `하드 모드 디버프` - 30 edges
 4. `유물 목록` - 27 edges
@@ -56,10 +56,10 @@
   game/index.html → game/rules.js
 - `마법 부여 이름 규칙` --conceptually_related_to--> `마법 부여`  [INFERRED]
   docs/naming.md → README.md
+- `시뮬 봇 전략` --conceptually_related_to--> `밸런스 시뮬레이터`  [INFERRED]
+  docs/hard_mode_debuffs.md → README.md
 - `소모품 목록` --conceptually_related_to--> `상인 가격 규칙`  [INFERRED]
   docs/relics_consumables.md → README.md
-- `마법 부여 이름 규칙` --references--> `무기고 열쇠`  [AMBIGUOUS]
-  docs/naming.md → docs/relics_consumables.md
 
 ## Import Cycles
 - None detected.
@@ -153,13 +153,13 @@ Nodes (7): ambience(), buildAmb(), chuck(), noise(), opt(), tone(), wake()
   docs/hard_mode_debuffs.md · relation: conceptually_related_to
 - `깎여 나가는 실패` → `마법 부여 이름 규칙`  [AMBIGUOUS]
   docs/naming.md · relation: references
+- `녹슨 자물쇠` → `마법 부여 이름 규칙`  [AMBIGUOUS]
+  docs/naming.md · relation: references
 - `고물상의 저울` → `마법 부여 이름 규칙`  [AMBIGUOUS]
   docs/naming.md · relation: references
 - `고물 줍기` → `마법 부여 이름 규칙`  [AMBIGUOUS]
   docs/naming.md · relation: references
 - `굳은 손` → `마법 부여 이름 규칙`  [AMBIGUOUS]
-  docs/naming.md · relation: references
-- `마법 부여 이름 규칙` → `녹슨 자물쇠`  [AMBIGUOUS]
   docs/naming.md · relation: references
 - `마법 부여 이름 규칙` → `무기고 열쇠`  [AMBIGUOUS]
   docs/naming.md · relation: references

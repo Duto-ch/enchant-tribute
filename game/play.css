@@ -314,3 +314,4 @@ img.fx6{filter:drop-shadow(0 0 7px var(--fxc)) drop-shadow(0 0 3px #fff) drop-sh
 .t20{animation:t20 1.2s steps(6) infinite;text-shadow:0 0 6px currentColor}
 @keyframes t20{0%{color:#ff4a4a}17%{color:#ffb43a}33%{color:#ffe04a}50%{color:#3fdc7a}67%{color:#3fd0ff}83%{color:#a678ff}}
 @media (prefers-reduced-motion:reduce){.t20{animation:none;color:#ffe04a}}
+small.brk{color:#ffcf5a;text-shadow:0 0 6px rgba(255,207,90,.6)}   /* an option broken through the stage cap */

@@ -3,6 +3,6 @@
 ^forced crit true force ""$
 ^forced die true$
 ^sim rows 9$
-^copy 대성공 시작 확률: 2% → 10%$
-^reset 0\.02$
+^copy 대성공 시작 확률: 3% → 10%$
+^reset 0.03$
 ^ERRORS: none$

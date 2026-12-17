@@ -36,9 +36,9 @@
     "semantic_hash": "fac9fa73c9cb6c26c2137d088e023c53"
   },
   "game/rules.js": {
-    "mtime": 1797508750.889154,
-    "seen": 1797509281.495685,
-    "ast_hash": "3c0620507f7335c755017a9cb16da0be",
+    "mtime": 1797512417.4660778,
+    "seen": 1797512652.9097486,
+    "ast_hash": "afb2dfc7beee6e69a09cc2136627c1d1",
     "semantic_hash": ""
   },
   "sim/rules_check.mjs": {
@@ -96,9 +96,9 @@
     "semantic_hash": "ec22820639c307ad3819779f4c2ebeb9"
   },
   "game/index.html": {
-    "mtime": 1797509406.4735386,
-    "seen": 1797509603.350522,
-    "ast_hash": "722f356e42a726f9cea20ba7f016da92",
+    "mtime": 1797512417.461652,
+    "seen": 1797512652.9097784,
+    "ast_hash": "4fd2f84438bd75a7448613eb0946a5b1",
     "semantic_hash": ""
   },
   "tests/e2e/altar_cons.cjs": {
@@ -300,15 +300,15 @@
     "semantic_hash": ""
   },
   "tests/e2e/crit.cjs": {
-    "mtime": 1797458803.5438774,
-    "seen": 1797459022.985938,
-    "ast_hash": "bf4a4fdc5ed7f413a16843ae5049c97d",
+    "mtime": 1797512652.2504048,
+    "seen": 1797512652.909758,
+    "ast_hash": "565f6c68b08e2d3740afdc107ac17de3",
     "semantic_hash": ""
   },
   "tests/e2e/expect/crit.txt": {
-    "mtime": 1797458803.5440338,
-    "seen": 1797459022.9859636,
-    "ast_hash": "8d8002fa22d08986a1e4c2946251f786",
+    "mtime": 1797512468.6485014,
+    "seen": 1797512652.909784,
+    "ast_hash": "0d4699f4c5ab13025ef9bc89b78f7982",
     "semantic_hash": ""
   },
   "tests/e2e/tune.cjs": {
@@ -318,15 +318,15 @@
     "semantic_hash": ""
   },
   "game/tune.html": {
-    "mtime": 1797508929.3306148,
-    "seen": 1797509281.4957542,
-    "ast_hash": "1b76e08e544418c5e8f226a3a06aa13c",
+    "mtime": 1797512417.464356,
+    "seen": 1797512652.9097793,
+    "ast_hash": "68171c820494803f18d392c98f408518",
     "semantic_hash": ""
   },
   "tests/e2e/expect/tune.txt": {
-    "mtime": 1797508939.4287667,
-    "seen": 1797509281.4957743,
-    "ast_hash": "cb38253d7d50e02901356eca2d440293",
+    "mtime": 1797512468.6499481,
+    "seen": 1797512652.909792,
+    "ast_hash": "6a474286c23e96d8d6eaaf23b7fbe496",
     "semantic_hash": ""
   }
 }

@@ -1,4 +1,4 @@
-// 대성공: 2% to start, +1%p per success that misses; on a hit, 5 s in which every option granted gets its band's top value; then back to 2%
+// 대성공: 3% to start (ENCH.critStart), +1%p per success that misses; on a hit, a window (ENCH.critMs) in which every option granted gets its band's top value; then back to the start
 const {chromium} = require('playwright');
 const SP = require('path').join(__dirname, 'out') + '/'; require('fs').mkdirSync(SP, {recursive: true});
 (async () => {

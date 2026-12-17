@@ -1492,7 +1492,8 @@ const CU = {
   bench: {near: [4.6, .9], r: 1.3, dir: [-2, 1.15, 1.1], box: [[4.7, 0, -.1], [5.7, 1.45, 1.9]]},
   debris: {near: [-4.3, 3.0], r: 1.3, dir: [1.2, 1.4, 1.7], box: [[-4.95, 0, 2.4], [-3.65, .55, 3.6]]},
 };
-let cuK = 0, cuE = 0, cuSt = null, cuKey = '', cuOff = [0, 0];   // cuOff: view shift in px (x, y)
+let cuK = 0, cuE = 0, cuSt = null, cuKey = '', cuOff = [0, 0], cuOffS = [0, 0], cuPend = '', cuPendT = 0;
+const cuPosS = new THREE.Vector3(), cuAtS = new THREE.Vector3();   // the close-up framing the camera actually uses: eased toward cuFit's, so a panel that changes height mid-enchant does not jolt the zoom   // cuOff: view shift in px (x, y)
 const cuPos = new THREE.Vector3(), cuAt = new THREE.Vector3(), baseAt = new THREE.Vector3(), cuDir = new THREE.Vector3(), cuV = new THREE.Vector3();
 const fitCam = new THREE.PerspectiveCamera();
 // an element's layout box in the view (left, top, width, bottom), not its getBoundingClientRect: a panel landing with its
@@ -1654,10 +1655,12 @@ function frame(t) {
     camera.position.copy(dioAt).add(v); baseAt.copy(dioAt).add(_pan.set(panX, panY, panZ)); camera.position.add(_pan);
     cuK += ((state.close ? 1 : 0) - cuK) * (reduce ? 1 : Math.min(1, dt * 4.5)); if (Math.abs(cuK - (state.close ? 1 : 0)) < .002) cuK = state.close ? 1 : 0;
     cuE = cuK * cuK * (3 - 2 * cuK);
-    if (state.close) { const k = `${state.close}|${state.stage}|${view.clientWidth}|${view.clientHeight}|${$('info').offsetTop}|${$('info').offsetHeight}|${$('gItem').hidden}|${$('gItem').offsetHeight}|${$('pStation')?.offsetHeight}|${$('pStation')?.offsetTop ?? 0}|${$('act').className}|${$('hint').offsetHeight}|${$('pRate')?.hidden}`; if (k !== cuKey) { cuKey = k; cuFit(); } }
-    if (cuE > 0 && cuSt) { camera.position.lerp(cuPos, cuE); baseAt.lerp(cuAt, cuE); }
+    if (state.close) { const k = `${state.close}|${state.stage}|${view.clientWidth}|${view.clientHeight}|${$('info').offsetTop}|${$('info').offsetHeight}|${$('gItem').hidden}|${$('gItem').offsetHeight}|${$('pStation')?.offsetHeight}|${$('pStation')?.offsetTop ?? 0}|${$('act').className}|${$('hint').offsetHeight}|${$('pRate')?.hidden}`; if (k === cuKey) cuPend = ''; else { if (k !== cuPend) { cuPend = k; cuPendT = 0; } cuPendT += dt; if (cuE < 1 || reduce || cuPendT > .5) { cuKey = k; cuPend = ''; cuFit(); } } }   // a layout change must hold for .5 s before the camera reframes: a panel that jumps for a moment mid-enchant no longer zooms it in and out
+    if (state.close) { const kk = cuE < 1 || reduce ? 1 : Math.min(1, dt * 2.5); cuPosS.lerp(cuPos, kk); cuAtS.lerp(cuAt, kk); cuOffS[0] += (cuOff[0] - cuOffS[0]) * kk; cuOffS[1] += (cuOff[1] - cuOffS[1]) * kk; }
+    if (cuE > 0 && cuSt) { camera.position.lerp(cuPosS, cuE); baseAt.lerp(cuAtS, cuE); }
+    if (zpT >= 0) { zpT += dt; const f = zpT / .4; if (f >= 1 || reduce) zpT = -1; else camera.position.lerp(baseAt, .12 * Math.sin(Math.PI * f)); }   // 대성공 window: each 부여 punches the camera in and back out once
     camera.lookAt(baseAt);
-    const ox = cuOff[0] * cuE, oy = cuOff[1] * cuE;   // slide the picture so the station sits in the free rect
+    const ox = cuOffS[0] * cuE, oy = cuOffS[1] * cuE;   // slide the picture so the station sits in the free rect
     if (ox || oy) camera.setViewOffset(view.clientWidth, view.clientHeight, ox, oy, view.clientWidth, view.clientHeight);
     else if (camera.view?.enabled) camera.clearViewOffset();
   } else {
@@ -1844,7 +1847,7 @@ function updateFx(t) {
 }
 const setAltarFx = f => setItemFx(item, f, .5);
 // placing on the altar: the item arcs from the character's hands onto the altar, then the runes flare and dust puffs off the slab
-let placeA = null, placeFlash = 0, enchT = -1;   // enchT: seconds into the enchant swell, -1 = none
+let placeA = null, placeFlash = 0, enchT = -1, stT = -1, stMap = null; const stBase = new THREE.Vector2();   // stT: seconds into the enchant stretch, -1 = none   // enchT: seconds into the enchant swell, -1 = none
 function updatePlace(dt) {
   if (placeA) {
     placeA.k = Math.min(1, placeA.k + dt / .28); const k = placeA.k, f = placeA.from;
@@ -1864,18 +1867,36 @@ function updatePlace(dt) {
     altarL.intensity += e * 10; rune.scale.setScalar(1 + e * .12); item.position.y += e * .1;
     if (k >= 1) enchT = -1;
   }
+  if (stT >= 0) {   // each 부여: the item stretches tall and thin, then squashes and wobbles back (from its feet); the 대성공 window has its own hop
+    if (critT >= 0 || item.material.map !== stMap) stT = -1;
+    else {
+      stT += dt; const f = Math.min(1, stT / .5), a = .26 * Math.sin(f * Math.PI * 3) * (1 - f) ** 1.4, sy = 1 + a, sx = 1 - a * .6;
+      item.scale.set(stBase.x * sx, stBase.y * sy, 1); item.position.y += (sy - 1) * stBase.y / 2;
+      if (f >= 1) { item.scale.set(stBase.x, stBase.y, 1); stT = -1; }
+    }
+  }
 }
 // 대성공: the altar item hops twice with squash and stretch, then shimmers through the rainbow with sparks until the window closes
 const critG = new THREE.Group(), critHalo = new THREE.Sprite(fxMat(FXT.glow, 0xffffff)), critSp = [];
 critHalo.scale.setScalar(1.35); critHalo.position.z = -.1; critG.add(critHalo); critG.visible = false; room.add(critG);
 for (let i = 0; i < 14; i++) { const s = new THREE.Sprite(fxMat(FXT.star, 0xffffff)); s.userData = {per: .45 + Math.random() * .45, ph: i / 14, n: null}; critG.add(s); critSp.push(s); }
-const ITEM_TINT = item.material.color.clone(); let critT = -1, critEnd = 0, critMap = null; const critBase = new THREE.Vector2();
-function critFx(ms) { if (reduce) return; critT = 0; critEnd = performance.now() + ms; critMap = null; }
+const ITEM_TINT = item.material.color.clone(); let critT = -1, critEnd = 0, critMap = null, bncT = -1, zpT = -1; const critBase = new THREE.Vector2();
+// 대성공 window: the item's own picture turns rainbow (stepped bands sweeping up over its pixels, its light and dark kept)
+const critU = {uCrit: {value: 0}, uT: {value: 0}};
+item.material.onBeforeCompile = sh => { Object.assign(sh.uniforms, critU);
+  sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform float uCrit, uT;\nvoid main() {').replace('#include <alphatest_fragment>', `#include <alphatest_fragment>
+#ifdef USE_MAP
+  if (uCrit > 0.) { float l = dot(diffuseColor.rgb, vec3(.3, .59, .11)), h = fract(floor((vMapUv.x * .5 + vMapUv.y) * 8.) / 8. - floor(uT * 10.) / 10. * .7);
+    vec3 rb = clamp(abs(mod(h * 6. + vec3(0., 4., 2.), 6.) - 3.) - 1., 0., 1.); diffuseColor.rgb = mix(diffuseColor.rgb, rb * (.4 + 1.2 * l), uCrit); }
+#endif`); };
+item.material.customProgramCacheKey = () => 'critItem'; item.material.needsUpdate = true;
+function critFx(ms) { if (reduce) return; if (stT >= 0) { if (item.material.map === stMap) item.scale.set(stBase.x, stBase.y, 1); stT = -1; } critT = 0; critEnd = performance.now() + ms; critMap = null; }
 function updateCrit(dt) {
   if (critT < 0) return;
   if (item.material.map !== critMap) { critMap = item.material.map; critBase.set(item.scale.x, item.scale.y); }   // a new picture brings its own size
   critT += dt;
-  if (performance.now() >= critEnd && critT > 1.1) { critT = -1; critG.visible = false; item.material.color.copy(ITEM_TINT); item.scale.set(critBase.x, critBase.y, 1); return; }
+  if (performance.now() >= critEnd && critT > 1.1) { critT = -1; bncT = -1; critU.uCrit.value = 0; critG.visible = false; item.material.color.copy(ITEM_TINT); item.scale.set(critBase.x, critBase.y, 1); return; }
+  critU.uT.value = critT; critU.uCrit.value = Math.max(0, Math.min(1, critT / .25, (critEnd - performance.now()) / 300));
   let sx = 1, sy = 1;   // two hops (.5 s, .4 s): squashed at each push-off, stretched in the air, a last squash on landing
   for (const [t0, d, h] of [[0, .5, .45], [.5, .4, .2]]) {
     const f = (critT - t0) / d; if (f < 0 || f >= 1) continue;
@@ -1883,8 +1904,14 @@ function updateCrit(dt) {
     item.position.y += h * 4 * f * (1 - f); sx = 1 + sq - st; sy = 1 - sq + st;
   }
   if (critT >= .9 && critT < 1.05) { const q = (1 - (critT - .9) / .15) * .15; sx = 1 + q; sy = 1 - q; }
+  if (bncT >= 0) {   // each 부여 inside the window: one quick hop, squashed at push-off and on landing
+    bncT += dt; const f = bncT / .35;
+    if (f < 1) { const sq = Math.max(0, 1 - f / .2) * .22, st = Math.abs(1 - 2 * f) * .08; item.position.y += .28 * 4 * f * (1 - f); sx = 1 + sq - st; sy = 1 - sq + st; }
+    else if (f < 1.4) { const q = (1 - (f - 1) / .4) * .14; sx = 1 + q; sy = 1 - q; }
+    else bncT = -1;
+  }
   item.scale.set(critBase.x * sx, critBase.y * sy, 1); item.position.y += (sy - 1) * critBase.y / 2;   // squash from the feet, not the middle
-  const hue = critT * .7 % 1; item.material.color.setHSL(hue, .9, .74);
+  const hue = critT * .7 % 1; item.material.color.copy(ITEM_TINT);
   critG.visible = item.visible; critG.position.copy(item.position); critG.scale.setScalar(critBase.y);
   critHalo.material.color.setHSL(hue, 1, .6); critHalo.material.opacity = .3 + .15 * Math.sin(critT * 9);
   for (const s of critSp) {   // sparks that blink somewhere new around the item, each its own colour
@@ -2010,7 +2037,7 @@ const setBench = kinds => benchItems.forEach((o, i) => { o.potion.visible = kind
 window.room = {state, apply, leave: () => closeUp(null), open: closeUp, showOnAltar, setAltarFx, setFloor, setShelf, setRelics, setBench, dropFromAltar: id => dropIds.add(id), kr, icon, codeIcon, SP, loadIcon, CODE_SP, hold, held: () => carried,
   swing() { if (rtd.c) { rtd.anim = 'atk'; rtd.t0 = performance.now(); } },
   fall: startFall, revive,
-  enchantFx() { if (!reduce) enchT = 0; }, critFx, shatterFx};
+  enchantFx() { if (!reduce) { enchT = 0; if (critT >= 0) { bncT = 0; zpT = 0; } else { if (stT < 0 || item.material.map !== stMap) { stMap = item.material.map; stBase.set(item.scale.x, item.scale.y); } stT = 0; } } }, critFx, shatterFx};
 dispatchEvent(new Event('room-ready'));
 }
 </script>

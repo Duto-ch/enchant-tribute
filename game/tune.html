@@ -114,10 +114,10 @@ const P = [
 ];
 const get = (o, p) => p.split('.').reduce((a, k) => a[k], o);
 const set = (o, p, v) => { const ks = p.split('.'), k = ks.pop(); ks.reduce((a, x) => a[x], o)[k] = v; };
-const KEY = 'enchTune.v1';
+const KEY = 'enchTune.v2', OLD_KEY = 'enchTune.v1';   // v2 keeps only the values that differ from the game's, so a new game default is not hidden by a saved copy of the old one
 let DEF = null, cur = null;
-const load = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(cur)); } catch {} };
+const load = () => { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) return s; const o = JSON.parse(localStorage.getItem(OLD_KEY)); if (!o) return null; const f = {}; for (const [p] of P) { const v = get(o, p); if (typeof v === 'number' && !(p === 'critMs' && v === 5000)) f[p] = v; } return f; } catch { return null; } };
+const save = () => { try { const f = {}; for (const [p] of P) if (get(cur, p) !== get(DEF, p)) f[p] = get(cur, p); localStorage.setItem(KEY, JSON.stringify(f)); } catch {} };
 const apply = () => { const E = W().rules?.ENCH; if (E) for (const [p] of P) set(E, p, get(cur, p)); };
 const fmt = (v, s) => +(v * s).toFixed(3);
 
@@ -260,7 +260,7 @@ frame.addEventListener('load', () => {
     clearInterval(t);
     if (!DEF) {
       DEF = structuredClone(w.rules.ENCH); const s = load(); cur = structuredClone(DEF);
-      if (s) for (const [p] of P) { const v = get(s, p); if (typeof v === 'number') set(cur, p, v); }
+      if (s) for (const [p] of P) { const v = s[p]; if (typeof v === 'number') set(cur, p, v); }
       buildParams();
       $('type').innerHTML = '<option value="">아무거나</option>' + Object.keys(w.rules.TYPES).map(x => `<option>${x}</option>`).join('');
     }

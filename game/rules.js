@@ -14,7 +14,7 @@ export const TYPES = Object.fromEntries(Object.entries(DATA.types).map(([t, d]) 
 // an option's tier T has the value band [per*T ~ per*(T+1) - step]; it.roll[o] = which value in the band (0 = bottom)
 // enchant numbers in one place, so the tuning page (tune.html) can change them live; the defaults are the game's
 export const ENCH = {
-  critStart: .02, critUp: .01, critMs: 5000,          // 대성공: starting chance, +chance per success that misses, window length (ms)
+  critStart: .03, critUp: .01, critMs: 2000,          // 대성공: starting chance, +chance per success that misses, window length (ms)
   srBase: .90, srTier: .02, srMin: .25, srMax: .95,   // success rate: base − per tier (sum of the item's tiers), floor, ceiling
   blessAdd: .25,                                      // 축복 주문서: + success rate
   pOk: [2, 5], pFail: [10, 20],                       // destruction chance added (%) on a success / a failure: uniform in [lo, hi]

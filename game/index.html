@@ -467,10 +467,22 @@ candle(-.8, 1.02, .9, 3); candle(.8, 1.02, .9, 3);
     for (let k = 0; k < 5; k++) { const a = br() * 6.28, d = 6 + br() * 5; blob(16 + Math.round(Math.cos(a) * d), 16 + Math.round(Math.sin(a) * d), 1 + ((br() * 3) | 0)); }
     for (let k = 0; k < 10; k++) { const a = br() * 6.28, d = 9 + br() * 5; g.fillStyle = cols[2]; g.fillRect(16 + Math.round(Math.cos(a) * d), 16 + Math.round(Math.sin(a) * d), 1, 1); }
   }); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t; };
-  [[-.4, 1.55, .9, .3], [.7, 1.35, .6, 1.4], [-1.2, .9, .7, 2.2], [1.15, -.1, .55, .8], [.15, 2.0, .45, 2.6], [-.9, -.5, .5, 1.1]].forEach(([x, z, s, r], i) => {
+  [[-.4, 1.55, .9, .3], [.7, 1.35, .6, 1.4], [-1.2, .9, .7, 2.2], [1.15, -.1, .55, .8], [.15, 2.0, .45, 2.6], [-.9, -.5, .5, 1.1],
+   [1.05, 1.8, .5, .5], [-1.65, 1.9, .6, 1.7], [1.6, .6, .5, 2.9], [-1.55, -.1, .45, .3], [.5, -.85, .5, 1.9], [-.3, 2.5, .4, .9], [1.95, 1.6, .35, 2.3], [-2.1, .6, .4, .6]].forEach(([x, z, s, r], i) => {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(s, s), new THREE.MeshStandardMaterial({map: splat(), transparent: true, alphaTest: .5, depthWrite: false, roughness: .35, polygonOffset: true, polygonOffsetFactor: -2}));
     m.rotation.set(-Math.PI / 2, 0, r); m.position.set(x, .006 + i * .0005, z); m.receiveShadow = true; room.add(m);
   });
+  // a few stains on the altar top, and streaks running down its front
+  [[-.7, 0, .35, .4], [.62, -.05, .3, 1.9], [-.38, .95, .28, 2.7], [.72, .55, .24, .9]].forEach(([x, z, s, r], i) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(s, s), new THREE.MeshStandardMaterial({map: splat(), transparent: true, alphaTest: .5, depthWrite: false, roughness: .35, polygonOffset: true, polygonOffsetFactor: -2}));
+    m.rotation.set(-Math.PI / 2, 0, r); m.position.set(x, 1.021 + i * .0003, z); m.receiveShadow = true; room.add(m);
+  });
+  const streakT = () => { const t = ctex(4, 32, g => { const L = 18 + ((br() * 12) | 0); g.fillStyle = cols[0]; g.fillRect(1, 0, 2, L); g.fillStyle = cols[1]; g.fillRect(1, 0, 1, L - 2); g.fillStyle = cols[0]; g.fillRect(0, Math.min(29, L - 1), 4, 3); g.fillRect(0, 0, 4, 2); }); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t; };
+  for (const [x, len] of [[-.45, .55], [.18, .4], [.58, .7]]) {
+    const sm = new THREE.MeshStandardMaterial({map: streakT(), transparent: true, alphaTest: .5, depthWrite: false, roughness: .35, polygonOffset: true, polygonOffsetFactor: -2});
+    const a = new THREE.Mesh(new THREE.PlaneGeometry(.08, len), sm); a.position.set(x, .9 - len / 2 + .02, 1.003); room.add(a);   // the stand's front face
+    const b = new THREE.Mesh(new THREE.PlaneGeometry(.08, .12), new THREE.MeshStandardMaterial({color: 0x4a080a, roughness: .35})); b.position.set(x, .96, 1.103); room.add(b);   // over the top slab's edge
+  }
 }
 // hero: RTD character art (rtd/ is packed by tools/pack_rtd.py). Body sheet + weapon rig composited like RTD's weaponRig.js.
 const HS = 4, hcv = document.createElement('canvas'), hcx = hcv.getContext('2d');
@@ -992,7 +1004,7 @@ for (let i = 0; i < 10; i++) { const p = sprite(...DROP); p.center.set(.5, 1); p
 const splatT = ctex(12, 12, g => { for (let y = 0; y < 12; y++) for (let x = 0; x < 12; x++) { const d = Math.hypot(x - 5.5, y - 5.5); if (d < 2.6 + Math.random() * 1.2 || (d < 5.5 && Math.random() < .1)) { g.fillStyle = Math.random() < .5 ? '#5c0c0e' : '#4a080a'; g.fillRect(x, y, 1, 1); } } });
 splatT.wrapS = splatT.wrapT = THREE.ClampToEdgeWrapping;
 for (let i = 0; i < 14; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(.3, .3), new THREE.MeshStandardMaterial({map: splatT, transparent: true, alphaTest: .05, depthWrite: false, roughness: .3, opacity: 0, polygonOffset: true, polygonOffsetFactor: -3})); m.rotation.x = -Math.PI / 2; m.position.y = .012; m.visible = false; m.receiveShadow = true; room.add(m); splats.push({m, life: 0}); }
-for (let i = 0; i < 18; i++) { const p = sprite(`dd
+for (let i = 0; i < 40; i++) { const p = sprite(`dd
 dd`, {d: '#8a1016'}, .022); p.visible = false; room.add(p); specks.push({p, life: 0, vx: 0, vy: 0, vz: 0}); }
 let dripT = .5;
 function updateDrips(dt) {
@@ -1018,7 +1030,7 @@ function updateDrips(dt) {
 // spikes above and pools on the floor. The pool stays until the next run (room.revive)
 let dead = null, fallFrom = null;   // dead: {x, z, lift, t} where the character died; fallFrom: ceiling height when the drop began
 const FALL_LIFT = 1.6, FALL_END = 4.2;   // s after the drop begins: the ceiling starts to rise / the sequence is over
-const gush = Array.from({length: 56}, () => { const p = sprite(...DROP); p.center.set(.5, 1); p.visible = false; room.add(p); return {p, st: 0, d: 0, x: 0, z: 0, y: 0, vy: 0}; });
+const gush = Array.from({length: 120}, () => { const p = sprite(...DROP); p.center.set(.5, 1); p.visible = false; room.add(p); return {p, st: 0, d: 0, x: 0, z: 0, y: 0, vy: 0}; });
 const poolT = ctex(48, 48, g => {
   const blobs = [[24, 24, 13], ...Array.from({length: 7}, () => { const a = Math.random() * 6.28, r = 8 + Math.random() * 9; return [24 + Math.cos(a) * r, 24 + Math.sin(a) * r, 4 + Math.random() * 5]; })];
   for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) {
@@ -1028,8 +1040,10 @@ const poolT = ctex(48, 48, g => {
   g.fillStyle = '#c04048'; for (const [x, y] of [[19, 18], [20, 18], [19, 19], [27, 22]]) g.fillRect(x, y, 1, 1);   // wet glints
 });
 poolT.wrapS = poolT.wrapT = THREE.ClampToEdgeWrapping;
-const pool = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 2.4), new THREE.MeshStandardMaterial({map: poolT, transparent: true, alphaTest: .05, depthWrite: false, roughness: .2, polygonOffset: true, polygonOffsetFactor: -4}));
+const pool = new THREE.Mesh(new THREE.PlaneGeometry(3, 3), new THREE.MeshStandardMaterial({map: poolT, transparent: true, alphaTest: .05, depthWrite: false, roughness: .2, polygonOffset: true, polygonOffsetFactor: -4}));
 pool.rotation.x = -Math.PI / 2; pool.position.y = .014; pool.visible = false; pool.receiveShadow = true; room.add(pool);
+// thick streams: a few spikes pour a solid column for a moment, then it breaks off and falls
+const streams = Array.from({length: 5}, () => { const p = sprite('dRRd', {d: '#5a060a', R: '#a3141c'}, .03); p.center.set(.5, 1); p.visible = false; room.add(p); return {p, st: 0, d: 0, x: 0, z: 0, t: 0, dur: 0, w: .12}; });
 function startFall(pre = 0) {   // returns how long the whole sequence takes, in ms
   if (state.fall) return 0;
   if (state.close) closeUp(null);
@@ -1056,14 +1070,24 @@ function updateGush(dt) {
     const p = specks.find(q => q.life <= 0); if (!p) continue;
     const a = Math.random() * 6.28; Object.assign(p, {life: .35, vx: Math.cos(a) * 1.1, vz: Math.sin(a) * 1.1, vy: 1 + Math.random()}); p.p.visible = true; p.p.position.set(o.x, .02, o.z);
   }
+  const fell = s => s <= 0 ? 0 : 1.2 * s + 4.9 * s * s;
+  for (const o of streams) {
+    if (o.st === 1 && (o.d -= dt) <= 0) { o.st = 2; o.t = 0; o.p.visible = true; }
+    if (o.st !== 2) continue;
+    o.t += dt; const bot = Math.max(0, tip - fell(o.t)), top = tip - fell(o.t - o.dur);
+    if (top <= .02) { o.st = 0; o.p.visible = false; continue; }
+    o.p.position.set(o.x, top, o.z); o.p.scale.set(o.w, Math.max(.03, top - bot), 1);
+    if (bot <= 0 && Math.random() < dt * 25) { const p = specks.find(q => q.life <= 0); if (p) { const a = Math.random() * 6.28; Object.assign(p, {life: .35, vx: Math.cos(a) * 1.3, vz: Math.sin(a) * 1.3, vy: 1 + Math.random()}); p.p.visible = true; p.p.position.set(o.x, .02, o.z); } }
+  }
 }
 function pourBlood() {   // the ceiling starts to lift: streams from the few spikes nearest the body, front-loaded
   dead.lift = true; sfx('blood'); if (reduce) return;
-  const near = spikes.map(([x, z]) => [x, z, Math.hypot(x - dead.x, z - dead.z)]).sort((a, b) => a[2] - b[2]).slice(0, 6).filter(s => s[2] < 1.3);
+  const near = spikes.map(([x, z]) => [x, z, Math.hypot(x - dead.x, z - dead.z)]).sort((a, b) => a[2] - b[2]).slice(0, 9).filter(s => s[2] < 1.8);
   if (!near.length) near.push([dead.x, dead.z]);   // under the hatch frame: it pours off the slab itself
-  for (const o of gush) { const [x, z] = near[(Math.random() * near.length) | 0]; Object.assign(o, {st: 1, d: Math.random() ** 1.8 * 1.1, x: x + (Math.random() - .5) * .06, z: z + (Math.random() - .5) * .06}); }
+  for (const o of gush) { const [x, z] = near[(Math.random() * near.length) | 0]; Object.assign(o, {st: 1, d: Math.random() ** 1.8 * 1.6, x: x + (Math.random() - .5) * .06, z: z + (Math.random() - .5) * .06}); }
+  for (const o of streams) { const a = Math.random() * 6.28, r = Math.random() * .18, x = dead.x + Math.cos(a) * r, z = dead.z + Math.sin(a) * r; Object.assign(o, {st: 1, d: Math.random() * .5, x, z, t: 0, dur: .7 + Math.random() * 1.1, w: .1 + Math.random() * .07}); }
 }
-const revive = () => { hero.position.set(0, 0, 3.0); moveTo = null; path = []; dead = null; pool.visible = false; for (const o of gush) { o.st = 0; o.p.visible = false; } };
+const revive = () => { hero.position.set(0, 0, 3.0); moveTo = null; path = []; dead = null; pool.visible = false; for (const o of [...gush, ...streams]) { o.st = 0; o.p.visible = false; } };
 
 // outer dungeon beyond the cutaway, so zooming out or turning never shows empty space
 {

@@ -7,7 +7,7 @@
   try { Object.assign(set, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(set)); } catch (e) {} };
 
-  let ac = null, out, fxBus, ambBus, noiseBuf;
+  let ac = null, out, fxBus, ambBus, noiseBuf, bgm = null;
   const apply = () => {
     if (!ac) return;
     const t = ac.currentTime;
@@ -202,7 +202,8 @@
     // a wave of notes rolling up and down, a run tumbling down from the top; every note echoed an 8th later an octave lower; a bass note keeps the beat
     critBgm: () => {
     const Bt = .375, s16 = Bt / 4;   // 160 BPM: a 3 s phrase is 8 beats
-    const pluck0 = (f, at, v = 1, d = .3) => { tone(f, d, {vol: .085 * v, atk: .002, at}); tone(f * 2.01, d * .5, {vol: .03 * v, atk: .002, at}); };
+    const bus = bgm = ac.createGain(); bus.connect(fxBus);   // its own fader, so critEnd can cut it when the 대성공 window closes
+    const pluck0 = (f, at, v = 1, d = .3) => { tone(f, d, {vol: .085 * v, atk: .002, at, bus}); tone(f * 2.01, d * .5, {vol: .03 * v, atk: .002, at, bus}); };
     const pluck = (f, at, v = 1, d = .3) => { pluck0(f, at, v, d); pluck0(f / 2, at + Bt / 2, v * .45, d * 1.4); };   // every note again an 8th later, an octave lower and softer, like an echo underneath
     // one 3 s jackpot phrase, pitched notes only: an arpeggio racing up two octaves, a wave of notes rolling up, down and up,
     // the chord landing, then a fast run tumbling down from the top; a bass note on every beat keeps time
@@ -212,11 +213,13 @@
       const L = t0 + 4 * Bt;   // no chord hit here (asked): the run tumbles straight in
       const run = [land[0] * 16, land[2] * 8, land[1] * 8, land[0] * 8, land[2] * 4, land[1] * 4, land[0] * 4, land[2] * 2, land[1] * 2, land[0] * 2];   // down from the top, twice over
       for (let i = 0; i < 20; i++) pluck(run[i % 10] / (i < 10 ? 1 : 2), L + .12 + i * s16 * .9, .7 - .015 * i + .1 * k, .18);
-      for (let i = 0; i < 8; i++) tone((i % 2 ? land[2] : land[0]) / 2, Bt * .9, {vol: .13, atk: .005, at: t0 + i * Bt});
+      for (let i = 0; i < 8; i++) tone((i % 2 ? land[2] : land[0]) / 2, Bt * .9, {vol: .13, atk: .005, at: t0 + i * Bt, bus});
     };
     const arp = ch => [ch[0], ch[1], ch[2], ch[0] * 2, ch[1] * 2, ch[2] * 2, ch[0] * 4, ch[1] * 4].map(f => f * 2);
     [[261.6, 329.6, 392], [293.7, 370, 440], [329.6, 415.3, 493.9]].forEach((M, r) => phrase(r * 3, arp(M), M, r / 2));
     },
+    // the 대성공 window closed: fade the BGM out at once (asked: the window stays 2 s and the tune stops with it), and let the next 대성공 start it again
+    critEnd: () => { if (bgm) { bgm.gain.setTargetAtTime(0, ac.currentTime, .04); bgm = null; } last.critBgm = -Infinity; },
     win: () => { shim(262, {dur: 2.5, vol: .4, sw: .5}); shim(392, {dur: 2.5, vol: .35, sw: .5, at: .2}); shim(523, {dur: 2.5, vol: .3, sw: .5, at: .4}); tone(55, 2.5, {vol: .2, atk: .5}); },
     // the room's small life
     squeak: () => { tone(2600 * jit(), .07, {to: 3400, vol: .03}); tone(3100 * jit(), .06, {to: 2400, vol: .022, at: .09}); },
@@ -228,7 +231,8 @@
   const last = {}, GAP = {drip: 4000, critBgm: 9000};   // critBgm: a 대성공 inside the 9 s tune does not start a second copy   // hard-mode drops fall every .2-.7 s: only one in several is heard
   window.sfx = (name, a) => {
     if (!ac || ac.state !== 'running' || set.mute || !S[name]) return;
-    const now = performance.now(); if (now - (last[name] ?? -Infinity) < (GAP[name] || 40)) return;   // never played yet: not blocked, even right after page load last[name] = now;   // a burst of the same sound (count-up ticks) plays once per 40 ms
+    const now = performance.now(); if (now - (last[name] ?? -Infinity) < (GAP[name] || 40)) return;   // never played yet: not blocked, even right after page load
+    last[name] = now;   // a burst of the same sound (count-up ticks) plays once per 40 ms
     lvl = LV[name] || 1; S[name](a); lvl = 1;
   };
 

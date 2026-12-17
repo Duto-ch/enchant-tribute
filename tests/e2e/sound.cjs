@@ -4,12 +4,19 @@ const {chromium} = require('playwright');
   const b = await chromium.launch({args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required']});
   const p = await b.newPage({viewport: {width: 1440, height: 900}, deviceScaleFactor: 1});
   const errs = []; p.on('pageerror', e => errs.push('PAGEERR ' + e.message));
+  await p.addInitScript(() => {   // log fades and new gain nodes, to see critEnd cut the 대성공 BGM
+    const st = AudioParam.prototype.setTargetAtTime; window.__fade = 0; AudioParam.prototype.setTargetAtTime = function (v, t, tc) { if (v === 0 && tc === .04) window.__fade++; return st.call(this, v, t, tc); };
+    const cg = BaseAudioContext.prototype.createGain; window.__gains = 0; BaseAudioContext.prototype.createGain = function () { window.__gains++; return cg.call(this); };
+  });
   await p.goto('http://localhost:8765/', {waitUntil: 'networkidle', timeout: 60000});
   await p.waitForTimeout(1500);
   await p.click('[data-a=begin]'); await p.waitForTimeout(300);
   const names = ['opt', 'crit', 'critBgm', 'click', 'open', 'close', 'step', 'pick', 'drop', 'place', 'toss', 'swing', 'ok', 'up', 'fail', 'saved', 'break', 'tribute', 'untribute', 'store', 'pass', 'forgiven', 'rumble', 'crash', 'blood', 'card', 'cardPick', 'buy', 'tick', 'win', 'squeak', 'scurry', 'drip', 'unknown'];
   console.log('played', await p.evaluate(async ns => { for (let t = 1; t <= 20; t++) { sfx('opt', {t, isNew: t % 2 === 0}); await new Promise(r => setTimeout(r, 50)); }   // every tier, past the T18 cap too
     for (const n of ns) { sfx(n); await new Promise(r => setTimeout(r, 30)); } return ns.length; }, names));
+  console.log('crit bgm', await p.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)), r = [];
+    await w(9100); let g = __gains; sfx('critBgm'); r.push(__gains > g); g = __gains; sfx('critBgm'); r.push(__gains === g);   // plays; a second inside 9 s does not
+    sfx('critEnd'); r.push(__fade === 1); g = __gains; await w(60); sfx('critBgm'); r.push(__gains > g); sfx('critEnd'); return r.join(); }));   // cut at the window's end; the next 대성공 starts it again
   await p.waitForFunction(() => window.sfx.amb, null, {timeout: 120000}); console.log('amb ready');   // the wind loop rendered offline and started
   await p.keyboard.press('Escape'); await p.waitForTimeout(200);
   await p.click('#mute'); await p.fill('#sfxVol', '30');

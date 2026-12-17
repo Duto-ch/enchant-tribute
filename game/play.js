@@ -9,7 +9,7 @@ const G = n => room.kr(Math.round(n)) + 'G', pct = x => Math.round(x * 100) + '%
 // 대성공: the seconds left in its window (its own segment of the odds bar); a ticker counts down and redraws when the window closes
 const critLabel = () => `대성공! ${Math.max(0, (g.critUntil - g.clock()) / 1000).toFixed(1)}초`;
 let critTick = 0;
-const critTimer = () => { critTick ||= setInterval(() => { const on = g.crit(); if (on) { const e = document.getElementById('pCrit'); if (e) e.textContent = critLabel(); } else { clearInterval(critTick); critTick = 0; render(); } }, 100); };
+const critTimer = () => { critTick ||= setInterval(() => { const on = g.crit(); if (on) { const e = document.getElementById('pCrit'); if (e) e.textContent = critLabel(); } else { clearInterval(critTick); critTick = 0; sfx('critEnd'); render(); } }, 100); };
 const GRADE = {'일반': 'g1', '희귀': 'g2', '전설': 'g3', '성장': 'g4', '저주': 'g5'};
 
 // item icons: art/icons/<id>.png, the room's code sprite while a file is missing. Weapons have picture variants (RTD weapon art, tools/pack_rtd_icons.py): <type>, <type>_1.._n, picked by the item's art number

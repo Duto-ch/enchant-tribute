@@ -1983,7 +1983,7 @@ function putGhostOl(on) {
 }   // rimH: the floor item under the mouse
 let hovItem = null;
 // the character grumbles now and then: a random line in a speech bubble over the head, every 20-45 s, never the same line twice in a row
-const GRIPES = ['여기서 언제 나가지…', '천장이 또 내려온 것 같은데?', '배고프다. 마법으로 빵은 안 나오나', '부여 한 번만 더… 아니, 진짜 마지막으로 한 번만', '저 석상, 날 보고 웃는 것 같아', '유령 상인 가격이 또 올랐잖아', '어제 그 검, 팔지 말걸', '쥐야, 너도 갇혔니?', '이 방 공기 진짜 답답하다', '파괴 확률이 이게 맞아?', '손이 떨려서 부여가 안 돼', '목표액이 왜 이렇게 높아', '마나 냄새에 머리가 아파', '촛불이 꺼지면 어떡하지', '돌바닥이라 허리가 아파', '누가 날 여기 가둔 거야', '이번엔 대성공 좀 나와라', '옵션 하나만 잘 붙으면 되는데…', '간수 녀석, 문 좀 열어 주지', '잠이 안 와. 천장 때문에', '저번 실패는 내 탓이 아니야', '물 떨어지는 소리, 거슬려', '부여할 때마다 심장이 쿵쾅거려', '여기 창문은 왜 없지?', '마법서 좀 제대로 읽어 둘걸'];
+const GRIPES = ['여기서 나갈 수 있는 걸까?', '너무 무서워... 이상한 소리가 나는 것 같아.', '거기, 누구세요?', '배고파... 밥은 주면서 일을 시켜야 할 것 아냐...', '간수 자식. 원하는 게 너무 많아.', '또 부서지지는 않겠지?', '한 번만 더... 아니, 진짜 마지막으로 한 번만!!', '이번엔 될 것 같은데?', '제발... 제발...', '옆방에서 비명이 들린 것 같은데?', '내보내 줘!!', '가족들은 무사하겠지? 보고 싶어.', '손이 떨려... 쉬게 해 줘.'];   // the designer's lines
 const gripe = {next: 15000, until: 0, last: -1};   // ms on the frame clock: first line about 15 s in
 const bubble = document.createElement('div'); bubble.id = 'bubble'; bubble.setAttribute('aria-live', 'polite'); view.append(bubble);
 const itemTag = document.createElement('span'); itemTag.className = 'tag'; itemTag.style.cssText = 'pointer-events:none;display:none'; $('labels').append(itemTag);

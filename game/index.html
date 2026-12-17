@@ -799,15 +799,17 @@ let ghostT = 0;
 // she appears at a random free spot each time she shows up, then floats from one random spot to another anywhere in the room (around the furniture), resting a moment at each
 const ghostW = {x: -4.7, z: -3.55, path: [], wait: 0, on: false};
 function ghostSpot() {
-  for (let i = 0; i < 80; i++) { const x = MX0 + .4 + Math.random() * (MX1 - MX0 - .8), z = MZ0 + .4 + Math.random() * (MZ1 - MZ0 - .8);
-    if (!blocked(x, z) && Math.hypot(x - ghostW.x, z - ghostW.z) > 1.5 && Math.hypot(x - hero.position.x, z - hero.position.z) > 1.2) return [x, z]; }
+  // mostly the room's outer band (within 1.8 of a wall); a rare spot anywhere, and anywhere if the band has no free spot
+  const edge = (x, z) => Math.min(x - MX0, MX1 - x, z - MZ0, MZ1 - z) < 1.8, any = Math.random() < .15;
+  for (let i = 0; i < 160; i++) { const x = MX0 + .4 + Math.random() * (MX1 - MX0 - .8), z = MZ0 + .4 + Math.random() * (MZ1 - MZ0 - .8);
+    if ((any || i >= 120 || edge(x, z)) && !blocked(x, z) && Math.hypot(x - ghostW.x, z - ghostW.z) > 1.5 && Math.hypot(x - hero.position.x, z - hero.position.z) > 1.2) return [x, z]; }
   return [-4.7, -3.55];
 }
 function ghostWander(dt) {
   if (ghost.visible !== ghostW.on) { ghostW.on = ghost.visible; if (ghostW.on) { const [x, z] = ghostSpot(); Object.assign(ghostW, {x, z, path: [], wait: 1 + Math.random() * 2}); ghost.position.set(x, .9, z); ghostL.position.set(x + .3, 1.6, z + .3); } }
   if (!ghost.visible || reduce || state.close === 'ghost' || state.near === 'ghost' || goal === 'ghost') return;   // still while talked to or walked up to
   if (!ghostW.path.length) { if ((ghostW.wait -= dt) > 0) return; const [tx, tz] = ghostSpot(); ghostW.path = findPath(ghostW.x, ghostW.z, tx, tz) || [{x: tx, z: tz}]; ghostW.wait = 1.5 + Math.random() * 3; }
-  const p = ghostW.path[0], dx = p.x - ghostW.x, dz = p.z - ghostW.z, d = Math.hypot(dx, dz), st = .8 * dt;
+  const p = ghostW.path[0], dx = p.x - ghostW.x, dz = p.z - ghostW.z, d = Math.hypot(dx, dz), st = .55 * dt;
   if (d <= st) { ghostW.x = p.x; ghostW.z = p.z; ghostW.path.shift(); } else { ghostW.x += dx / d * st; ghostW.z += dz / d * st; }
 }   // her wander clock: it stops while she is talked to, so she does not jump when the close-up ends
 

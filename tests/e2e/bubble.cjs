@@ -10,7 +10,7 @@ const {chromium} = require('playwright');
   await p.waitForFunction(() => document.getElementById('bubble')?.classList.contains('on'), null, {timeout: 40000});
   const s = await p.evaluate(() => { const e = document.getElementById('bubble'), r = e.getBoundingClientRect(); return {text: e.textContent.length > 3, inView: r.top > 0 && r.left > 0 && r.right < innerWidth}; });
   console.log('shown:', JSON.stringify(s));
-  await p.screenshot({path: __dirname + '/out/bubble.png'});
+  await p.screenshot({path: __dirname + '/out/bubble.png'}); { const r = await p.evaluate(() => { const r = bubble.getBoundingClientRect(); return {x: r.x + r.width / 2 - 170, y: r.y - 30, width: 340, height: 190}; }); await p.screenshot({path: __dirname + '/out/bubble_zoom.png', clip: r}); }
   await p.waitForFunction(() => !document.getElementById('bubble').classList.contains('on'), null, {timeout: 15000});
   console.log('hidden again: true');
   console.log('ERRORS:', errs.length ? errs.join(' | ') : 'none');

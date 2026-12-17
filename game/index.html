@@ -82,12 +82,11 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);w
 @media(prefers-reduced-motion:reduce){#view.glitch #ui,#view.glitchLo #ui{animation:none}}
 #act{position:absolute;z-index:3;transform:translate(-50%,-100%);font:16px/1.2 var(--f);color:var(--hi);background:var(--win);border:2px solid #000;border-radius:0;box-shadow:inset 0 0 0 2px var(--hi),3px 3px 0 rgba(0,0,0,.6),var(--ab,0 0 #0000);padding:4px 10px;min-height:32px;white-space:nowrap}
 #act[hidden]{display:none}
-#bubble{position:absolute;z-index:3;transform:translate(-50%,calc(-100% - 14px));pointer-events:none;font:15px/1.25 var(--f);color:var(--ink);background:var(--win);border:2px solid #000;box-shadow:inset 0 0 0 2px var(--line),3px 3px 0 rgba(0,0,0,.6);padding:4px 9px;max-width:300px;width:max-content;text-align:center;word-break:keep-all;opacity:0;transition:opacity .25s}
+#bubble{position:absolute;z-index:3;transform:translate(-50%,calc(-100% - 14px));pointer-events:none;font:15px/1.25 var(--f);color:var(--ink);max-width:300px;width:max-content;text-align:center;word-break:keep-all;opacity:0;transition:opacity .25s;filter:drop-shadow(2px 0 0 var(--line)) drop-shadow(-2px 0 0 var(--line)) drop-shadow(0 2px 0 var(--line)) drop-shadow(0 -2px 0 var(--line)) drop-shadow(2px 0 0 #000) drop-shadow(-2px 0 0 #000) drop-shadow(0 2px 0 #000) drop-shadow(0 -2px 0 #000) drop-shadow(3px 3px 0 rgba(0,0,0,.6))}   /* the game window's colours, pixel-notched: rings drawn round the clipped fill */
 #bubble.on{opacity:1}
 @container (max-width:700px) or (max-height:600px){#bubble{font-size:12px;max-width:170px}}
-#bubble::before,#bubble::after{content:'';position:absolute;left:50%;top:100%;width:0;height:0;border-style:solid;border-color:transparent}
-#bubble::before{margin-left:-9px;border-width:13px 9px 0;border-top-color:var(--line)}   /* the tail: an outline triangle with the bubble's dark fill inside, pointing down at the head */
-#bubble::after{margin-left:-6px;border-width:9px 6px 0;border-top-color:#1e060d}
+#bubble>span{display:block;background:var(--win);padding:4px 10px;clip-path:polygon(0 4px,2px 4px,2px 2px,4px 2px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 2px,calc(100% - 2px) 2px,calc(100% - 2px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 2px) calc(100% - 4px),calc(100% - 2px) calc(100% - 2px),calc(100% - 4px) calc(100% - 2px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 2px),2px calc(100% - 2px),2px calc(100% - 4px),0 calc(100% - 4px))}   /* corners cut in 2px steps */
+#bubble::after{content:'';position:absolute;left:50%;bottom:-6px;margin-left:-6px;width:12px;height:8px;background:var(--win);clip-path:polygon(0 0,12px 0,12px 2px,10px 2px,10px 4px,8px 4px,8px 6px,7px 6px,7px 8px,5px 8px,5px 6px,4px 6px,4px 4px,2px 4px,2px 2px,0 2px)}   /* a stepped tail, pointing down at the head */
 /* where a floor click sends the character: a pixel ring on the floor that settles and fades */
 
 #act kbd{font:inherit;color:#fff}
@@ -1740,11 +1739,11 @@ function frame(t) {
     itemTag.style.display = on ? '' : 'none';
     if (on) { if (itemTag.textContent !== o.name) itemTag.textContent = o.name; v.set(o.s.position.x, o.s.position.y + o.s.scale.y / 2 + .08, o.s.position.z).project(camera); itemTag.style.left = ((v.x + 1) / 2 * view.clientWidth) + 'px'; itemTag.style.top = ((1 - v.y) / 2 * view.clientHeight) + 'px'; } }
   { const free = state.mode === 'dio' && hero.visible && !state.close && !dead && !view.classList.contains('modal') && menu.hidden && cuK < .05;   // grumbles only while the room is in plain view
-    if (t > gripe.next && !gripe.until) { if (free) { let i; do i = Math.random() * GRIPES.length | 0; while (i === gripe.last && GRIPES.length > 1); gripe.last = i; bubble.textContent = GRIPES[i]; gripe.until = t + 2600 + 70 * GRIPES[i].length; } else gripe.next = t + 3000; }
+    if (t > gripe.next && !gripe.until) { if (free) { let i; do i = Math.random() * GRIPES.length | 0; while (i === gripe.last && GRIPES.length > 1); gripe.last = i; bubble.firstChild.textContent = GRIPES[i]; gripe.until = t + 2600 + 70 * GRIPES[i].length; } else gripe.next = t + 3000; }
     if (gripe.until && (t > gripe.until || !free)) { gripe.until = 0; gripe.next = t + 20000 + Math.random() * 25000; }
     bubble.classList.toggle('on', !!gripe.until);
     if (gripe.until) { v.set(hero.position.x, hero.position.y + hero.scale.y * .56, hero.position.z).project(camera);   // just over the head: the 40-row frame's figure fills about its lower half
-      bubble.style.left = ((v.x + 1) / 2 * view.clientWidth) + 'px'; bubble.style.top = ((1 - v.y) / 2 * view.clientHeight - ($('act').hidden ? 0 : $('act').offsetHeight + 4)) + 'px'; } }   // above the Space hint when one shows
+      bubble.style.left = ((v.x + 1) / 2 * view.clientWidth) + 'px'; const ac = $('act'), y = (1 - v.y) / 2 * view.clientHeight; bubble.style.top = (ac.hidden ? y : Math.min(y, ac.offsetTop - ac.offsetHeight - 4)) + 'px'; } }   // above the Space hint when one shows (the hint is anchored at its bottom)
   // labels: below the top bar, inside the view, pushed apart; hidden where a panel would cover them
   const labEl = $('labels'); labEl.hidden = !state.tags && !state.near && !hov && hovItem == null;   // tags off: only the station the character stands at shows its name
   if (!labEl.hidden) {
@@ -2019,7 +2018,7 @@ let hovItem = null;
 // the character grumbles now and then: a random line in a speech bubble over the head, every 20-45 s, never the same line twice in a row
 const GRIPES = ['여기서 나갈 수 있는 걸까?', '너무 무서워... 이상한 소리가 나는 것 같아.', '거기, 누구세요?', '배고파... 밥은 주면서 일을 시켜야 할 것 아냐...', '간수 자식. 원하는 게 너무 많아.', '또 부서지지는 않겠지?', '한 번만 더... 아니, 진짜 마지막으로 한 번만!!', '이번엔 될 것 같은데?', '제발... 제발...', '옆방에서 비명이 들린 것 같은데?', '내보내 줘!!', '가족들은 무사하겠지? 보고 싶어.', '손이 떨려... 쉬게 해 줘.'];   // the designer's lines
 const gripe = {next: 15000, until: 0, last: -1};   // ms on the frame clock: first line about 15 s in
-const bubble = document.createElement('div'); bubble.id = 'bubble'; bubble.setAttribute('aria-live', 'polite'); view.append(bubble);
+const bubble = document.createElement('div'); bubble.id = 'bubble'; bubble.append(document.createElement('span')); bubble.setAttribute('aria-live', 'polite'); view.append(bubble);
 const itemTag = document.createElement('span'); itemTag.className = 'tag'; itemTag.style.cssText = 'pointer-events:none;display:none'; $('labels').append(itemTag);
 function itemAt(x, y) {   // the landed floor item under the pointer
   const r = view.getBoundingClientRect(); clickNdc.set((x - r.left) / r.width * 2 - 1, -(y - r.top) / r.height * 2 + 1);

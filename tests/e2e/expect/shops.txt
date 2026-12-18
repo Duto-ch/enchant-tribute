@@ -1,7 +1,7 @@
 ^door: \{"close":"door","rows":3,"open":3,"cons":0,
 ^bought: \{"close":"door","rows":3,"open":2,"cons":1,
 ^reroll: \{"close":"door","rows":3,"open":3,"cons":1,"G":999730,"left":0,"again":true\}$
-^ghost stage 1: \{"close":"ghost","rows":6,.*"clear":true\}$
+^ghost stage 1: false$
 ^ghost stage 3: \{"close":"ghost","rows":6,"open":6,.*"clear":true,"kinds":1\}$
 ^equipment to floor: 1$
 ^ERRORS: none$

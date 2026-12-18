@@ -34,7 +34,7 @@ canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
 #view::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(0,0,0,.55))}
 /* the in-screen UI goes through the same tube: VHS adds a red/cyan fringe, the CRT a phosphor glow */
 #view.vhs{--ab:-1.5px 0 0 rgba(255,40,90,.18),1.5px 0 0 rgba(40,220,255,.15);--tab:-1px 0 rgba(255,40,90,.3),1px 0 rgba(40,220,255,.25)}
-#view.crt{--tg:0 0 4px rgba(255,110,140,.35)}
+#view.crt{--tg:0 0 5px rgba(255,110,140,.42)}
 #gui,#labels,#info,#act,#hint{text-shadow:2px 2px 0 #000,var(--tab,0 0 #0000),var(--tg,0 0 #0000)}
 #top{position:absolute;left:12px;right:12px;top:12px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:stretch;pointer-events:auto}
 /* the prototype's title is not part of the game screen: kept for screen readers only, so the status boxes take the whole top bar */
@@ -898,7 +898,18 @@ for (let i = 0; i < 16; i++) {
     for (const t of [.1, .3, .7, .9]) { const ring = new THREE.Mesh(new THREE.TorusGeometry(rad(t) + .008, .022, 4, 16), ironM); ring.rotation.x = Math.PI / 2; ring.position.y = t * h; ring.castShadow = true; g.add(ring); }
     if (lying) { g.position.set(x, r * .95, z); g.rotation.set(0, ry, Math.PI / 2); } else { g.position.set(x, 0, z); g.rotation.y = ry; }
   };
-  barrel(-5.45, 2.3, .9, .4); barrel(-5.5, 3.25, .7, 1.2); barrel(-3.45, 2.15, .8, .9, true);
+  barrel(-5.45, 2.3, .9, .4); barrel(-5.5, 3.25, .7, 1.2);
+  // iron shackles on the left wall beside the pile: a wall plate, a staple ring, a short chain and an open cuff each
+  const shM = new THREE.MeshStandardMaterial({color: 0x4a4650, metalness: .6, roughness: .55});
+  const tor = (r, t, pos, rot, g) => { const m = new THREE.Mesh(new THREE.TorusGeometry(r, t, 4, 10), shM); m.position.set(...pos); m.rotation.set(...rot); m.castShadow = true; g.add(m); return m; };
+  for (const [z, tilt] of [[2.75, .06], [3.55, -.08]]) {
+    const g = new THREE.Group(); g.position.set(-W / 2 + .02, 0, z); g.rotation.x = tilt; room.add(g);
+    box(.04, .18, .18, ironM, [.02, 2.05, 0], g);
+    tor(.045, .013, [.07, 1.99, 0], [0, 0, 0], g);
+    for (let k = 0; k < 5; k++) tor(.03, .01, [.08, 1.92 - k * .065, 0], [0, k % 2 ? Math.PI / 2 : 0, 0], g).scale.y = 1.5;
+    const cuff = tor(.085, .02, [.09, 1.52, 0], [0, Math.PI / 2, 0], g); cuff.geometry = new THREE.TorusGeometry(.085, .02, 4, 12, Math.PI * 1.75);
+    box(.05, .05, .05, shM, [.09, 1.6, 0], g);
+  } barrel(-3.45, 2.15, .8, .9, true);
 }
 const broken = sprite(...SP.helmet, .05, {tint: 0x958d9d}); broken.position.set(-4.1, .12, 3.2); room.add(broken); useIcon(broken, 'helmet', .45);
 // scurrying rat: every few seconds it darts out of a wall hole, runs along the floor with short sniff stops, and vanishes
@@ -1207,7 +1218,7 @@ const crt = new ShaderPass({
       // 2. scanlines: the lit beam of each game row is a soft band; bright pixels widen it, so the dark gap shrinks
       float lum = dot(c, vec3(.299, .587, .114)), w = mix(.24, .46, clamp(lum * 1.3, 0., 1.));
       c *= mix(1.0, exp(-f.y * f.y / (2. * w * w)), .75) * 1.18;
-      c += max(glow - .35, 0.0) * .45;
+      c += max(glow - .25, 0.0) * .65;   // raised (asked), then eased back a little (asked)
       // 3. RGB aperture mask, one screen pixel per phosphor stripe
       float st = mod(floor(gl_FragCoord.x), 3.);
       vec3 mk = st < 1. ? vec3(1., .72, .72) : st < 2. ? vec3(.72, 1., .72) : vec3(.72, .72, 1.);
@@ -1365,7 +1376,7 @@ const state = {mode: 'dio', stage: 1, risk: 10, hard: false, tags: false, sel: n
 const riskCol = new THREE.Color();
 function riskColor(p) { const a = new THREE.Color(0x58ff8a), b = new THREE.Color(0xffd23a), c = new THREE.Color(0xff3030); return p < .5 ? riskCol.copy(a).lerp(b, p / .5) : riskCol.copy(b).lerp(c, Math.min(1, (p - .5) / .5)); }
 function apply() {
-  const s = state.stage, merchant = s === 1 || s % 3 === 0 && s < 20;   // stage 1: a preview for the designer (rules.js beginPlay too)
+  const s = state.stage, merchant = s % 3 === 0 && s < 20;
   seals.forEach((m, i) => { const open = i < s - 1; m.emissive.set(open ? 0xffcf6a : 0xff2a2a); m.emissiveIntensity = open ? .35 : 2.2; m.color.set(open ? 0x3a2a10 : 0x400808); });
   ghost.visible = merchant; ghostL.intensity = merchant ? 2.5 : 0;   // not brighter: the glass's bloom washed the merchant standing before it out to white
   const col = riskColor(state.risk / 80); runeM.color.copy(col); altarL.color.copy(col);

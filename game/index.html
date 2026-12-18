@@ -114,7 +114,7 @@ nav h2{margin:0;font-size:20px;color:var(--hi)}nav h2 small{font-size:14px;color
 #menuB{position:absolute;z-index:3;right:10px;bottom:10px;display:none;width:40px;height:40px;min-height:0;padding:0;place-items:center}   /* gear: opens the Esc menu */
 #menuB svg{display:block}
 #view:not(.close):not(.modal) #menuB{display:grid}
-#view.touch #menuB{top:calc(var(--top,64px) + 14px);bottom:auto}   /* touch: under the top panel, on the right */
+#view.touch #menuB{top:calc(var(--hmB,70px) + 8px);right:var(--hmR,10px);bottom:auto}   /* touch: under the top panel, its right edge on the panel's */
 .grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .grp>span{color:var(--dim)}
 button{font:16px/1.2 var(--f);color:var(--ink);background:var(--wine);border:2px solid #000;border-radius:0;box-shadow:inset 2px 2px 0 var(--wineH),inset -2px -2px 0 var(--wineD),var(--ab,0 0 #0000);padding:6px 12px;min-height:44px;cursor:pointer}
@@ -1280,7 +1280,9 @@ const ro = new ResizeObserver(resize); ro.observe(frameEl);
 // moving the window to a screen with another scaling (or browser zoom) changes devicePixelRatio without resizing the view
 const watchDpr = () => matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener('change', () => { resize(); watchDpr(); }, {once: true});
 watchDpr();
-const topRO = new ResizeObserver(() => view.style.setProperty('--top', $('top').offsetHeight + 'px')); topRO.observe($('top'));
+const topRO = new ResizeObserver(() => { view.style.setProperty('--top', $('top').offsetHeight + 'px');
+  const hm = $('hMain')?.getBoundingClientRect(), vr = view.getBoundingClientRect(); if (hm?.width) { view.style.setProperty('--hmR', (vr.right - hm.right) + 'px'); view.style.setProperty('--hmB', (hm.bottom - vr.top) + 'px'); } });   // the top panel's right and bottom edges: the touch gear lines up under it
+topRO.observe($('top')); topRO.observe(view);
 // tape noise for the UI layer (the 3D gets its own in the VHS shader)
 const vhsEl = $('vhs'), vhsBands = [], trk = {on: true, y: 0, gap: 0};   // tracking band: one sweep, then a random pause
 vhsEl.replaceChildren();
@@ -1694,10 +1696,10 @@ function frame(t) {
     if (zpT >= 0) { zpT += dt; const f = zpT / .4; if (f >= 1 || reduce) zpT = -1; else camera.position.lerp(baseAt, .12 * Math.sin(Math.PI * f)); }   // 대성공 window: each 부여 punches the camera in and back out once
     camera.lookAt(baseAt);
     let ox = cuOffS[0] * cuE, oy = cuOffS[1] * cuE;   // slide the picture so the station sits in the free rect
-    if (view.classList.contains('port') && hero.visible && cuE < 1) {   // portrait (phones): slide the picture so the character stands a third of the way up the screen
+    if (view.classList.contains('port') && hero.visible && cuE < 1) {   // portrait (phones): slide the picture so the character stands a little above the lower third
       if (camera.view?.enabled) camera.clearViewOffset();
       camera.updateMatrixWorld(); _heroP.set(hero.position.x, hero.position.y + hero.scale.y / 2, hero.position.z).project(camera);
-      oy += ((1 - _heroP.y) / 2 - 2 / 3) * view.clientHeight * (1 - cuE);
+      oy += ((1 - _heroP.y) / 2 - .6) * view.clientHeight * (1 - cuE);   // .6 of the way down (raised from 2/3, asked)
     }
     if (ox || oy) camera.setViewOffset(view.clientWidth, view.clientHeight, ox, oy, view.clientWidth, view.clientHeight);
     else if (camera.view?.enabled) camera.clearViewOffset();

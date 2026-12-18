@@ -1,4 +1,4 @@
-^touch class on desktop: false pad visible: false$
+^touch class on desktop: false interact button visible: false$
 ^hover altar +-> altar$
 ^hover statue +-> statue$
 ^hover shelf +-> shelf$
@@ -12,11 +12,12 @@
 ^altar click: close altar 
 ^floor click: close null 
 ^click then key: goal null close null$
-^phone: touch class true pad visible true$
-^floor tap moved hero: 0\.000$
-^pad held down: padV \{"x":0,"y":1\}$
-^pad moved hero dx: 0\.00 dz: [1-9][0-9.]* padV after release null$
+^phone: touch class true interact button visible true pad gone true$
+^upper-half tap moved hero: 0\.00$
+^lower-half floor tap: below middle true moved hero true$
 ^statue tap: flash outline statue goal statue$
 ^after 560ms outline null$
-^statue tap: close statue pad visible in close-up false$
+^statue tap: close statue interact button in close-up false$
+^back out: close null near statue button enabled true$
+^interact button: (close statue|picked up)$
 ^no errors$

@@ -98,12 +98,10 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);w
 #act.back{left:50%!important;top:auto!important;bottom:16px;transform:translateX(-50%);min-height:44px;padding:6px 16px}
 #view.close #labels,#view.close #top,#view.close #gCons,#view.close #hint{display:none}
 #view.close #gBar{bottom:72px}
-/* touch screens: the move pad in the bottom-left corner (pixel rings drawn in JS) */
-#pad{position:absolute;z-index:3;left:10px;bottom:10px;width:clamp(72px,30cqmin,120px);aspect-ratio:1;display:none;touch-action:none;background:var(--padB) 0 0/100% 100% no-repeat;image-rendering:pixelated}
-#pad i{position:absolute;left:30%;top:30%;width:40%;height:40%;background:var(--padK) 0 0/100% 100% no-repeat;image-rendering:pixelated;pointer-events:none}
-#view.touch #pad{display:block}
-#view.close #pad,#view.modal #pad{display:none}
-#view.touch:not(.close) #gBar{justify-content:flex-end}   /* the consumable slots move right, out of the pad's corner */
+/* touch screens: a floor tap below the screen's middle walks there; one small button does what Space does (or F, when that is what the prompt offers) */
+#tAct{position:absolute;z-index:3;left:10px;bottom:10px;display:none;font:13px/1 var(--f);padding:8px 10px;min-height:0}
+#view.touch #tAct{display:block}
+#view.close #tAct,#view.modal #tAct{display:none}
 #gui > #gItem{position:absolute;width:260px;transform:translateX(-50%);display:flex;flex-direction:column;background:none;border:0;box-shadow:none;padding:0;max-height:calc(100% - 72px);overflow:hidden auto}
 #gui > #gItem[hidden],#gui > #gItem::after,#gui > #gItem .slot.big,#gui > #gItem h3{display:none}
 #gui > #gItem .gOpts{order:-1}
@@ -200,7 +198,7 @@ output{font:16px/1.2 var(--f);min-width:3.2em;color:var(--hi)}
   </div>
   <div id="hint">불러오는 중…</div>
   <button id="act" hidden></button>
-  <div id="pad" aria-hidden="true"><i></i></div>
+  <button id="tAct" disabled>상호작용</button>
   <button id="menuB" aria-label="메뉴 열기 (Esc)" title="메뉴 (Esc)"><svg viewBox="0 0 12 12" width="24" height="24" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M5 0h1v1h-1zM6 0h1v1h-1zM2 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM6 1h1v1h-1zM7 1h1v1h-1zM9 1h1v1h-1zM1 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM9 2h1v1h-1zM10 2h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM9 3h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM10 4h1v1h-1zM0 5h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM8 5h1v1h-1zM9 5h1v1h-1zM10 5h1v1h-1zM11 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM8 6h1v1h-1zM9 6h1v1h-1zM10 6h1v1h-1zM11 6h1v1h-1zM1 7h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM8 7h1v1h-1zM9 7h1v1h-1zM10 7h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM9 8h1v1h-1zM1 9h1v1h-1zM2 9h1v1h-1zM3 9h1v1h-1zM4 9h1v1h-1zM5 9h1v1h-1zM6 9h1v1h-1zM7 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1zM10 9h1v1h-1zM2 10h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM9 10h1v1h-1zM5 11h1v1h-1zM6 11h1v1h-1z"/></svg></button>
   <nav id="menu" aria-label="메뉴" hidden>
     <h2>메뉴 <small>Esc</small></h2>
@@ -638,7 +636,6 @@ function moveHero(dt) {
   if (hero.visible) lightHero();
   if (!rtd.c || !hero.visible || state.close) return;
   let dx = (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0), dz = (keys.has('KeyS') ? 1 : 0) - (keys.has('KeyW') ? 1 : 0), left = Infinity;
-  if (padV) { dx += padV.x; dz += padV.y; }
   if (dx || dz) { moveTo = null; path = []; goal = null; }
   else if (moveTo) {
     let ex, ez;
@@ -647,7 +644,7 @@ function moveHero(dt) {
   }
   const moving = dx || dz, px0 = hero.position.x, pz0 = hero.position.z;
   if (moving) {
-    const n = Math.hypot(dx, dz), sp = Math.min(6.5 * dt * Math.min(1, n), left) / n;   // the touch pad walks slower when pushed less
+    const n = Math.hypot(dx, dz), sp = Math.min(6.5 * dt * Math.min(1, n), left) / n;
     const nx = Math.max(-5.3, Math.min(5.3, hero.position.x + dx * sp)), nz = Math.max(-4.4, Math.min(4.6, hero.position.z + dz * sp));
     if (!blocked(nx, hero.position.z)) hero.position.x = nx;
     if (!blocked(hero.position.x, nz)) hero.position.z = nz;
@@ -1456,9 +1453,9 @@ function goStation(id) {
   path = findPath(hero.position.x, hero.position.z, ...CU[id].near) || []; moveTo = path.shift() || null;
   if (!moveTo) goal = null;
 }
-view.addEventListener('pointermove', e => { hoverXY = e.pointerType === 'mouse' && !e.target.closest('button,aside,#gui section,#pad,nav') ? {x: e.clientX, y: e.clientY} : null; });
+view.addEventListener('pointermove', e => { hoverXY = e.pointerType === 'mouse' && !e.target.closest('button,aside,#gui section,nav') ? {x: e.clientX, y: e.clientY} : null; });
 view.addEventListener('pointerleave', () => { hoverXY = null; });
-// left click on the floor: the character walks there (on touch screens the pad moves it instead)
+// left click on the floor: the character walks there (on touch screens: a tap on the lower half of the screen)
 const clickRay = new THREE.Raycaster(), clickNdc = new THREE.Vector2(), floorPl = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), clickHit = new THREE.Vector3();
 // click marker: follows the clicked floor point on screen while it fades, so camera panning keeps it on the spot
 // drawn in the room itself, flat on the floor and before the character (renderOrder -1, no depth write), so the character stands over it
@@ -1483,7 +1480,7 @@ view.addEventListener('pointerup', e => {
   if (!d || d.rot || e.button !== 0 || !canGo() || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6) return;
   const st = stationAt(e.clientX, e.clientY), touch = e.pointerType !== 'mouse';
   if (st) { if (touch) { flashId = st; flashT = performance.now() + 350; } return goStation(st); }
-  if (touch) return;
+  if (touch && e.clientY - view.getBoundingClientRect().top < view.clientHeight / 2) return;   // touch: the upper half (walls, panels) does not walk
   goal = null;
   if (clickRay.ray.intersectPlane(floorPl, clickHit)) {
     const tx = Math.max(-5.3, Math.min(5.3, clickHit.x)), tz = Math.max(-4.4, Math.min(4.6, clickHit.z));
@@ -1498,29 +1495,11 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => keys.delete(e.code));
 addEventListener('blur', () => { keys.clear(); moveTo = null; goal = null; });
-// touch pad: shown once the screen is touched (or on a touch-first device), hidden again when the mouse is used
-const pad = $('pad'), knob = pad.firstElementChild; let padV = null;
-const pixRing = (n, rings, fill) => { const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'), m = n / 2;
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const d = m - Math.hypot(x + .5 - m, y + .5 - m); if (d > 0) { g.fillStyle = rings[Math.floor(d)] ?? fill; g.fillRect(x, y, 1, 1); } }
-  return `url(${c.toDataURL()})`; };
-const pixSquare = (n, rings, fill) => { const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d');   // the click marker: square frames, outermost first
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const col = rings[Math.min(x, y, n - 1 - x, n - 1 - y)] ?? fill; if (col !== 'transparent') { g.fillStyle = col; g.fillRect(x, y, 1, 1); } }
-  return `url(${c.toDataURL()})`; };
-view.style.setProperty('--padB', pixRing(30, ['#000', '#ff6f8c', '#000'], 'rgba(30,6,13,.55)'));
-view.style.setProperty('--padK', pixRing(12, ['#000', '#ff6f8c'], '#6e1226'));
+// touch screens: shown once the screen is touched (or on a touch-first device), hidden again when the mouse is used
 const setTouch = on => view.classList.toggle('touch', on);
 setTouch(matchMedia('(pointer: coarse)').matches);
 view.addEventListener('pointerdown', e => setTouch(e.pointerType === 'touch'), true);
-function padMove(e) {
-  const r = pad.getBoundingClientRect(), R = r.width / 2; let x = (e.clientX - r.left - R) / R, y = (e.clientY - r.top - R) / R;
-  const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; }
-  const k = m < .2 ? 0 : Math.min(1, (m - .2) / .6) / m;   // dead zone in the middle, full speed from 80% out
-  padV = {x: x * k, y: y * k}; knob.style.transform = `translate(${x * R * .6}px,${y * R * .6}px)`;
-}
-const padEnd = () => { padV = null; knob.style.transform = ''; };
-pad.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); pad.setPointerCapture(e.pointerId); padMove(e); });
-pad.addEventListener('pointermove', e => { if (pad.hasPointerCapture(e.pointerId)) padMove(e); });
-pad.addEventListener('pointerup', padEnd); pad.addEventListener('pointercancel', padEnd); pad.addEventListener('lostpointercapture', padEnd);
+$('tAct').addEventListener('click', () => $('act').click());   // the prompt's own default: F when it offers that, else a close look
 const ring = ['debris', 'shelf', 'ghost', 'relic', 'door', 'statue', 'bench'];
 addEventListener('keydown', e => {
   if (state.mode !== 'fp' || e.target.tagName === 'INPUT') return;
@@ -1735,7 +1714,7 @@ function frame(t) {
       for (const id in CU) { if (id === 'ghost' && !ghost.visible) continue; const c = CU[id], d = Math.hypot(hero.position.x - c.near[0], hero.position.z - c.near[1]); if (d < c.r && d < bd) { bd = d; best = id; } }
       state.near = cuK < .05 ? best : null;
     } else if (!state.close) state.near = null;
-    const ft = state.close ? '' : fText(state.near); actF = !!ft;
+    const ft = state.close ? '' : fText(state.near); actF = !!ft; $('tAct').disabled = !(ft || state.near);
     if (state.close) { act.hidden = false; act.classList.add('back'); setAct('Esc 돌아가기'); }
     else if (ft || state.near) {
       const verb = carried != null && {shelf: 'Space 보관', statue: 'Space 상납'}[state.near] || 'Space 살펴보기';   // carrying: the shelf and the tribute window take it

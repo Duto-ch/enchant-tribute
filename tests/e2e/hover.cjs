@@ -10,7 +10,7 @@ const W = {altar: [0, 1, .4], statue: [4.1, 1.2, -4.6], shelf: [-5.7, 1.5, -.8],
     p.on('pageerror', e => errs.push('PAGEERR ' + e.message)); p.on('console', m => m.type() === 'error' && !m.text().includes('404') && errs.push('CONSOLE ' + m.text()));
     await p.goto('http://localhost:8765/dbg.html', {waitUntil: 'networkidle', timeout: 60000}); await p.waitForTimeout(2000);
     await p.click('[data-a=begin]'); await p.waitForTimeout(1500);
-    console.log('touch class on desktop:', await p.evaluate(() => document.getElementById('view').classList.contains('touch')), 'pad visible:', await p.isVisible('#pad'));
+    console.log('touch class on desktop:', await p.evaluate(() => document.getElementById('view').classList.contains('touch')), 'interact button visible:', await p.isVisible('#tAct'));
     for (const id of Object.keys(W)) {
       let got;   // the merchant walks between random spots and can pass behind furniture: try her a few times
       if (!W[id]) { await p.evaluate(() => { game.startStage(3); game.chooseRev(null); dispatchEvent(new Event('room-sel')); }); await p.waitForTimeout(800); }   // the merchant comes on stage 3
@@ -56,22 +56,13 @@ const W = {altar: [0, 1, .4], statue: [4.1, 1.2, -4.6], shelf: [-5.7, 1.5, -.8],
     p.on('pageerror', e => errs.push('PAGEERR(phone) ' + e.message));
     await p.goto('http://localhost:8765/dbg.html', {waitUntil: 'networkidle', timeout: 60000}); await p.waitForTimeout(2000);
     await p.tap('[data-a=begin]'); await p.waitForTimeout(1500);
-    console.log('phone: touch class', await p.evaluate(() => document.getElementById('view').classList.contains('touch')), 'pad visible', await p.isVisible('#pad'));
-    const h0 = await p.evaluate(() => [__d.hero.position.x, __d.hero.position.z]);
-    const [fx, fy] = await p.evaluate(() => __d.scr(-2, 0, 2.5));
-    await p.touchscreen.tap(fx, fy); await p.waitForTimeout(1200);
-    const h1 = await p.evaluate(() => [__d.hero.position.x, __d.hero.position.z]);
-    console.log('floor tap moved hero:', Math.hypot(h1[0] - h0[0], h1[1] - h0[1]).toFixed(3));
-    const pr = await p.evaluate(() => { const r = document.getElementById('pad').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r.width]; });
-    const c = await p.context().newCDPSession(p);
-    const T = (type, x, y) => c.send('Input.dispatchTouchEvent', {type, touchPoints: type === 'touchEnd' ? [] : [{x, y, id: 1}]});
-    await T('touchStart', pr[0], pr[1]); await T('touchMove', pr[0], pr[1] + pr[2] * .45); await p.waitForTimeout(100);
-    console.log('pad held down: padV', JSON.stringify(await p.evaluate(() => __d.padV)));
-    await p.screenshot({path: SP + 'pad_held.png'});
-    await p.waitForTimeout(500);
-    const h2 = await p.evaluate(() => [__d.hero.position.x, __d.hero.position.z]);
-    await T('touchEnd'); await p.waitForTimeout(200);
-    console.log('pad moved hero dx:', (h2[0] - h1[0]).toFixed(2), 'dz:', (h2[1] - h1[1]).toFixed(2), 'padV after release', await p.evaluate(() => __d.padV));
+    console.log('phone: touch class', await p.evaluate(() => document.getElementById('view').classList.contains('touch')), 'interact button visible', await p.isVisible('#tAct'), 'pad gone', !(await p.$('#pad')));
+    const hz = () => p.evaluate(() => [__d.hero.position.x, __d.hero.position.z]), moved = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]).toFixed(2);
+    const h0 = await hz(); await p.touchscreen.tap(195, 120); await p.waitForTimeout(1200);   // upper half: no walking
+    const h1 = await hz(); console.log('upper-half tap moved hero:', moved(h0, h1));
+    const [fx, fy] = await p.evaluate(() => __d.scr(2, 0, 1.5));   // towards the statue's side, so it stays on screen for the taps below
+    await p.touchscreen.tap(fx, fy); await p.waitForTimeout(1500);
+    console.log('lower-half floor tap: below middle', fy > 422, 'moved hero', +moved(h1, await hz()) > .5);
     const [tx, ty] = await p.evaluate(a => __d.scr(...a), W.statue);
     await p.touchscreen.tap(tx, ty); await p.waitForTimeout(60);
     console.log('statue tap: flash outline', await p.evaluate(() => __d.sel()), 'goal', await p.evaluate(() => __d.goal));
@@ -79,7 +70,11 @@ const W = {altar: [0, 1, .4], statue: [4.1, 1.2, -4.6], shelf: [-5.7, 1.5, -.8],
     await p.waitForTimeout(500);
     console.log('after 560ms outline', await p.evaluate(() => __d.sel()));
     await p.waitForFunction(() => __d.state.close, null, {timeout: 6000}).catch(() => {});
-    console.log('statue tap: close', await p.evaluate(() => __d.state.close), 'pad visible in close-up', await p.isVisible('#pad'));
+    console.log('statue tap: close', await p.evaluate(() => __d.state.close), 'interact button in close-up', await p.isVisible('#tAct'));
+    await p.evaluate(() => __d.closeUp ? __d.closeUp(null) : dispatchEvent(new KeyboardEvent('keydown', {code: 'Escape'}))); await p.waitForTimeout(1500);
+    console.log('back out: close', await p.evaluate(() => __d.state.close), 'near', await p.evaluate(() => __d.state.near), 'button enabled', await p.evaluate(() => !document.getElementById('tAct').disabled));
+    await p.tap('#tAct'); await p.waitForFunction(() => __d.state.close, null, {timeout: 4000}).catch(() => {});
+    console.log('interact button:', await p.evaluate(() => __d.state.close === 'statue' ? 'close statue' : room.held() != null ? 'picked up' : 'nothing'));   // the prompt's own default: F (pick up) when it offers that, else a close look
     await p.waitForTimeout(1200); await p.screenshot({path: SP + 'tap_statue.png'});
     await p.close();
   }

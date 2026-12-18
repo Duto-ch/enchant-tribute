@@ -39,7 +39,7 @@ const SP = require('path').join(__dirname, 'out') + '/'; require('fs').mkdirSync
   q.on('pageerror', e => errs.push('PAGEERR(phone) ' + e.message));
   await q.goto('http://localhost:8765/dbg.html', {waitUntil: 'networkidle', timeout: 60000}); await q.waitForTimeout(2000);
   await q.tap('[data-a=begin]'); await q.waitForTimeout(1000);
-  console.log('phone menu button', await q.isVisible('#menuB'), await q.evaluate(() => ['view', 'menuB', 'pad', 'gCons'].map(id => { const r = document.getElementById(id).getBoundingClientRect(); return `${id}:${r.left | 0},${r.top | 0}-${r.right | 0},${r.bottom | 0}`; }).join(' ')));
+  console.log('phone menu button', await q.isVisible('#menuB'), await q.evaluate(() => ['view', 'menuB', 'tAct', 'gCons'].map(id => { const r = document.getElementById(id).getBoundingClientRect(); return `${id}:${r.left | 0},${r.top | 0}-${r.right | 0},${r.bottom | 0}`; }).join(' ')));
   await q.screenshot({path: SP + 'phone_btn.png'});
   await q.tap('#menuB'); await q.waitForTimeout(300); console.log('tap -> menu', await q.isVisible('#menu'));
   await q.screenshot({path: SP + 'phone_menu.png'});

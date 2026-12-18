@@ -1409,7 +1409,7 @@ function setMode(m) {
   zoom = zoomT = m === 'dio' ? ZMAX : 1; camera.clearViewOffset(); camera.fov = m === 'dio' ? 36 : 68; camera.updateProjectionMatrix();   // the diorama opens fully zoomed out
   yaw = pitch = 0;
   if (m === 'fp') lookTo.set(...ST.find(x => x.id === (state.sel || 'door')).look);
-  $('hint').textContent = m === 'dio' ? 'WASD·클릭: 캐릭터 이동 · 장소 클릭: 걸어가서 살펴보기 · F: 장비 줍기/올려놓기 · Space: 가까이 살펴보기 · 휠: 확대/축소 · 우클릭 드래그: 살짝 돌려 보기 · Esc: 메뉴' : '← → : 둘러보기 · ↑ 천장 · ↓ 제단 · 휠: 확대/축소 · 우클릭 드래그: 고개 돌리기';
+  $('hint').textContent = m === 'dio' ? 'WASD·클릭: 캐릭터 이동 · 장소 클릭: 걸어가서 살펴보기 · F: 장비 줍기/내려놓기 · Space: 가까이 살펴보기 · 휠: 확대/축소 · 우클릭 드래그: 살짝 돌려 보기 · Esc: 메뉴' : '← → : 둘러보기 · ↑ 천장 · ↓ 제단 · 휠: 확대/축소 · 우클릭 드래그: 고개 돌리기';
 }
 $('stage').addEventListener('input', e => { state.stage = +e.target.value; apply(); });
 $('risk').addEventListener('input', e => { state.risk = +e.target.value; apply(); });
@@ -1577,6 +1577,7 @@ function cuFit() {  // free rects around the info panel and the bottom UI; the b
   }
 }
 function closeUp(id) {
+  if (id === 'altar' && carried != null && !state.close) placeCarried();   // carrying a piece to the altar: it goes on the altar, then the altar opens
   if (id) { if (!state.close) sfx('open'); state.close = id; cuSt = CU[id]; keys.clear(); moveTo = goal = null; path = []; select(id); }
   else if (state.close) { sfx('close'); state.close = null; $('info').hidden = true; state.sel = null; for (const k in tags) tags[k].setAttribute('aria-pressed', 'false'); showEnchant(); dispatchEvent(new Event('room-sel')); }
   view.classList.toggle('close', !!state.close);
@@ -2049,18 +2050,22 @@ function putRim(rim, s, t) {
 const canF = () => state.mode === 'dio' && !state.close && rtd.c && hero.visible;
 function fText(near) {
   if (!canF()) return '';
-  if (carried != null) return nearAltar() ? 'F 올려놓기' : near ? '' : 'F 내려놓기';
+  if (carried != null) return nearAltar() || near ? '' : 'F 내려놓기';   // at the altar the altar's own Space (or a click on it) places the piece
   const id = nearItem(); return id != null ? 'F 줍기 · ' + floorItems.get(id).name : nearAltar() && item.visible ? 'F 들기' : '';
 }
 function hold(id) {   // put a floor item the game just made (lifted off the altar, taken off the shelf) straight into the character's hands
   const o = floorItems.get(id); if (!o) return;
   carried = id; sfx('pick'); Object.assign(o, {d: 0, k: 1, b: 1, launched: true}); o.s.visible = true;
 }
+function placeCarried() {   // the carried piece onto the altar: the game takes it; setFloor then removes the sprite
+  const o = floorItems.get(carried); if (!o) { carried = null; return; }
+  const from = o.s.position.clone(); if (window.room.onPlace?.(carried) && !reduce) placeA = {from, k: 0, dir: face};
+}
 function doF() {
   if (!canF()) return;
   if (carried != null) {
     const o = floorItems.get(carried); if (!o) { carried = null; return; }
-    if (nearAltar()) { const from = o.s.position.clone(); if (window.room.onPlace?.(carried) && !reduce) placeA = {from, k: 0, dir: face}; return; }   // the game takes it; setFloor then removes the sprite
+    if (nearAltar()) return closeUp('altar');   // same as the altar's Space: placed, and the altar opens
     o.x = hero.position.x; o.z = hero.position.z; o.s.position.set(o.x, o.s.scale.y / 2, o.z); carried = null; sfx('drop'); return;
   }
   const id = nearItem(); if (id != null) { carried = id; sfx('pick'); }

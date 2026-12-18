@@ -26,9 +26,15 @@ const SP = require('path').join(__dirname, 'out') + '/'; require('fs').mkdirSync
   await p.keyboard.press('Space'); await p.waitForTimeout(1500); await log('statue UI');
   console.log('tribute btn disabled (mustEnchant):', await p.$eval('#pStation [data-a=tribute]', e => e.disabled));
   await p.keyboard.press('Escape'); await p.waitForTimeout(1200);
-  await at(0, 1.6); await p.waitForTimeout(300); await p.keyboard.press('KeyF'); await p.waitForTimeout(300); await log('placed back');
+  await at(0, 1.6); await p.waitForTimeout(300); await log('at altar held');   // no F 올려놓기 prompt: the altar's own Space places it
+  await p.keyboard.press('Space'); await p.waitForTimeout(1500); await log('placed back');
+  await p.keyboard.press('Escape'); await p.waitForTimeout(1200);
   await p.evaluate(() => { delete game.altar.mustEnchant; });
   await p.keyboard.press('KeyF'); await p.waitForTimeout(200);
+  await at(2.5, 3); await p.waitForTimeout(300);   // carrying, away from the altar: a click on the altar walks there, places it and opens the altar
+  const [ax, ay] = await p.evaluate(() => __d.scr(0, 1, .4)); await p.mouse.click(ax, ay);
+  await p.waitForFunction(() => __d.state.close, null, {timeout: 6000}).catch(() => {}); await p.waitForTimeout(300); await log('clicked altar');
+  await p.keyboard.press('Escape'); await p.waitForTimeout(1200); await p.keyboard.press('KeyF'); await p.waitForTimeout(200);
   await at(4.1, -3.9); await p.waitForTimeout(300); await p.keyboard.press('Space'); await p.waitForTimeout(1500);
   await p.click('#pStation [data-a=tribute]'); await p.waitForTimeout(300); await log('tributed');
   console.log('confirm disabled while floor has items:', await p.$eval('#pStation [data-a=confirm]', e => e.disabled));

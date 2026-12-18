@@ -13,6 +13,7 @@ const W = {altar: [0, 1, .4], statue: [4.1, 1.2, -4.6], shelf: [-5.7, 1.5, -.8],
     console.log('touch class on desktop:', await p.evaluate(() => document.getElementById('view').classList.contains('touch')), 'pad visible:', await p.isVisible('#pad'));
     for (const id of Object.keys(W)) {
       let got;   // the merchant walks between random spots and can pass behind furniture: try her a few times
+      if (!W[id]) { await p.evaluate(() => { game.startStage(3); game.chooseRev(null); dispatchEvent(new Event('room-sel')); }); await p.waitForTimeout(800); }   // the merchant comes on stage 3
       for (let k = 0; k < (W[id] ? 1 : 6) && got !== id; k++) {
         if (k) await p.waitForTimeout(1500);
         const [x, y] = await p.evaluate(a => __d.scr(...(a || [__d.CU.ghost.near[0], 1.25, __d.CU.ghost.near[1]])), W[id]);

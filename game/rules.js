@@ -32,7 +32,7 @@ export function optText(it, o) {   // e.g. "공격력 +27 [25 ~ 28]"
 }
 export const TYPE_NAME = {'근접': '근접 무기', '원거리': '원거리 무기', '마법': '마법 무기', '갑옷': '갑옷', '투구': '투구', '부츠': '부츠', '반지': '반지', '목걸이': '목걸이'};
 export const TYPE_ICON = {'근접': 'melee', '원거리': 'ranged', '마법': 'magic', '갑옷': 'armor', '투구': 'helmet', '부츠': 'boots', '반지': 'ring', '목걸이': 'necklace'};
-const ITEM_BASE = 1500, PRICE_R = 2.35, N_SETS = 5;
+const ITEM_BASE = 300, PRICE_R = 2.35, N_SETS = 5;
 // item names, Diablo-style: prefix of the priciest option + suffix of the second + type noun ("잔혹한 고래의 검")
 const optBase = (it, o) => OPT[o].c * TYPES[it.type][1][o] * PRICE_R ** (it.opts[o] - 1) * (.8 + .4 * rollPos(it, o));
 export function itemName(it) {

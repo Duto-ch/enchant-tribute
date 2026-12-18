@@ -32,7 +32,7 @@ const SP = require('path').join(__dirname, 'out') + '/'; require('fs').mkdirSync
   await at(4.1, -3.9); await p.waitForTimeout(300); await p.keyboard.press('Space'); await p.waitForTimeout(1500);
   await p.click('#pStation [data-a=tribute]'); await p.waitForTimeout(300); await log('tributed');
   console.log('confirm disabled while floor has items:', await p.$eval('#pStation [data-a=confirm]', e => e.disabled));
-  await p.evaluate(() => { for (const x of [...game.floor]) { game.place(x.id); game.tribute(); } dispatchEvent(new Event('room-sel')); });
+  await p.evaluate(() => { for (const x of [...game.floor]) { game.place(x.id); game.tribute(); } game.target = 1; dispatchEvent(new Event('room-sel')); });   // target 1: plain items no longer clear stage 1 by themselves, and this test is about the flow
   await p.waitForTimeout(500);
   await p.screenshot({path: SP + 'carry_statue.png'});
   console.log('confirm disabled after clearing:', await p.$eval('#pStation [data-a=confirm]', e => e.disabled), 'bottom confirm gone:', !(await p.$('#pConfirm')), 'storage panel gone:', !(await p.$('#pStore')));

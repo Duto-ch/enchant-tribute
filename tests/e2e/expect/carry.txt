@@ -6,10 +6,11 @@
 ^taken .*"held":1,.*"storage":\[\]
 ^at statue .*"act":"Space 상납"
 ^tribute btn disabled \(mustEnchant\): true$
-^at altar held .*"altar":null,"held":1,.*"act":"Space 살펴보기"
+^at altar held .*"altar":null,"held":1,.*"act":"Space 올려놓기"
 ^placed back .*"altar":1,"held":null,.*"act":"Esc 돌아가기"
 ^clicked altar .*"altar":1,"held":null,.*"act":"Esc 돌아가기"
 ^tributed .*"altar":null,.*"pile":1,
 ^confirm disabled while floor has items: true$
 ^confirm disabled after clearing: false bottom confirm gone: true storage panel gone: true$
 ^stage 1 -> 2 phase rev 
+^clicked item .*"held":[0-9]

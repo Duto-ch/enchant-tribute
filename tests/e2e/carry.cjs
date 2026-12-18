@@ -11,6 +11,11 @@ const SP = require('path').join(__dirname, 'out') + '/'; require('fs').mkdirSync
   const at = (x, z) => p.evaluate(([x, z]) => { __d.hero.position.x = x; __d.hero.position.z = z; }, [x, z]);
   const st = () => p.evaluate(() => ({altar: game.altar?.id ?? null, held: room.held(), floor: game.floor.map(x => x.id), storage: game.storage.map(x => x.id), pile: game.pile.length, act: document.getElementById('act').hidden ? '' : document.getElementById('act').textContent, station: document.getElementById('pStation').hidden ? null : document.getElementById('pStation').innerText.replace(/\s+/g, ' ').slice(0, 140)}));
   const log = async t => console.log(t.padEnd(14), JSON.stringify(await st()));
+  await p.waitForFunction(() => [...__d.floorItems.values()].some(o => o.b >= 1), null, {timeout: 8000});
+  const [fx, fy] = await p.evaluate(() => { const o = [...__d.floorItems.values()].find(o => o.b >= 1); __d.hero.position.set(0, 0, 3); return __d.scr(o.s.position.x, o.s.position.y, o.s.position.z); });
+  await p.mouse.click(fx, fy);   // a click on a floor item: walk there and pick it up
+  await p.waitForFunction(() => room.held() != null, null, {timeout: 6000}).catch(() => {}); await log('clicked item');
+  await p.keyboard.press('KeyF'); await p.waitForTimeout(200);
   const id0 = await p.evaluate(() => { const id = game.floor[0].id; room.onPlace(id); return id; });
   await at(0, 1.6); await p.waitForTimeout(300); await log('on altar');
   await p.keyboard.press('KeyF'); await p.waitForTimeout(200); await log('lifted');

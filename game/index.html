@@ -1448,8 +1448,19 @@ function stationAt(x, y) {
   return best;
 }
 function reach() {  // close enough to the station the player clicked: open it
+  if (goal.item != null) return reachItem();
   const c = CU[goal]; if (Math.hypot(hero.position.x - c.near[0], hero.position.z - c.near[1]) >= c.r * .8) return false;
   const id = goal; goal = null; moveTo = null; path = []; closeUp(id); return true;
+}
+function reachItem() {  // close enough to the floor item the player clicked: pick it up (dropping whatever is carried)
+  const id = goal.item, o = floorItems.get(id); if (!o || id === carried) { goal = null; return true; }
+  if (Math.hypot(hero.position.x - o.x, hero.position.z - o.z) >= .9) return false;
+  goal = null; moveTo = null; path = []; if (carried != null) dropCarried(); carried = id; sfx('pick'); return true;
+}
+function goItem(id) {
+  const o = floorItems.get(id); goal = {item: id}; if (reach()) return;
+  path = findPath(hero.position.x, hero.position.z, o.x, o.z) || []; moveTo = path.shift() || null;
+  if (!moveTo) goal = null;
 }
 function goStation(id) {
   goal = id; if (reach()) return;
@@ -1481,7 +1492,8 @@ function showMark(x, z) {
 view.addEventListener('pointerup', e => {
   const d = drag; drag = null;
   if (!d || d.rot || e.button !== 0 || !canGo() || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6) return;
-  const st = stationAt(e.clientX, e.clientY), touch = e.pointerType !== 'mouse';
+  const st = stationAt(e.clientX, e.clientY), touch = e.pointerType !== 'mouse', it = itemAt(e.clientX, e.clientY);
+  if (it != null) return goItem(it);   // a floor item: walk to it and pick it up
   if (st) { if (touch) { flashId = st; flashT = performance.now() + 350; } return goStation(st); }
   if (touch && e.clientY - view.getBoundingClientRect().top < view.clientHeight / 2) return;   // touch: the upper half (walls, panels) does not walk
   goal = null;
@@ -1621,7 +1633,7 @@ const setAct = t => { const ls = [].concat(t), key = ls.join('\n'); if (key !== 
 // the diorama camera looks down about 16° (was ~6°): a higher angle flattens the room's depth
 const v = new THREE.Vector3(), dioPos = new THREE.Vector3(0, 5.6, 11.1), dioAt = new THREE.Vector3(0, 2.3, -1);
 const _heroP = new THREE.Vector3();
-let cy = ceilY(1), lastT = 0, panX = 0, panY = 0, panZ = 0, backK = 0; const _pan = new THREE.Vector3();
+let cy = ceilY(1), lastT = 0, panX = 0, panY = 0, panZ = 0, backK = 0, portOy = null; const _pan = new THREE.Vector3();
 function frame(t) {
   requestAnimationFrame(frame);
   if (document.hidden) { lastT = t; return; }
@@ -1699,9 +1711,12 @@ function frame(t) {
     let ox = cuOffS[0] * cuE, oy = cuOffS[1] * cuE;   // slide the picture so the station sits in the free rect
     if (view.classList.contains('port') && hero.visible && cuE < 1) {   // portrait (phones): slide the picture so the character stands a little above the lower third
       if (camera.view?.enabled) camera.clearViewOffset();
-      camera.updateMatrixWorld(); _heroP.set(hero.position.x, hero.position.y + hero.scale.y / 2, hero.position.z).project(camera);
-      oy += ((1 - _heroP.y) / 2 - .6) * view.clientHeight * (1 - cuE);   // .6 of the way down (raised from 2/3, asked)
-    }
+      // a fixed height, not the hopping sprite (hopY, per-frame scale): tracking those bobbed the whole picture with every step
+      camera.updateMatrixWorld(); _heroP.set(hero.position.x, .9, hero.position.z).project(camera);
+      const to = ((1 - _heroP.y) / 2 - .6) * view.clientHeight;   // .6 of the way down (raised from 2/3, asked)
+      portOy = portOy == null ? to : portOy + (to - portOy) * pk;   // eased like the pan, so it does not snap each frame
+      oy += portOy * (1 - cuE);
+    } else portOy = null;
     if (ox || oy) camera.setViewOffset(view.clientWidth, view.clientHeight, ox, oy, view.clientWidth, view.clientHeight);
     else if (camera.view?.enabled) camera.clearViewOffset();
   } else {
@@ -1725,10 +1740,12 @@ function frame(t) {
       state.near = cuK < .05 ? best : null;
     } else if (!state.close) state.near = null;
     const ft = state.close ? '' : fText(state.near); actF = !!ft; $('tAct').disabled = !(ft || state.near);
+    const cv = carried != null && !ft && {shelf: '보관', statue: '상납', altar: '올려놓기'}[state.near] || '상호작용';   // carrying: the touch button names what it will do
+    if ($('tAct').textContent !== cv) $('tAct').textContent = cv;
     if (view.classList.contains('touch')) { const gc = $('gCons'); if (gc.offsetParent) $('tAct').style.bottom = (view.getBoundingClientRect().bottom - gc.getBoundingClientRect().top + 8) + 'px'; }   // just above the consumable slots
     if (state.close) { act.hidden = false; act.classList.add('back'); setAct('Esc 돌아가기'); }
     else if (ft || state.near) {
-      const verb = carried != null && {shelf: 'Space 보관', statue: 'Space 상납'}[state.near] || 'Space 살펴보기';   // carrying: the shelf and the tribute window take it
+      const verb = carried != null && {shelf: 'Space 보관', statue: 'Space 상납', altar: 'Space 올려놓기'}[state.near] || 'Space 살펴보기';   // carrying: the shelf, the tribute window and the altar take it
       act.hidden = false; act.classList.remove('back'); setAct([ft, state.near && verb].filter(Boolean));
       v.set(hero.position.x, 2.05, hero.position.z).project(camera);
       act.style.left = ((v.x + 1) / 2 * view.clientWidth) + 'px'; act.style.top = ((1 - v.y) / 2 * view.clientHeight) + 'px';
@@ -2061,12 +2078,13 @@ function placeCarried() {   // the carried piece onto the altar: the game takes 
   const o = floorItems.get(carried); if (!o) { carried = null; return; }
   const from = o.s.position.clone(); if (window.room.onPlace?.(carried) && !reduce) placeA = {from, k: 0, dir: face};
 }
+function dropCarried() { const o = floorItems.get(carried); carried = null; if (!o) return; o.x = hero.position.x; o.z = hero.position.z; o.s.position.set(o.x, o.s.scale.y / 2, o.z); sfx('drop'); }
 function doF() {
   if (!canF()) return;
   if (carried != null) {
     const o = floorItems.get(carried); if (!o) { carried = null; return; }
     if (nearAltar()) return closeUp('altar');   // same as the altar's Space: placed, and the altar opens
-    o.x = hero.position.x; o.z = hero.position.z; o.s.position.set(o.x, o.s.scale.y / 2, o.z); carried = null; sfx('drop'); return;
+    return dropCarried();
   }
   const id = nearItem(); if (id != null) { carried = id; sfx('pick'); }
   else if (nearAltar() && item.visible) hold(window.room.onLift?.());

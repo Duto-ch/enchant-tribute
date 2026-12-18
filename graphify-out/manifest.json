@@ -96,9 +96,9 @@
     "semantic_hash": ""
   },
   "game/index.html": {
-    "mtime": 1797633337.2621276,
-    "seen": 1797633794.795161,
-    "ast_hash": "0e86ccb070b7c78917b496bcdfda54c1",
+    "mtime": 1797634973.9764628,
+    "seen": 1797635154.1002293,
+    "ast_hash": "8a9a495ce874677f4aa533cf19a958d3",
     "semantic_hash": ""
   },
   "tests/e2e/altar_cons.cjs": {
@@ -120,9 +120,9 @@
     "semantic_hash": ""
   },
   "tests/e2e/carry.cjs": {
-    "mtime": 1797633297.1048446,
-    "seen": 1797633794.7951345,
-    "ast_hash": "ee62d4f80ba22105715574062a4f9813",
+    "mtime": 1797634895.1708264,
+    "seen": 1797635154.1002064,
+    "ast_hash": "a35b99d49f0bbd6c252b11b4edb10cda",
     "semantic_hash": ""
   },
   "tests/e2e/death.cjs": {
@@ -138,9 +138,9 @@
     "semantic_hash": ""
   },
   "tests/e2e/run.sh": {
-    "mtime": 1797625426.1787937,
-    "seen": 1797626660.063436,
-    "ast_hash": "817501d8101d839c8c3a0055d6778760",
+    "mtime": 1797634895.1586819,
+    "seen": 1797635154.1002135,
+    "ast_hash": "b89b83adb1eda5cee8b3d637e8cbeb74",
     "semantic_hash": ""
   },
   "tests/e2e/short_layout.cjs": {
@@ -174,9 +174,9 @@
     "semantic_hash": ""
   },
   "tests/e2e/expect/carry.txt": {
-    "mtime": 1797633297.105001,
-    "seen": 1797633794.7951684,
-    "ast_hash": "053ee5da055794333a0981169c5db9a1",
+    "mtime": 1797634895.1708264,
+    "seen": 1797635154.1002357,
+    "ast_hash": "408f901442f7c0ee715e682394e95221",
     "semantic_hash": ""
   },
   "tests/e2e/expect/death.txt": {

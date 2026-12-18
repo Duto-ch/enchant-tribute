@@ -99,7 +99,7 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);w
 #view.close #labels,#view.close #top,#view.close #gCons,#view.close #hint{display:none}
 #view.close #gBar{bottom:72px}
 /* touch screens: a floor tap below the screen's middle walks there; one small button does what Space does (or F, when that is what the prompt offers) */
-#tAct{position:absolute;z-index:3;left:10px;bottom:10px;display:none;font:13px/1 var(--f);padding:8px 10px;min-height:0}
+#tAct{position:absolute;z-index:3;left:50%;bottom:72px;transform:translateX(-50%);display:none;font:13px/1 var(--f);padding:8px 10px;min-height:0}
 #view.touch #tAct{display:block}
 #view.close #tAct,#view.modal #tAct{display:none}
 #gui > #gItem{position:absolute;width:260px;transform:translateX(-50%);display:flex;flex-direction:column;background:none;border:0;box-shadow:none;padding:0;max-height:calc(100% - 72px);overflow:hidden auto}
@@ -114,6 +114,7 @@ nav h2{margin:0;font-size:20px;color:var(--hi)}nav h2 small{font-size:14px;color
 #menuB{position:absolute;z-index:3;right:10px;bottom:10px;display:none;width:40px;height:40px;min-height:0;padding:0;place-items:center}   /* gear: opens the Esc menu */
 #menuB svg{display:block}
 #view:not(.close):not(.modal) #menuB{display:grid}
+#view.touch #menuB{top:calc(var(--top,64px) + 14px);bottom:auto}   /* touch: under the top panel, on the right */
 .grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .grp>span{color:var(--dim)}
 button{font:16px/1.2 var(--f);color:var(--ink);background:var(--wine);border:2px solid #000;border-radius:0;box-shadow:inset 2px 2px 0 var(--wineH),inset -2px -2px 0 var(--wineD),var(--ab,0 0 #0000);padding:6px 12px;min-height:44px;cursor:pointer}
@@ -1616,6 +1617,7 @@ const setAct = t => { const ls = [].concat(t), key = ls.join('\n'); if (key !== 
 // ---------- loop
 // the diorama camera looks down about 16° (was ~6°): a higher angle flattens the room's depth
 const v = new THREE.Vector3(), dioPos = new THREE.Vector3(0, 5.6, 11.1), dioAt = new THREE.Vector3(0, 2.3, -1);
+const _heroP = new THREE.Vector3();
 let cy = ceilY(1), lastT = 0, panX = 0, panY = 0, panZ = 0, backK = 0; const _pan = new THREE.Vector3();
 function frame(t) {
   requestAnimationFrame(frame);
@@ -1691,7 +1693,12 @@ function frame(t) {
     if (cuE > 0 && cuSt) { camera.position.lerp(cuPosS, cuE); baseAt.lerp(cuAtS, cuE); }
     if (zpT >= 0) { zpT += dt; const f = zpT / .4; if (f >= 1 || reduce) zpT = -1; else camera.position.lerp(baseAt, .12 * Math.sin(Math.PI * f)); }   // 대성공 window: each 부여 punches the camera in and back out once
     camera.lookAt(baseAt);
-    const ox = cuOffS[0] * cuE, oy = cuOffS[1] * cuE;   // slide the picture so the station sits in the free rect
+    let ox = cuOffS[0] * cuE, oy = cuOffS[1] * cuE;   // slide the picture so the station sits in the free rect
+    if (view.classList.contains('port') && hero.visible && cuE < 1) {   // portrait (phones): slide the picture so the character stands a third of the way up the screen
+      if (camera.view?.enabled) camera.clearViewOffset();
+      camera.updateMatrixWorld(); _heroP.set(hero.position.x, hero.position.y + hero.scale.y / 2, hero.position.z).project(camera);
+      oy += ((1 - _heroP.y) / 2 - 2 / 3) * view.clientHeight * (1 - cuE);
+    }
     if (ox || oy) camera.setViewOffset(view.clientWidth, view.clientHeight, ox, oy, view.clientWidth, view.clientHeight);
     else if (camera.view?.enabled) camera.clearViewOffset();
   } else {
@@ -1715,6 +1722,7 @@ function frame(t) {
       state.near = cuK < .05 ? best : null;
     } else if (!state.close) state.near = null;
     const ft = state.close ? '' : fText(state.near); actF = !!ft; $('tAct').disabled = !(ft || state.near);
+    if (view.classList.contains('touch')) { const gc = $('gCons'); if (gc.offsetParent) $('tAct').style.bottom = (view.getBoundingClientRect().bottom - gc.getBoundingClientRect().top + 8) + 'px'; }   // just above the consumable slots
     if (state.close) { act.hidden = false; act.classList.add('back'); setAct('Esc 돌아가기'); }
     else if (ft || state.near) {
       const verb = carried != null && {shelf: 'Space 보관', statue: 'Space 상납'}[state.near] || 'Space 살펴보기';   // carrying: the shelf and the tribute window take it

@@ -28,7 +28,7 @@
       ambBus = ac.createGain(); ambBus.gain.value = 0; ambBus.connect(out);
       noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
       const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-      ambience(); apply();
+      ambience(); music(); apply();
     }
     if (ac.state === 'suspended' && !document.hidden) ac.resume();
   }
@@ -105,7 +105,7 @@
   // the room: a low, breathing wind (modelled on a reference space ambience, lowered to 150 Hz).
   // It is rendered once, offline, into a 48 s stereo loop: every period in it divides 48 s and every noise buffer is 48 s long,
   // so after one settling pass the signal repeats exactly, and the second pass loops with no seam.
-  const AMB_L = 48, AMB_SR = 24000, AMB_RMS = .0084;   // 12% of the level first previewed (30%, then 2.5x quieter, both asked for); the menu slider scales it further
+  const AMB_L = 48, AMB_SR = 24000, AMB_RMS = .0059;   // 8.4% of the level first previewed (30%, 2.5x quieter, then x.7 under the music, all asked for); the menu slider scales it further
   function buildAmb(oc) {
     const L = AMB_L, sr = oc.sampleRate, n = L * sr, q = f => Math.max(1, Math.round(f * L)) / L;   // q: snap a frequency to the loop's grid
     const base = 150, sc = base / 443, cents = 400, bp = 24;   // the hum's centre, its breathing glide (±4 semitones) and one breath (24 s)
@@ -147,6 +147,16 @@
     for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); for (let i = 0; i < n; i++) d[i] *= k; }
     s.buffer = buf; s.loop = true; g.gain.setValueAtTime(0, ac.currentTime); g.gain.linearRampToValueAtTime(1, ac.currentTime + 4);   // fade in over 4 s
     s.connect(g).connect(ambBus); s.start(); window.sfx.amb = true;
+  }
+  // the room's music: a dark fingerpicked guitar (made with ACE-Step, cut into a seamless 114.3 s loop), over the wind on the same slider
+  const MUSIC_GAIN = .15;   // the file averages -17 dBFS; x.15 sits it near -33, under the effects
+  async function music() {
+    try {
+      const buf = await ac.decodeAudioData(await (await fetch('audio/room_guitar.ogg')).arrayBuffer());
+      const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf; s.loop = true;   // the loop's ends were matched when it was cut, so it wraps without a seam
+      g.gain.setValueAtTime(0, ac.currentTime); g.gain.linearRampToValueAtTime(MUSIC_GAIN, ac.currentTime + 4);
+      s.connect(g).connect(ambBus); s.start(); window.sfx.music = true;
+    } catch (e) {}   // shortcut: Ogg Vorbis only; a browser that cannot decode it plays the wind alone. Add an .m4a copy if that matters.
   }
 
   // interaction (UI click, close-up open/close, pick up/put down): one short, round "턱." of soft wood,

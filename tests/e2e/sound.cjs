@@ -17,7 +17,8 @@ const {chromium} = require('playwright');
   console.log('crit bgm', await p.evaluate(async () => { const w = ms => new Promise(r => setTimeout(r, ms)), r = [];
     await w(9100); let g = __gains; sfx('critBgm'); r.push(__gains > g); g = __gains; sfx('critBgm'); r.push(__gains === g);   // plays; a second inside 9 s does not
     sfx('critEnd'); r.push(__fade === 1); g = __gains; await w(60); sfx('critBgm'); r.push(__gains > g); sfx('critEnd'); return r.join(); }));   // cut at the window's end; the next 대성공 starts it again
-  await p.waitForFunction(() => window.sfx.amb, null, {timeout: 120000}); console.log('amb ready');   // the wind loop rendered offline and started
+  await p.waitForFunction(() => window.sfx.amb, null, {timeout: 120000}); console.log('amb ready');
+  await p.waitForFunction(() => window.sfx.music, null, {timeout: 60000}); console.log('music ready');   // the guitar loop fetched, decoded and started   // the wind loop rendered offline and started
   await p.keyboard.press('Escape'); await p.waitForTimeout(200);
   await p.click('#mute'); await p.fill('#sfxVol', '30');
   await p.reload({waitUntil: 'networkidle'}); await p.waitForTimeout(1000);

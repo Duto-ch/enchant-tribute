@@ -1,17 +1,17 @@
-# Graph Report - enchant-tribute  (2026-12-17)
+# Graph Report - enchant-tribute  (2026-12-18)
 
 ## Corpus Check
-- 41 files · ~69,152 words
+- 41 files · ~69,318 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 3 file(s) not represented in the graph (top: (none) 2, .orig 1)
 
 ## Summary
-- 503 nodes · 932 edges · 22 communities (18 shown, 4 thin omitted)
+- 504 nodes · 934 edges · 22 communities (18 shown, 4 thin omitted)
 - Extraction: 93% EXTRACTED · 6% INFERRED · 1% AMBIGUOUS · INFERRED: 55 edges (avg confidence: 0.86)
 - Token cost: 277,964 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `6732631c`
+- Built from commit: `0ddbc601`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -50,9 +50,9 @@
 10. `_play_stage()` - 14 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `TARGETS (stage target table)` --semantically_similar_to--> `TARGETS`  [INFERRED] [semantically similar]
-  game/index.html → game/rules.js
 - `floorT() new-option tier floor` --semantically_similar_to--> `tierFloor()`  [INFERRED] [semantically similar]
+  game/index.html → game/rules.js
+- `TARGETS (stage target table)` --semantically_similar_to--> `TARGETS`  [INFERRED] [semantically similar]
   game/index.html → game/rules.js
 - `마법 부여 이름 규칙` --conceptually_related_to--> `마법 부여`  [INFERRED]
   docs/naming.md → README.md
@@ -84,7 +84,7 @@ Nodes (29): apply_revelation(), calibrate(), rate(), compare(), enchant_item(), 
 
 ### Community 2 - "Game 규칙 엔진"
 Cohesion: 0.08
-Nodes (11): floorT() new-option tier floor, count(), Game, iga(), jailPrice(), mode(), optBase(), rng() (+3 more)
+Nodes (10): floorT() new-option tier floor, count(), Game, iga(), jailPrice(), mode(), rng(), shopPrice() (+2 more)
 
 ### Community 3 - "frame() render loop"
 Cohesion: 0.06
@@ -92,7 +92,7 @@ Nodes (36): blocked() furniture collision (BLOCK_R/BLOCK_C), brickT() brick wall
 
 ### Community 4 - "플레이 UI"
 Cohesion: 0.06
-Nodes (40): start(), dissolveOut(), fxOf(), modal(), render(), revOut(), stageLog(), tierFx() (+32 more)
+Nodes (41): start(), dissolveOut(), fxOf(), modal(), render(), revOut(), stageLog(), tierFx() (+33 more)
 
 ### Community 5 - "window.room API (hooks for play.js)"
 Cohesion: 0.08
@@ -143,8 +143,8 @@ Cohesion: 1.00
 Nodes (3): 별똥별 파편, 유니크 옵션, 별의 속삭임
 
 ### Community 19 - "sfx.js"
-Cohesion: 0.36
-Nodes (7): ambience(), buildAmb(), chuck(), noise(), opt(), tone(), wake()
+Cohesion: 0.33
+Nodes (8): ambience(), buildAmb(), chuck(), music(), noise(), opt(), tone(), wake()
 
 ## Ambiguous Edges - Review These
 - `잡음` → `정화의 촛불`  [AMBIGUOUS]
@@ -185,7 +185,7 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `하드 모드 디버프` be split into smaller, more focused modules?**
   _Cohesion score 0.1032258064516129 - nodes in this community are weakly interconnected._
 - **Why does `frame() render loop` connect `frame() render loop` to `window.room API (hooks for play.js)`?**
-  _High betweenness centrality (0.057) - this node is a cross-community bridge._
+  _High betweenness centrality (0.056) - this node is a cross-community bridge._
 
 ### Low-confidence Hints
 _AMBIGUOUS edges — the extractor was unsure. Verify before acting on these._

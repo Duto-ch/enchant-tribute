@@ -3,3 +3,4 @@
 ^ERRORS: none$
 ^amb ready$
 ^crit bgm true,true,true,true$
+^music ready$

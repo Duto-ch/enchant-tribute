@@ -206,7 +206,7 @@ output{font:16px/1.2 var(--f);min-width:3.2em;color:var(--hi)}
     <h2>메뉴 <small>Esc</small></h2>
     <div class="grp"><span>스테이지</span><input id="stage" type="range" min="1" max="20" value="1" aria-label="스테이지"><output id="stageO">1</output></div>
     <div class="grp"><span>파괴 확률</span><input id="risk" type="range" min="0" max="80" value="10" aria-label="쌓인 파괴 확률"><output id="riskO">10%</output></div>
-    <div class="grp"><button id="hard" aria-pressed="false">하드 모드</button><button id="tags" aria-pressed="false">이름표</button><button id="fall">천장 낙하 시연</button><button id="vhsB" aria-pressed="true">VHS</button><button id="crtB" aria-pressed="false">CRT</button><button id="guiB" aria-pressed="true">게임 UI</button></div>
+    <div class="grp"><button id="hard" aria-pressed="false">하드 모드</button><button id="tags" aria-pressed="false">이름표</button><button id="fall">천장 낙하 시연</button><button id="vhsB" aria-pressed="false">VHS</button><button id="crtB" aria-pressed="false">CRT</button><button id="guiB" aria-pressed="true">게임 UI</button></div>
     <div class="grp"><span>캐릭터 (RTD)</span><select id="char" disabled aria-label="RTD 캐릭터 고르기"><option>불러오는 중…</option></select></div>
     <div class="grp"><span>효과음</span><input id="sfxVol" type="range" min="0" max="100" value="50" aria-label="효과음 크기"><button id="mute" aria-pressed="false">음소거</button></div>
     <div class="grp"><span>배경음</span><input id="ambVol" type="range" min="0" max="100" value="50" aria-label="배경음 크기"></div>
@@ -1196,8 +1196,8 @@ const glitch = new ShaderPass({
     }`
 });
 glitch.enabled = false; composer.addPass(glitch);
-composer.addPass(vhs); vhs.enabled = true;   // starts with VHS only; the CRT button turns the tube on
-let vhsOn = true;   // the VHS button's state; a glitching item (destroy chance 60%+) also runs the VHS layer, so the glitch looks as designed
+composer.addPass(vhs); vhs.enabled = false;   // starts with neither VHS nor CRT; the menu buttons turn them on
+let vhsOn = false;   // the VHS button's state; a glitching item (destroy chance 60%+) also runs the VHS layer, so the glitch looks as designed
 // CRT look: curved glass, each row blurred sideways only, scanlines whose lit beam widens on bright pixels, an RGB aperture mask
 // (off on phones: on small screens it mostly darkens), a soft glow round bright parts, dark rounded edges.
 // It is the last step and draws at full screen resolution. Rows are sampled at their game pixel's centre, so nothing bleeds up or down;

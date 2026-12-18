@@ -27,7 +27,7 @@ const SP = require('path').join(__dirname, 'out') + '/'; require('fs').mkdirSync
   await p.keyboard.press('Escape'); await p.waitForTimeout(200);
   console.log('esc with select focused -> menu', await p.isVisible('#menu'));
   await p.keyboard.press('Escape'); await p.click('#crtB'); await p.waitForTimeout(200);
-  console.log('crt toggled off:', await p.evaluate(() => !document.getElementById('view').classList.contains('crt')));
+  console.log('crt toggled on:', await p.evaluate(() => document.getElementById('view').classList.contains('crt')));   // CRT starts off now
   await p.click('#menuX'); await p.waitForTimeout(200); console.log('계속하기 -> menu', await p.isVisible('#menu'));
   // close-up: Esc goes back, no menu
   await p.evaluate(() => { __d.hero.position.set(0, 0, 1.6); }); await p.waitForTimeout(300); await p.keyboard.press('Space'); await p.waitForTimeout(1200);

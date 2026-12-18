@@ -287,13 +287,14 @@ function modal() {
 const doomed = () => g.phase === 'play' && !g.altar && !g.floor.length && !g.storage.length && !g.forgive
   && !g.slots?.some(c => c.kind === '장비' && c.n < c.max && g.G >= g.price(c))
   && g.total() < g.target * (g.canUse('면죄부') ? .85 : 1);
+let enchAt = -1e9;
 const ACT = {
   begin() { intro = false; },
   take(d) { if (room.held() != null || !g.take(+d.id)) return; render(); room.hold(+d.id); },
   untribute(d) { if (room.held() != null || !g.untribute(+d.id)) return; sfx('untribute'); render(); room.hold(+d.id); },   // taken back out of the tribute pile, into the hands   // render first: the hold needs the new floor sprite
   sel: d => { g.sel = g.sel === d.o ? null : d.o; },
   enchant() {
-    if (S.sel !== 'altar') return;
+    if (S.sel !== 'altar' || performance.now() - enchAt < 300) return; enchAt = performance.now();   // one enchant per 0.3 s: mashing the button no longer fires a burst
     const lv = fxOf(g.altar).lv, before = {...g.altar.opts}, beforeR = {...g.altar.roll}, cu = g.critUntil; room.swing(); const r = g.enchant();
     const it = g.altar, f = it && fxOf(it);
     sfx({fail: 'fail', saved: 'saved', destroyed: 'break'}[r]);

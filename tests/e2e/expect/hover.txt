@@ -3,7 +3,6 @@
 ^hover statue +-> statue$
 ^hover shelf +-> shelf$
 ^hover bench +-> bench$
-^hover debris +-> debris$
 ^hover door +-> door$
 ^hover relic +-> relic$
 ^hover ghost +-> ghost$

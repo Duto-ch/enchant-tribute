@@ -1,6 +1,6 @@
 const {chromium} = require('playwright');
 const SP = require('path').join(__dirname, 'out') + '/'; require('fs').mkdirSync(SP, {recursive: true});
-const W = {altar: [0, 1, .4], statue: [4.1, 1.2, -4.6], shelf: [-5.7, 1.5, -.8], bench: [5.2, 1, .9], debris: [-4.3, .2, 3], door: [0, 2, -4.8], relic: [-3.9, 1.5, -4.7], ghost: null};   // the merchant wanders: her spot is read live
+const W = {altar: [0, 1, .4], statue: [4.1, 1.2, -4.6], shelf: [-5.7, 1.5, -.8], bench: [5.2, 1, .9], door: [0, 2, -4.8], relic: [-3.9, 1.5, -4.7], ghost: null};   // the merchant wanders: her spot is read live
 (async () => {
   const b = await chromium.launch({args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader']});
   const errs = [];
@@ -45,7 +45,7 @@ const W = {altar: [0, 1, .4], statue: [4.1, 1.2, -4.6], shelf: [-5.7, 1.5, -.8],
     await p.mouse.click(900, 650); await p.waitForTimeout(1500);
     console.log('floor click: close', await p.evaluate(() => __d.state.close), 'hero', await p.evaluate(() => [__d.hero.position.x.toFixed(2), __d.hero.position.z.toFixed(2)]));
     // click a station then press a key: walk cancelled
-    const [dx, dy] = await p.evaluate(a => __d.scr(...a), W.debris);
+    const [dx, dy] = await p.evaluate(a => __d.scr(...a), W.bench);   // the debris pile is scenery now
     await p.mouse.click(dx, dy); await p.waitForTimeout(150); await p.keyboard.down('KeyD'); await p.waitForTimeout(200); await p.keyboard.up('KeyD'); await p.waitForTimeout(2500);
     console.log('click then key: goal', await p.evaluate(() => __d.goal), 'close', await p.evaluate(() => __d.state.close));
     await p.close();

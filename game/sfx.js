@@ -3,7 +3,7 @@
 // Volume and mute live in the Esc menu (#sfxVol, #ambVol, #mute) and are saved in localStorage.
 (() => {
   const KEY = 'room-sfx';
-  let set = {vol: .8, amb: 1, mute: false};
+  let set = {vol: .5, amb: .5, mute: false};   // first-run defaults: both sliders at 50
   try { Object.assign(set, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(set)); } catch (e) {} };
 

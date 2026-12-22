@@ -7,3 +7,4 @@
 ^crit show: ran true \| button within 2 px true \| over true$
 ^price 9,870 to 1.02만 stays between: 1\.02만G$
 ^ERRORS: none
+^phone mash: 10/10 taps enchanted \| button within 3 px true \| foil critFoil \| word 0$

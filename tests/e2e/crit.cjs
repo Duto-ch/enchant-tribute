@@ -41,6 +41,18 @@ const SP = require('path').join(__dirname, 'out') + '/'; require('fs').mkdirSync
     let v = 9870, bad = ''; const real = game.value, set = x => { v = x; dispatchEvent(new Event('room-sel')); }, wait = ms => new Promise(r => setTimeout(r, ms)); game.value = () => v; set(9870); await wait(1500); set(10200);
     for (const t = performance.now(); performance.now() - t < 1500; await new Promise(requestAnimationFrame)) { const s = document.querySelector('#pAVal b').textContent, n = parseFloat(s.replace(/,/g, '')) * (s.includes('만') ? 1e4 : 1); if (n < 9870 || n > 10200) bad ||= s; }
     game.value = real; return bad || document.querySelector('#pAVal b').textContent; }));
+  // phone: mashing 부여 through a 대성공 (options wrap, the camera punches in) must not move the button from under the finger
+  const q = await b.newPage({viewport: {width: 390, height: 844}, hasTouch: true, isMobile: true}); q.on('pageerror', e => console.log('PAGEERR ' + e.message));
+  await q.goto('http://localhost:8765/dbg.html', {waitUntil: 'networkidle'}); await q.waitForTimeout(800); await q.evaluate(() => document.querySelector('[data-a=begin]').click()); await q.waitForTimeout(400);
+  await q.evaluate(() => { room.onPlace(game.floor[0].id); dispatchEvent(new Event('room-sel')); __d.hero.position.set(0, __d.hero.position.y, 1.6); }); await q.waitForTimeout(300); await q.keyboard.press('Space'); await q.waitForTimeout(2000);
+  const o = await q.evaluate(() => {
+    const at = () => { const r = document.querySelector('#gItem [data-a=enchant]').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, o = at(), go = game.enchant.bind(game);
+    game.successRate = () => 1; window.N = window.far = 0; game.enchant = () => { N++; game.altar.p = 0; return go(); };
+    const f = () => { const c = at(); far = Math.max(far, Math.abs(c[0] - o[0]), Math.abs(c[1] - o[1])); requestAnimationFrame(f); }; f();
+    game.critUntil = game.clock() + 5000; room.critFx(5000); return o;
+  });
+  for (let i = 0; i < 10; i++) { await q.touchscreen.tap(...o); await q.waitForTimeout(330); }
+  console.log('phone mash:', await q.evaluate(() => `${N}/10 taps enchanted | button within 3 px ${far <= 3}`), '| foil', await q.evaluate(() => getComputedStyle(document.querySelector('#gItem [data-a=enchant]'), '::after').animationName), '| word', await q.locator('#critWord').count());
   console.log('ERRORS:', errs.join('\n') || 'none');
   await b.close();
 })();

@@ -182,7 +182,8 @@ function render() {
       if (b && optFx.cls === 'smash') { const ul = gi.querySelector('.gOpts'); ul.classList.remove('jolt'); void ul.offsetWidth; ul.classList.add('jolt'); setTimeout(() => ul.classList.remove('jolt'), 400); }   // 대성공: the list jolts as the slot lands
       optFx = null; }
     $('pANote').innerHTML = it?.mustEnchant ? '<p class="warn">보관함에서 꺼낸 아이템: 한 번 부여해야 상납할 수 있습니다</p>' : it ? '<p class="dim">다 되면 F로 들어 상납 창구나 보관 선반으로 가져가세요</p>' : '';
-    gi.querySelector('.gAct').innerHTML = `<button data-a="enchant" ${it && g.canEnchant() && called ? '' : 'disabled'}>${it && g.maxed(it) ? '더 오를 수 없음' : '부여'}</button>`;
+    const act = gi.querySelector('.gAct'), ah = `<button data-a="enchant" ${it && g.canEnchant() && called ? '' : 'disabled'}>${it && g.maxed(it) ? '더 오를 수 없음' : '부여'}</button>`;
+    if (act.was !== ah) act.innerHTML = act.was = ah;   // kept while it stays the same: a new button under a finger would lose the tap
     if (called && !wasCalled) pop(gi); wasCalled = called;
   }
   // consumables, relics, revelations

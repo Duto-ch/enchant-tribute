@@ -1965,14 +1965,81 @@ function updatePlace(dt) {
 const critG = new THREE.Group(), critHalo = new THREE.Sprite(fxMat(FXT.glow, 0xffffff)), critSp = [];
 critHalo.scale.setScalar(1.35); critHalo.position.z = -.1; critG.add(critHalo); critG.visible = false; room.add(critG);
 for (let i = 0; i < 30; i++) { const s = new THREE.Sprite(fxMat(FXT.star, 0xffffff)); s.userData = {per: .3 + Math.random() * .4, ph: i / 30, n: null}; critG.add(s); critSp.push(s); }
+// 대성공 fireball around the item: a wire sphere closes in, catches fire and swirls; a beam falls on it, lightning jumps off it, fire and smoke roll along the floor.
+// One camera-facing quad and one shader, in pixel-art cells and few colour steps; uv is in room units from the item's centre
+const fireU = {uT: {value: 0}, uA: {value: 0}, uHit: {value: 0}, uGr: {value: -.95}, uR: {value: 1}};
+const fireM = new THREE.Mesh(new THREE.PlaneGeometry(13, 7), new THREE.ShaderMaterial({uniforms: fireU, transparent: true, depthTest: false, depthWrite: false, toneMapped: false,
+  blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+  vertexShader: 'varying vec2 vP; void main() { vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+  fragmentShader: `varying vec2 vP; uniform float uT, uA, uHit, uGr, uR;
+float h1(float n) { return fract(sin(n * 127.1) * 43758.5453); }
+float h2(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
+float fbm(vec2 p) { return vn(p) * .53 + vn(p * 2.1 + 7.) * .27 + vn(p * 4.3 + 3.) * .2; }
+vec3 fire(float h) { h = floor(clamp(h, 0., 1.) * 7.) / 7.; return h < .15 ? vec3(.07, .004, .006) : h < .3 ? vec3(.2, .009, .006) : h < .45 ? vec3(.46, .028, .006) : h < .6 ? vec3(.75, .1, .008) : h < .75 ? vec3(.95, .26, .02) : h < .9 ? vec3(1., .5, .07) : vec3(1.1, .85, .32); }
+// a jagged bolt from a to b that jumps to a new shape 12 times a second; some of the time it is not there
+float bolt(vec2 p, vec2 a, vec2 b, float id) {
+  float k = floor(uT * 12. + id * 3.7); if (h1(k + id * 17.) < .35) return 0.;
+  vec2 d = b - a; float L = length(d), u = clamp(dot(p - a, d) / (L * L), 0., 1.), s = dot(p - a, vec2(-d.y, d.x) / L);
+  float o = ((vn(vec2(u * 7., k + id * 9.)) - .5) * .75 + (vn(vec2(u * 24., k * 1.7 + id)) - .5) * .28) * sin(u * 3.14) * L * .5;
+  float e = abs(s - o), w = mix(.05, .022, u), v = step(e, w) + .32 * step(e, w * 3.);
+  float o2 = o + (u - .45) * L * .5 + (vn(vec2(u * 15., k + 31. + id)) - .5) * .3; if (u > .45) v = max(v, .7 * step(abs(s - o2), .02) * step(u, .85));   // a fork
+  float past = length(p - (a + d * u)) - e; return u > 0. && u < 1. ? v : 0. * past;
+}
+void main() {
+  vec2 p = floor(vP / .034 + .5) * .034; float t = uT, R = uR * (1. + .05 * sin(t * 9.) + uHit * .2), r = length(p) / R, an = atan(p.y, p.x);
+  float wire = 1. - smoothstep(.22, .5, t), lit = smoothstep(.18, .42, t), full = smoothstep(.36, .6, t); vec3 c = vec3(0); float A = 0.;
+  // smoke behind it all: blue on the left, orange on the right
+  float gy = p.y - uGr, ax = abs(p.x), roll = smoothstep(ax - .6, ax + .4, (t - .3) * 8.) * full;
+  if (gy > -.3 && gy < 2.4 && roll > 0.) {
+    float n = fbm(vec2(p.x * 1.1 - sign(p.x) * t * 1.3, p.y * 1.5 - t * .5)), m = n + min(gy, 0.) * 2. - max(gy, 0.) * .3 - smoothstep(1.2, 2.3, gy) * .6 - .06 - .25 * smoothstep(3.5, 6., ax) - .3 * (1. - smoothstep(.5, 1.6, ax));
+    float q = floor(clamp(m * 3.2, 0., 1.) * 4.) / 4. * roll; vec3 sc = p.x < 0. ? mix(vec3(.05, .09, .2), vec3(.32, .5, .85), q) : mix(vec3(.22, .05, .02), vec3(1., .36, .1), q);
+    c = sc * q * .75; A = q * .6;
+  }
+  // beam from above
+  if (p.y > 0. && ax < .9) {
+    float w = .2 + .06 * sin(t * 23.) + uHit * .2, n = fbm(vec2(p.x * 7., p.y * 2. + t * 9.)), b = (1. - smoothstep(w * .4, w * 2.2, ax + (n - .5) * .3)) * full; b = floor(b * 4.) / 4.;
+    c += mix(vec3(.7, .12, .02), vec3(.35, .5, .95), b) * b * (.3 + n * .7); A = max(A, b * .5);
+  }
+  // the wire sphere it starts as
+  if (wire > 0. && r < 1.12) {
+    float z = sqrt(max(0., 1. - r * r)), lo = atan(p.x / R, z) + t * 3., la = asin(clamp(p.y / R, -1., 1.));
+    float g = max(step(.86, fract(lo * 2.6 + la * .8)), step(.86, fract(la * 3.4))) * step(r, 1.), rim = 1. - smoothstep(.0, .09, abs(r - 1.)), open = step(.0, t * 15. - abs(an));
+    c += (vec3(.8, .2, .03) * g * .7 + vec3(1., .5, .14) * rim + vec3(.9, .2, .02) * .5 * (1. - r) * step(r, 1.)) * wire * open;
+  }
+  // the fire: noise wound into a spiral, tongues flung off the rim
+  if (lit > 0. && r < 2.2) {
+    float tw = t * 3.2 + 2.6 / (r + .35), cs = cos(tw), sn = sin(tw); vec2 q = mat2(cs, -sn, sn, cs) * p;
+    float n = fbm(q * vec2(2.6, 5.2) + 11.), f = 1. - abs(2. * fbm(vec2(an * 1.6 + r * 2.4 - t * 4., r * 5. - t * 1.5) + 5.) - 1.);
+    float edge = 1.02 + (n - .42) * 1.1 + max(0., p.y) * .12, body = 1. - smoothstep(edge - .22, edge + .06, r);
+    float arms = .5 + .5 * sin(an * 5. + 5.5 / (r + .3) + t * 7. + n * 3.), h = (.1 + .62 * arms * n + .42 * pow(f, 4.) + .8 * pow(max(0., 1. - r), 2.2) + uHit * .2) * body * lit;
+    if (h > .1) { vec3 fc = fire(h); float a = min(1., body * 1.4) * lit * .94; c = c * (1. - a) + fc * a; A = A + a * (1. - A); }
+  }
+  // fire along the floor
+  if (gy > -.35 && gy < 1.1) {
+    float n = fbm(vec2(p.x * 3.2 - sign(p.x) * t * 2.4, p.y * 3. - t * 4.)), hh = (.2 + .5 * exp(-ax * .55) + uHit * .25) * roll, fl = (hh * (.35 + n * 1.5) - max(gy, 0.)) / max(hh, .01);
+    float h = clamp(fl, 0., 1.) * roll * smoothstep(-.1, .1, gy + (n - .5) * .4) * (1. - smoothstep(4., 6.2, ax));
+    if (h > .12) { vec3 fc = fire(.12 + h * .6); float a = min(.9, h * 1.6); c = c * (1. - a) + fc * a; A = A + a * (1. - A); }
+  }
+  // lightning: blue upward and left, orange along the right
+  float B = max(max(bolt(p, vec2(-.5, .6), vec2(-2.6, 2.3), 1.), bolt(p, vec2(.5, .7), vec2(2.1, 2.5), 2.)), max(bolt(p, vec2(5.2, 2.6), vec2(2.2, uGr), 3.), max(bolt(p, vec2(-.9, 0.), vec2(-4.6, uGr + .2), 4.), bolt(p, vec2(-.8, .35), vec2(.75, .5), 5.)))) * full;
+  float O = max(bolt(p, vec2(.8, .1), vec2(5., 1.1), 6.), bolt(p, vec2(.7, -.3), vec2(4.2, uGr + .1), 7.)) * full;
+  c = mix(c, vec3(.06, .2, 1.) * (.4 + B) + vec3(.45, .5, .2) * step(.9, B), min(1., B * 1.4)); c = mix(c, vec3(1., .2, .02) * (.4 + O) + vec3(.1, .4, .12) * step(.9, O), min(1., O * 1.4)); A = max(A, max(B, O) * .8);
+  // embers thrown up
+  for (int i = 0; i < 3; i++) { float fi = float(i); vec2 g = p * (2.2 + fi) + vec2(sin(t + fi) * .3, -t * (2. + fi)), id = floor(g), o = vec2(h2(id + fi), h2(id + 9. + fi)) * .7 + .15, d = abs(fract(g) - o);
+    if (h2(id + 40.) > .72) { float e = step(max(d.x, d.y), .045 + .02 * fi) * full * (1. - smoothstep(1.5, 4.5, length(p))); c += vec3(1., .3, .04) * e; A = max(A, e); } }
+  vec2 fade = 1. - smoothstep(vec2(5.2, 2.9), vec2(6.4, 3.5), abs(p)); float k = uA * fade.x * mix(1., fade.y, step(.9, ax));
+  gl_FragColor = vec4(c * k, A * k);
+}`}));
+fireM.renderOrder = -1; fireM.visible = false; fireM.frustumCulled = false; room.add(fireM);
 const ITEM_TINT = item.material.color.clone(); let critT = -1, critEnd = 0, critMap = null, bncT = -1, zpT = -1; const critBase = new THREE.Vector2();
-// 대성공 window: the item's own picture turns rainbow (stepped bands sweeping up over its pixels, its light and dark kept)
+// 대성공 window: the item's own picture turns white-hot gold (stepped bands sweeping up over its pixels, its light and dark kept)
 const critU = {uCrit: {value: 0}, uT: {value: 0}};
 item.material.onBeforeCompile = sh => { Object.assign(sh.uniforms, critU);
   sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform float uCrit, uT;\nvoid main() {').replace('#include <alphatest_fragment>', `#include <alphatest_fragment>
 #ifdef USE_MAP
   if (uCrit > 0.) { float l = dot(diffuseColor.rgb, vec3(.3, .59, .11)), h = fract(floor((vMapUv.x * .5 + vMapUv.y) * 8.) / 8. - floor(uT * 10.) / 10. * .7);
-    vec3 rb = clamp(abs(mod(h * 6. + vec3(0., 4., 2.), 6.) - 3.) - 1., 0., 1.); diffuseColor.rgb = mix(diffuseColor.rgb, rb * (.4 + 1.2 * l), uCrit); }
+    vec3 rb = mix(vec3(1., .3, .02), vec3(1., .95, .55), abs(h * 2. - 1.)); diffuseColor.rgb = mix(diffuseColor.rgb, rb * (.4 + 1.2 * l), uCrit); }
 #endif`); };
 item.material.customProgramCacheKey = () => 'critItem'; item.material.needsUpdate = true;
 // 대성공 on the screen itself: rainbow rays behind the panel, '대성공!' and pixel confetti over it, and everything shakes (play.css, #view.critgo); only the 부여 button stays within 2 px, so it can still be mashed
@@ -1980,12 +2047,12 @@ const critBox = (id, html = '') => document.getElementById(id) || $('gui').appen
 function critBurst(n) {
   const p = item.getWorldPosition(new THREE.Vector3()).project(camera), x = (p.x + 1) * 50 + '%', y = (1 - p.y) * 50 + '%';
   view.style.setProperty('--ix', x); view.style.setProperty('--iy', y); view.classList.add('critgo');
-  critBox('critRays'); critBox('critWord', [...'대성공!'].map((c, i) => `<b style="--i:${i}">${c}</b>`).join('')).animate([{scale: 2.2}, {scale: .85}, {scale: 1}], {duration: 260, easing: 'steps(6)'});
+  critBox('critWord', [...'대성공!'].map((c, i) => `<b style="--i:${i}">${c}</b>`).join('')).animate([{scale: 2.2, opacity: 1}, {scale: .85, opacity: 1, offset: .15}, {scale: 1, opacity: 1, offset: .25}, {scale: 1, opacity: 1, offset: .85}, {scale: 1.3, opacity: 0}], {duration: 1000, easing: 'steps(24)'});   // then it clears the view of the fire
   renderer.domElement.animate([{scale: 1.14}, {scale: 1.02}, {scale: 1.05}], {duration: 320, easing: 'steps(8)'});
   const box = critBox('critBits');
   for (let i = 0; i < n; i++) {   // thrown out from the item, then falling
     const b = box.appendChild(document.createElement('i')), a = Math.random() * 6.28, d = 12 + Math.random() * 45, dx = Math.cos(a) * d, dy = Math.sin(a) * d * .7, z = 4 * (1 + Math.floor(Math.random() * 4)), t = `translate(${dx}cqmax,`;
-    b.style.cssText = `width:${z}px;height:${z}px;background:hsl(${Math.random() * 360} 100% 62%)`;
+    b.style.cssText = `width:${z}px;height:${z}px;background:hsl(${Math.random() < .25 ? 205 : 8 + Math.random() * 42} 100% 62%)`;
     b.animate([{transform: 'none'}, {transform: `${t}${dy}cqmax) rotate(180deg)`, offset: .35, easing: 'ease-in'}, {transform: `${t}${dy + 60}cqmax) rotate(720deg)`}], {duration: 900 + Math.random() * 900, easing: 'cubic-bezier(0,.7,.4,1)'}).onfinish = () => b.remove();
   }
 }
@@ -1994,7 +2061,7 @@ function updateCrit(dt) {
   if (critT < 0) return;
   if (item.material.map !== critMap) { critMap = item.material.map; critBase.set(item.scale.x, item.scale.y); }   // a new picture brings its own size
   critT += dt;
-  if (performance.now() >= critEnd && critT > 1.1) { critT = -1; bncT = -1; critU.uCrit.value = 0; critG.visible = false; item.material.rotation = 0; view.classList.remove('critgo'); item.material.color.copy(ITEM_TINT); item.scale.set(critBase.x, critBase.y, 1); return; }
+  if (performance.now() >= critEnd && critT > 1.1) { critT = -1; bncT = -1; critU.uCrit.value = 0; critG.visible = fireM.visible = false; altarL.color.copy(runeM.color); item.material.rotation = 0; view.classList.remove('critgo'); item.material.color.copy(ITEM_TINT); item.scale.set(critBase.x, critBase.y, 1); return; }
   critU.uT.value = critT; critU.uCrit.value = Math.max(0, Math.min(1, critT / .25, (critEnd - performance.now()) / 300));
   let sx = 1, sy = 1;   // two hops (.5 s, .4 s): squashed at each push-off, stretched in the air, a last squash on landing
   for (const [t0, d, h] of [[0, .5, .45], [.5, .4, .2]]) {
@@ -2013,13 +2080,15 @@ function updateCrit(dt) {
   item.material.rotation = Math.sin(critT * 38) * .22 * critU.uCrit.value;   // shaking like mad
   const hue = critT * .7 % 1; item.material.color.copy(ITEM_TINT);
   critG.visible = item.visible; critG.position.copy(item.position); critG.scale.setScalar(critBase.y);
-  critHalo.material.color.setHSL(hue, 1, .6); critHalo.material.opacity = .3 + .15 * Math.sin(critT * 9);
+  critHalo.material.color.setHSL(.09, 1, .6); critHalo.material.opacity = .1 + .05 * Math.sin(critT * 9);
+  fireM.visible = item.visible; fireM.position.copy(item.position); fireM.position.y = 1.15 + .12; fireM.quaternion.copy(camera.quaternion);
+  fireU.uT.value = critT; fireU.uR.value = camera.aspect < 1 ? .9 : 1.25; fireU.uHit.value *= Math.exp(-dt * 7); fireU.uA.value = Math.max(0, Math.min(1, (critEnd - performance.now()) / 250));
   for (const s of critSp) {   // sparks that blink somewhere new around the item, each its own colour
     const u = critT / s.userData.per + s.userData.ph, n = Math.floor(u);
-    if (n !== s.userData.n) { s.userData.n = n; const a = Math.random() * 6.28, r = .4 + Math.random() * .8; s.position.set(Math.cos(a) * r, Math.sin(a) * r, .06); s.material.color.setHSL(Math.random(), 1, .65); s.scale.setScalar(.12 + Math.random() * .2); }
+    if (n !== s.userData.n) { s.userData.n = n; const a = Math.random() * 6.28, r = .4 + Math.random() * .8; s.position.set(Math.cos(a) * r, Math.sin(a) * r, .06); s.material.color.setHSL(Math.random() < .3 ? .58 : .04 + Math.random() * .1, 1, .65); s.scale.setScalar(.12 + Math.random() * .2); }
     s.material.opacity = Math.round(Math.sin((u - n) * Math.PI) * 3) / 3;
   }
-  altarL.intensity += 6 + 4 * Math.sin(critT * 9);
+  const zap = Math.floor(critT * 12) % 4 === 0 && critT > .4; altarL.color.set(zap ? 0x7fb4ff : 0xff7a26); altarL.intensity += (7 + 4 * Math.sin(critT * 23) + (zap ? 6 : 0) + fireU.uHit.value * 14) * Math.min(1, critT / .5) * fireU.uA.value;   // the room is lit by the fire, and blue for an instant by the bolts
 }
 // a destroyed item: its altar sprite bursts into 8x8 pixel shards in the room; they fly out, land on the slab or the floor, bounce and fade, with a flare of altar light and dust
 const shards = []; let breakFlash = 0;
@@ -2146,7 +2215,7 @@ const setBench = kinds => benchItems.forEach((o, i) => { o.potion.visible = kind
 window.room = {state, apply, leave: () => closeUp(null), open: closeUp, showOnAltar, setAltarFx, setFloor, setShelf, setRelics, setBench, dropFromAltar: id => dropIds.add(id), kr, icon, codeIcon, SP, loadIcon, CODE_SP, hold, held: () => carried, pos: hero.position, setGuide: id => { guide = id; },
   swing() { if (rtd.c) { rtd.anim = 'atk'; rtd.t0 = performance.now(); } },
   fall: startFall, revive,
-  enchantFx() { if (!reduce) { enchT = 0; if (critT >= 0) { bncT = 0; zpT = 0; critBurst(30); } else { if (stT < 0 || item.material.map !== stMap) { stMap = item.material.map; stBase.set(item.scale.x, item.scale.y); } stT = 0; } } }, critFx, shatterFx};
+  enchantFx() { if (!reduce) { enchT = 0; if (critT >= 0) { bncT = 0; zpT = 0; fireU.uHit.value = 1; critBurst(30); } else { if (stT < 0 || item.material.map !== stMap) { stMap = item.material.map; stBase.set(item.scale.x, item.scale.y); } stT = 0; } } }, critFx, shatterFx};
 dispatchEvent(new Event('room-ready'));
 }
 </script>

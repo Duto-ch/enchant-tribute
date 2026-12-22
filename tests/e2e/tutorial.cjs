@@ -9,7 +9,7 @@ const SP = require('path').join(__dirname, 'out') + '/'; require('fs').mkdirSync
     await p.goto('http://localhost:8765/dbg.html', {waitUntil: 'load', timeout: 60000}); await p.waitForSelector('[data-a=tut]');
     const shot = s => p.screenshot({path: `${SP}tut_${n}_${s}.png`});
     let step = 0;
-    const hint = async rx => { await p.waitForFunction(r => new RegExp(r).test(document.getElementById('pGuide').innerText.replace(/\s+/g, ' ')), rx); console.log(n, ++step, await p.$eval('#pGuide h3', e => e.textContent)); if ([3, 5, 8, 13, 15].includes(step)) { await p.waitForTimeout(700); await shot(step); } };
+    const hint = async rx => { await p.waitForFunction(r => new RegExp(r).test(document.getElementById('pGuide').innerText.replace(/\s+/g, ' ')), rx).catch(async e => { console.log(n, 'STUCK waiting for', rx, await p.evaluate(() => JSON.stringify({hint: document.getElementById('pGuide').innerText, close: __d.state.close, near: __d.state.near, held: room.held(), stage: game.stage, phase: game.phase}))); await shot('stuck'); throw e; }); console.log(n, ++step, await p.$eval('#pGuide h3', e => e.textContent)); if ([3, 5, 8, 13, 15].includes(step)) { await p.waitForTimeout(700); await shot(step); } };
     const tap = (x, y) => touch ? p.touchscreen.tap(x, y) : p.mouse.click(x, y);
     const hit = q => touch ? p.tap(q) : p.click(q);   // p.click is a mouse event: it would turn the touch layout off
     const press = async k => touch ? p.tap('#tAct') : p.keyboard.press(k);
@@ -19,7 +19,7 @@ const SP = require('path').join(__dirname, 'out') + '/'; require('fs').mkdirSync
     await p.waitForTimeout(800); await hit('[data-a=tut]');
     await hint('^1/6 .*(WASD|드래그)');
     if (touch) await tap(o.viewport.width * .85, o.viewport.height * .8); else await p.keyboard.down('KeyA'); await p.waitForFunction(() => /바닥의 장비/.test(document.getElementById('pGuide').innerText)); await p.keyboard.up('KeyA'); await hint('^1/6 .*바닥의 장비');
-    await p.waitForFunction(() => [...__d.floorItems.values()].every(o => o.b >= 1));
+    await p.waitForFunction(() => [...__d.floorItems.values()].every(o => o.b >= 1) && !__d.moveTo); await p.waitForTimeout(1000);   // walk over, camera settled: the item stays where it is tapped
     const [x, y] = await p.evaluate(() => { const o = __d.floorItems.get(game.floor[0].id); return __d.scr(o.s.position.x, o.s.position.y, o.s.position.z); });
     await tap(x, y); await hint('^2/6 .*장비를 든 채');
     await go(0, 1.6); await press('Space'); await hint('^2/6 .*첫 부여는');
@@ -30,7 +30,8 @@ const SP = require('path').join(__dirname, 'out') + '/'; require('fs').mkdirSync
     await go(4.1, -3.7); await press('Space'); await hint('^3/6 .*(모자랍니다|채웠습니다)');
     await p.evaluate(() => { game.target = 1; dispatchEvent(new Event('room-sel')); }); await hint('^3/6 .*채웠습니다'); await hit('[data-a=confirm]');
     await hint('^4/6 '); await hit('[data-a=skip]');
-    await hint('^5/6 .*간수가'); await go(0, -4.2); await press('Space'); await hint('^5/6 .*시약 탁자'); await leave();
+    // no station answers until the camera is back from the window: wait for the door before Space
+    await hint('^5/6 .*간수가'); await go(0, -4.2); await p.waitForFunction(() => __d.state.near === 'door'); await press('Space'); await hint('^5/6 .*시약 탁자'); await leave();
     await hint('^5/6 .*보관 선반'); await hit('[data-f=shelf]'); await p.waitForFunction(() => document.getElementById('pGuide').hidden);
     await p.evaluate(() => { game.stage = 3; game.slots = []; dispatchEvent(new Event('room-sel')); }); await hint('^6/6 .*유령 상인');
     await hit('[data-f=ghost]'); await hint('^6/6 .*여기까지'); await hit('[data-f=end]');

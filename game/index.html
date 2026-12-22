@@ -439,7 +439,8 @@ for (const s of [-1, 1]) { plane(D, H, mat(brickT([5, 3.5])), [s * W / 2, H * 1.
 plane(W, D, mat(floorTex), [0, 0, D], 0, -Math.PI / 2);
 for (const x of [-W / 2 + .2, W / 2 - .2]) for (const z of [-D / 2 + .2]) box(.4, H, .4, mat(stoneTex([1, 8])), [x, H / 2, z]);
 // soft fill high up along the back and side walls, so their upper half is not lost in the dark (the candles sit low)
-for (const [x, z] of [[-3, -D / 2 + 2], [3, -D / 2 + 2], [-W / 2 + 2, -.5], [W / 2 - 2, -.5]]) { const l = new THREE.PointLight(0x8a7090, 1.8, 8, 2); l.position.set(x, 5.6, z); room.add(l); }
+const dimL = [];   // the room's faint fill lights; a 대성공 borrows them (updateCrit)
+for (const [x, z] of [[-3, -D / 2 + 2], [3, -D / 2 + 2], [-W / 2 + 2, -.5], [W / 2 - 2, -.5]]) { const l = new THREE.PointLight(0x8a7090, 1.8, 8, 2); l.position.set(x, 5.6, z); room.add(l); dimL.push(l); }
 
 // candles & flames
 const flames = [];
@@ -1965,73 +1966,107 @@ function updatePlace(dt) {
 const critG = new THREE.Group(), critHalo = new THREE.Sprite(fxMat(FXT.glow, 0xffffff)), critSp = [];
 critHalo.scale.setScalar(1.35); critHalo.position.z = -.1; critG.add(critHalo); critG.visible = false; room.add(critG);
 for (let i = 0; i < 30; i++) { const s = new THREE.Sprite(fxMat(FXT.star, 0xffffff)); s.userData = {per: .3 + Math.random() * .4, ph: i / 30, n: null}; critG.add(s); critSp.push(s); }
-// 대성공 fireball around the item: a wire sphere closes in, catches fire and swirls; a beam falls on it, lightning jumps off it, fire and smoke roll along the floor.
-// One camera-facing quad and one shader, in pixel-art cells and few colour steps; uv is in room units from the item's centre
-const fireU = {uT: {value: 0}, uA: {value: 0}, uHit: {value: 0}, uGr: {value: -.95}, uR: {value: 1}};
-const fireM = new THREE.Mesh(new THREE.PlaneGeometry(13, 7), new THREE.ShaderMaterial({uniforms: fireU, transparent: true, depthTest: false, depthWrite: false, toneMapped: false,
-  blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-  vertexShader: 'varying vec2 vP; void main() { vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-  fragmentShader: `varying vec2 vP; uniform float uT, uA, uHit, uGr, uR;
+// 대성공 fills the room: a wire sphere closes round the item, catches fire and swirls under a beam; from it ribbons of fire wind out round the altar (behind it and back in front),
+// fire spirals over the floor and climbs the walls, bolts strike the room, embers ride round it. Real meshes at their real depth, so the furniture hides what is behind it.
+// All of it in pixel-art cells and few colour steps; uGrow 0..1 = how far it has spread from the item
+const fireU = {uT: {value: 0}, uA: {value: 0}, uHit: {value: 0}, uR: {value: 1}, uGrow: {value: 0}, uE: {value: new THREE.Vector2(4.7, 3.6)}};
+const FIRE_GL = `uniform float uT, uA, uHit, uR, uGrow; uniform vec2 uE;
 float h1(float n) { return fract(sin(n * 127.1) * 43758.5453); }
 float h2(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
 float fbm(vec2 p) { return vn(p) * .53 + vn(p * 2.1 + 7.) * .27 + vn(p * 4.3 + 3.) * .2; }
 vec3 fire(float h) { h = floor(clamp(h, 0., 1.) * 7.) / 7.; return h < .15 ? vec3(.07, .004, .006) : h < .3 ? vec3(.2, .009, .006) : h < .45 ? vec3(.46, .028, .006) : h < .6 ? vec3(.75, .1, .008) : h < .75 ? vec3(.95, .26, .02) : h < .9 ? vec3(1., .5, .07) : vec3(1.1, .85, .32); }
-// a jagged bolt from a to b that jumps to a new shape 12 times a second; some of the time it is not there
-float bolt(vec2 p, vec2 a, vec2 b, float id) {
-  float k = floor(uT * 12. + id * 3.7); if (h1(k + id * 17.) < .35) return 0.;
-  vec2 d = b - a; float L = length(d), u = clamp(dot(p - a, d) / (L * L), 0., 1.), s = dot(p - a, vec2(-d.y, d.x) / L);
-  float o = ((vn(vec2(u * 7., k + id * 9.)) - .5) * .75 + (vn(vec2(u * 24., k * 1.7 + id)) - .5) * .28) * sin(u * 3.14) * L * .5;
-  float e = abs(s - o), w = mix(.05, .022, u), v = step(e, w) + .32 * step(e, w * 3.);
-  float o2 = o + (u - .45) * L * .5 + (vn(vec2(u * 15., k + 31. + id)) - .5) * .3; if (u > .45) v = max(v, .7 * step(abs(s - o2), .02) * step(u, .85));   // a fork
-  float past = length(p - (a + d * u)) - e; return u > 0. && u < 1. ? v : 0. * past;
-}
+vec3 cold(float h) { h = floor(clamp(h, 0., 1.) * 6.) / 6.; return mix(vec3(.01, .02, .12), vec3(.12, .4, 1.1), h) + vec3(.6, .5, .1) * step(.8, h); }
+`;
+const fireMat = (vertexShader, fragmentShader, o) => new THREE.ShaderMaterial({uniforms: fireU, vertexShader, fragmentShader: FIRE_GL + fragmentShader, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide,
+  blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, ...o});
+const FLAT_VS = 'varying vec2 vP; void main() { vP = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }';
+const crit3 = new THREE.Group(); room.add(crit3); let crit3Warm = 0;   // drawn (at uA 0) for the first frame only, so its shaders are ready before the first 대성공
+const critAdd = (geo, m, order) => { const o = new THREE.Mesh(geo, m); o.renderOrder = order; o.frustumCulled = false; crit3.add(o); return o; };
+// the ball and its beam: one camera-facing quad; uv in room units from the item's centre
+const fireM = critAdd(new THREE.PlaneGeometry(6, 7), fireMat('varying vec2 vP; void main() { vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', `varying vec2 vP;
 void main() {
-  vec2 p = floor(vP / .034 + .5) * .034; float t = uT, R = uR * (1. + .05 * sin(t * 9.) + uHit * .2), r = length(p) / R, an = atan(p.y, p.x);
+  vec2 p = floor(vP / .034 + .5) * .034; float t = uT, R = uR * (1. + .05 * sin(t * 9.) + uHit * .2), r = length(p) / R, an = atan(p.y, p.x), ax = abs(p.x);
   float wire = 1. - smoothstep(.22, .5, t), lit = smoothstep(.18, .42, t), full = smoothstep(.36, .6, t); vec3 c = vec3(0); float A = 0.;
-  // smoke behind it all: blue on the left, orange on the right
-  float gy = p.y - uGr, ax = abs(p.x), roll = smoothstep(ax - .6, ax + .4, (t - .3) * 8.) * full;
-  if (gy > -.3 && gy < 2.4 && roll > 0.) {
-    float n = fbm(vec2(p.x * 1.1 - sign(p.x) * t * 1.3, p.y * 1.5 - t * .5)), m = n + min(gy, 0.) * 2. - max(gy, 0.) * .3 - smoothstep(1.2, 2.3, gy) * .6 - .06 - .25 * smoothstep(3.5, 6., ax) - .3 * (1. - smoothstep(.5, 1.6, ax));
-    float q = floor(clamp(m * 3.2, 0., 1.) * 4.) / 4. * roll; vec3 sc = p.x < 0. ? mix(vec3(.05, .09, .2), vec3(.32, .5, .85), q) : mix(vec3(.22, .05, .02), vec3(1., .36, .1), q);
-    c = sc * q * .75; A = q * .6;
-  }
-  // beam from above
-  if (p.y > 0. && ax < .9) {
+  if (p.y > 0. && ax < .9) {   // beam from above
     float w = .2 + .06 * sin(t * 23.) + uHit * .2, n = fbm(vec2(p.x * 7., p.y * 2. + t * 9.)), b = (1. - smoothstep(w * .4, w * 2.2, ax + (n - .5) * .3)) * full; b = floor(b * 4.) / 4.;
     c += mix(vec3(.7, .12, .02), vec3(.35, .5, .95), b) * b * (.3 + n * .7); A = max(A, b * .5);
   }
-  // the wire sphere it starts as
-  if (wire > 0. && r < 1.12) {
+  if (wire > 0. && r < 1.12) {   // the wire sphere it starts as
     float z = sqrt(max(0., 1. - r * r)), lo = atan(p.x / R, z) + t * 3., la = asin(clamp(p.y / R, -1., 1.));
     float g = max(step(.86, fract(lo * 2.6 + la * .8)), step(.86, fract(la * 3.4))) * step(r, 1.), rim = 1. - smoothstep(.0, .09, abs(r - 1.)), open = step(.0, t * 15. - abs(an));
     c += (vec3(.8, .2, .03) * g * .7 + vec3(1., .5, .14) * rim + vec3(.9, .2, .02) * .5 * (1. - r) * step(r, 1.)) * wire * open;
   }
-  // the fire: noise wound into a spiral, tongues flung off the rim
-  if (lit > 0. && r < 2.2) {
+  if (lit > 0. && r < 2.2) {   // the fire: noise wound into a spiral, tongues flung off the rim
     float tw = t * 3.2 + 2.6 / (r + .35), cs = cos(tw), sn = sin(tw); vec2 q = mat2(cs, -sn, sn, cs) * p;
     float n = fbm(q * vec2(2.6, 5.2) + 11.), f = 1. - abs(2. * fbm(vec2(an * 1.6 + r * 2.4 - t * 4., r * 5. - t * 1.5) + 5.) - 1.);
     float edge = 1.02 + (n - .42) * 1.1 + max(0., p.y) * .12, body = 1. - smoothstep(edge - .22, edge + .06, r);
     float arms = .5 + .5 * sin(an * 5. + 5.5 / (r + .3) + t * 7. + n * 3.), h = (.1 + .62 * arms * n + .42 * pow(f, 4.) + .8 * pow(max(0., 1. - r), 2.2) + uHit * .2) * body * lit;
     if (h > .1) { vec3 fc = fire(h); float a = min(1., body * 1.4) * lit * .94; c = c * (1. - a) + fc * a; A = A + a * (1. - A); }
   }
-  // fire along the floor
-  if (gy > -.35 && gy < 1.1) {
-    float n = fbm(vec2(p.x * 3.2 - sign(p.x) * t * 2.4, p.y * 3. - t * 4.)), hh = (.2 + .5 * exp(-ax * .55) + uHit * .25) * roll, fl = (hh * (.35 + n * 1.5) - max(gy, 0.)) / max(hh, .01);
-    float h = clamp(fl, 0., 1.) * roll * smoothstep(-.1, .1, gy + (n - .5) * .4) * (1. - smoothstep(4., 6.2, ax));
-    if (h > .12) { vec3 fc = fire(.12 + h * .6); float a = min(.9, h * 1.6); c = c * (1. - a) + fc * a; A = A + a * (1. - A); }
+  gl_FragColor = vec4(c, A) * uA;
+}`, {depthTest: false}), -5);
+// a disc at the ball's own depth, writing depth alone: what passes behind the ball is hidden by it, what passes in front is not
+const ballD = new THREE.Mesh(new THREE.CircleGeometry(.85, 20), new THREE.MeshBasicMaterial({colorWrite: false, transparent: true})); ballD.position.z = -.15; ballD.renderOrder = -4; fireM.add(ballD);
+// floor: a spiral of fire turning round the altar, behind the edge of a ring that runs out to the walls
+critAdd(new THREE.PlaneGeometry(12, 10).rotateX(-Math.PI / 2).translate(0, .03, 0), fireMat(FLAT_VS, `varying vec2 vP;
+void main() {
+  vec2 p = floor((vP - .5) * vec2(12., 10.) / .06 + .5) * .06 + vec2(0., .4); float r = length(p), a = atan(p.y, p.x), rim = uGrow * 8.;
+  float n = fbm(vec2(a * 2.55 * 2. + r * 1.1 + uT * 3., r * 1.6 - uT * 2.)), arm = .5 + .5 * sin(a * 3. + r * 1.7 + uT * 5. + n * 4.);
+  float ring = 1. - smoothstep(0., .8, abs(r - rim) + (n - .5) * .7), h = (arm * n * 1.25 * smoothstep(9., 1., r) + uHit * .15) * step(r, rim) + ring * .8;
+  float al = smoothstep(.22, .4, h) * uA * smoothstep(0., .1, uGrow); gl_FragColor = vec4(fire(h * .8), .85) * al * .8;
+}`), -3);
+// walls: flames climbing the left, back and right walls, caught from the middle of the back wall outwards; uv = (metres along the walls from there, height)
+{ const x = 5.55, z0 = -4.55, z1 = 5, h = 3.6, pos = [], uvs = [];
+  for (const [ax, az, bx, bz, s] of [[-x, z1, -x, z0, -x - z1 + z0], [-x, z0, x, z0, -x], [x, z0, x, z1, x]]) { const e = s + Math.hypot(bx - ax, bz - az);
+    for (const [i, y] of [[0, 0], [1, 0], [1, h], [0, 0], [1, h], [0, h]]) { pos.push(i ? bx : ax, y, i ? bz : az); uvs.push(i ? e : s, y); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  critAdd(g, fireMat(FLAT_VS, `varying vec2 vP;
+void main() {
+  vec2 p = floor(vP / .06 + .5) * .06; float on = smoothstep(0., 2.5, uGrow * 22. - 5. - abs(p.x)), n = fbm(vec2(p.x * 1.5 + sin(p.y * 2. + uT * 5.) * .15, p.y * 1.1 - uT * 3.6)), tall = (.7 + 2.3 * vn(vec2(p.x * .8, uT * 1.6)) + uHit * .8) * on;
+  float h = (1. - p.y / max(tall, .01)) * .75 + (n - .5) * 1.5, al = smoothstep(.16, .3, h) * step(.01, on) * uA; vec3 c = mix(fire(h * .85), cold(h * .8), step(.62, vn(vec2(p.x * .35 + 4., uT * .7))));
+  gl_FragColor = vec4(c, .85) * al * .85;
+}`), -4); }
+// ribbons: three bands of fire (one cold) on spirals round the altar, low and wide at the tail, high and close at the head; the shader places them, so they cost nothing here
+{ const n = 90, pos = [], idx = []; for (let k = 0; k < 3; k++) for (let i = 0; i <= n; i++) for (const v of [-1, 1]) pos.push(i / n, v, k);
+  for (let k = 0; k < 3; k++) for (let i = 0; i < n; i++) { const a = (k * (n + 1) + i) * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
+  critAdd(g, fireMat(`varying vec3 vP; varying float vD; uniform float uT, uHit, uGrow; uniform vec2 uE;
+void main() {
+  float u = position.x, k = position.z, a = u * 5.2 + k * 2.094 + uT * 3.4, w = uGrow * mix(1., .55, u * u), y = 1.75 + (k - 1.) * .5 - sin(a) * mix(1.25, .8, u) + .15 * sin(a * 3. + uT * 2.);   // tilted orbits: low in front of the ball, high behind it
+  vec3 q = vec3(cos(a) * uE.x * w, max(.12, mix(1.2, y, uGrow)), sin(a) * uE.y * w + .4); q.y += position.y * (.05 * uE.x + uHit * .12) * (1. + .3 * sin(u * 20. - uT * 9.)); q.xz *= 1. + position.y * .06;
+  vP = vec3(u, position.y, k); vec4 m = modelViewMatrix * vec4(q, 1.); vD = -m.z; gl_Position = projectionMatrix * m;
+}`, `varying vec3 vP; varying float vD;
+void main() {
+  float u = floor(vP.x * 300.) / 300., v = floor(vP.y * 9. + .5) / 9., n = fbm(vec2(u * 26. + uT * 7. + vP.z * 9., v * 1.4 + vP.z)), ends = smoothstep(0., .25, u) * smoothstep(1., .9, u);
+  float h = (1. - abs(v) * .95) * (.12 + n * 1.25) * ends + uHit * .12 * ends, al = smoothstep(.24, .36, h) * uA * step(.02, uGrow) * smoothstep(1.6, 3.2, vD); gl_FragColor = vec4(vP.z > 1.5 ? cold(h * .85) : fire(h * .95), .85) * al;
+}`), -2); }
+// embers: square sparks riding round the whole room, rising
+{ const n = 220, pos = []; for (let i = 0; i < n; i++) pos.push(Math.random(), Math.random(), Math.random()); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  const o = new THREE.Points(g, fireMat(`varying vec3 vP; uniform float uT, uGrow; uniform vec2 uE;
+void main() { float a = position.x * 6.283 + uT * (1.2 + position.z * 2.2), w = (.35 + position.z * .85) * uGrow; vP = position;
+  vec4 m = modelViewMatrix * vec4(cos(a) * uE.x * w, fract(position.y + uT * (.2 + position.x * .35)) * 5., sin(a) * uE.y * w + .4, 1.); gl_Position = projectionMatrix * m; gl_PointSize = clamp((.015 + position.y * .03) * 860. / -m.z, 1.5, 6.); }`,
+    'varying vec3 vP; void main() { gl_FragColor = vec4(vP.x > .75 ? vec3(.25, .55, 1.2) : vec3(1.1, .4, .06), 1.) * uA * step(.1, uGrow); }')); o.renderOrder = -1; o.frustumCulled = false; crit3.add(o); }
+// bolts: from the ball to the walls, the floor and the ceiling; new ones 10 times a second, as flat strips turned to the camera
+const BOLTS = 6, BSEG = 14, boltG = new THREE.BufferGeometry(); let boltK = -1;
+{ const idx = []; for (let b = 0; b < BOLTS; b++) for (let i = 0; i < BSEG; i++) { const a = (b * (BSEG + 1) + i) * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  boltG.setAttribute('position', new THREE.BufferAttribute(new Float32Array(BOLTS * (BSEG + 1) * 6), 3)); boltG.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(BOLTS * (BSEG + 1) * 4).map((_, i) => i % 4 === 3 ? 1 : i % 2 ? 0 : i >> 2), 2)); boltG.setIndex(idx); }
+critAdd(boltG, fireMat(FLAT_VS, `varying vec2 vP;
+void main() { float e = abs(vP.y - .5) * 2., hot = step(e, .4), al = (hot + .4 * step(e, 1.) * (1. - hot)) * uA; gl_FragColor = vec4((mod(floor(vP.x / ${BSEG + 1}. + .001), 3.) > 1.5 ? vec3(1., .22, .03) : vec3(.1, .28, 1.2)) + hot * vec3(.5, .5, .25), .9) * al; }`), 1);
+function strike(from) {
+  const P = boltG.attributes.position, d = new THREE.Vector3(), c = new THREE.Vector3(), s = new THREE.Vector3(), q = new THREE.Vector3(), R = Math.random, e = fireU.uE.value;
+  for (let b = 0; b < BOLTS; b++) {
+    const a = R() * 6.28, side = R(), to = side < .4 ? c.set(Math.cos(a) * e.x * 1.15, .05, Math.sin(a) * e.y) : side < .8 ? c.set((R() - .5) * 2.2 * e.x, 1 + R() * 3.5, -4.6) : c.set(R() < .5 ? -5.6 : 5.6, .5 + R() * 4, -4 + R() * 6);
+    d.copy(to).sub(from); const L = d.length(), on = R() < .7; s.copy(camera.position).sub(from).cross(d).normalize(); let o = 0, up = 0;
+    for (let i = 0; i <= BSEG; i++) { const u = i / BSEG, w = on ? .075 * (1 - u * .6) : 0, k = (b * (BSEG + 1) + i) * 2; if (i && i < BSEG) { o += (R() - .5) * L * .13; up += (R() - .5) * L * .08; } o *= .86; up *= .86;
+      q.copy(from).addScaledVector(d, u).addScaledVector(s, o); q.y = Math.max(.05, q.y + up); P.setXYZ(k, q.x - s.x * w, q.y - s.y * w, q.z - s.z * w); P.setXYZ(k + 1, q.x + s.x * w, q.y + s.y * w, q.z + s.z * w); }
   }
-  // lightning: blue upward and left, orange along the right
-  float B = max(max(bolt(p, vec2(-.5, .6), vec2(-2.6, 2.3), 1.), bolt(p, vec2(.5, .7), vec2(2.1, 2.5), 2.)), max(bolt(p, vec2(5.2, 2.6), vec2(2.2, uGr), 3.), max(bolt(p, vec2(-.9, 0.), vec2(-4.6, uGr + .2), 4.), bolt(p, vec2(-.8, .35), vec2(.75, .5), 5.)))) * full;
-  float O = max(bolt(p, vec2(.8, .1), vec2(5., 1.1), 6.), bolt(p, vec2(.7, -.3), vec2(4.2, uGr + .1), 7.)) * full;
-  c = mix(c, vec3(.06, .2, 1.) * (.4 + B) + vec3(.45, .5, .2) * step(.9, B), min(1., B * 1.4)); c = mix(c, vec3(1., .2, .02) * (.4 + O) + vec3(.1, .4, .12) * step(.9, O), min(1., O * 1.4)); A = max(A, max(B, O) * .8);
-  // embers thrown up
-  for (int i = 0; i < 3; i++) { float fi = float(i); vec2 g = p * (2.2 + fi) + vec2(sin(t + fi) * .3, -t * (2. + fi)), id = floor(g), o = vec2(h2(id + fi), h2(id + 9. + fi)) * .7 + .15, d = abs(fract(g) - o);
-    if (h2(id + 40.) > .72) { float e = step(max(d.x, d.y), .045 + .02 * fi) * full * (1. - smoothstep(1.5, 4.5, length(p))); c += vec3(1., .3, .04) * e; A = max(A, e); } }
-  vec2 fade = 1. - smoothstep(vec2(5.2, 2.9), vec2(6.4, 3.5), abs(p)); float k = uA * fade.x * mix(1., fade.y, step(.9, ax));
-  gl_FragColor = vec4(c * k, A * k);
-}`}));
-fireM.renderOrder = -1; fireM.visible = false; fireM.frustumCulled = false; room.add(fireM);
+  P.needsUpdate = true;
+}
+// the four fill lights circle with the ribbons and go home when it is over
+const dimHome = dimL.map(l => [l.position.clone(), l.color.clone(), l.intensity]);
+const critLights = k => dimL.forEach((l, i) => { const [p, c, n] = dimHome[i], a = critT * 3.4 + i * Math.PI / 2 + 1.5, e = fireU.uE.value; if (!k) { l.position.copy(p); l.color.copy(c); l.intensity = n; return; }
+  l.position.set(Math.cos(a) * e.x * .85, 1.6, Math.sin(a) * e.y * .85 + .4); l.color.set(i === 3 ? 0x4a90ff : 0xff6a1c); l.intensity = (9 + 4 * Math.sin(critT * 17 + i * 2)) * k * (camera.aspect < 1 ? .35 : 1); });
 const ITEM_TINT = item.material.color.clone(); let critT = -1, critEnd = 0, critMap = null, bncT = -1, zpT = -1; const critBase = new THREE.Vector2();
 // 대성공 window: the item's own picture turns white-hot gold (stepped bands sweeping up over its pixels, its light and dark kept)
 const critU = {uCrit: {value: 0}, uT: {value: 0}};
@@ -2058,10 +2093,10 @@ function critBurst(n) {
 }
 function critFx(ms) { if (reduce) return; critBurst(90); if (stT >= 0) { if (item.material.map === stMap) item.scale.set(stBase.x, stBase.y, 1); stT = -1; } critT = 0; critEnd = performance.now() + ms; critMap = null; }
 function updateCrit(dt) {
-  if (critT < 0) return;
+  if (critT < 0) { if (crit3Warm++) crit3.visible = false; return; }
   if (item.material.map !== critMap) { critMap = item.material.map; critBase.set(item.scale.x, item.scale.y); }   // a new picture brings its own size
   critT += dt;
-  if (performance.now() >= critEnd && critT > 1.1) { critT = -1; bncT = -1; critU.uCrit.value = 0; critG.visible = fireM.visible = false; altarL.color.copy(runeM.color); item.material.rotation = 0; view.classList.remove('critgo'); item.material.color.copy(ITEM_TINT); item.scale.set(critBase.x, critBase.y, 1); return; }
+  if (performance.now() >= critEnd && critT > 1.1) { critT = -1; bncT = -1; critU.uCrit.value = 0; critG.visible = crit3.visible = false; critLights(0); altarL.color.copy(runeM.color); item.material.rotation = 0; view.classList.remove('critgo'); item.material.color.copy(ITEM_TINT); item.scale.set(critBase.x, critBase.y, 1); return; }
   critU.uT.value = critT; critU.uCrit.value = Math.max(0, Math.min(1, critT / .25, (critEnd - performance.now()) / 300));
   let sx = 1, sy = 1;   // two hops (.5 s, .4 s): squashed at each push-off, stretched in the air, a last squash on landing
   for (const [t0, d, h] of [[0, .5, .45], [.5, .4, .2]]) {
@@ -2081,13 +2116,15 @@ function updateCrit(dt) {
   const hue = critT * .7 % 1; item.material.color.copy(ITEM_TINT);
   critG.visible = item.visible; critG.position.copy(item.position); critG.scale.setScalar(critBase.y);
   critHalo.material.color.setHSL(.09, 1, .6); critHalo.material.opacity = .1 + .05 * Math.sin(critT * 9);
-  fireM.visible = item.visible; fireM.position.copy(item.position); fireM.position.y = 1.15 + .12; fireM.quaternion.copy(camera.quaternion);
-  fireU.uT.value = critT; fireU.uR.value = camera.aspect < 1 ? .9 : 1.25; fireU.uHit.value *= Math.exp(-dt * 7); fireU.uA.value = Math.max(0, Math.min(1, (critEnd - performance.now()) / 250));
+  const tall = camera.aspect < 1; crit3.visible = item.visible; fireM.position.copy(item.position); fireM.position.y = 1.15 + .12; fireM.quaternion.copy(camera.quaternion);
+  fireU.uT.value = critT; fireU.uR.value = tall ? .85 : 1.2; fireU.uE.value.set(tall ? 2.6 : 4.9, tall ? 2.5 : 3.7); fireU.uGrow.value = 1 - (1 - Math.max(0, Math.min(1, (critT - .3) / .7))) ** 3;   // a phone sees a narrow slice of the room: tighter spirals
+  boltG.setDrawRange(0, critT > .4 ? Infinity : 0); if (critT > .4 && boltK !== (boltK = Math.floor(critT * 10))) strike(fireM.position); fireU.uHit.value *= Math.exp(-dt * 7); fireU.uA.value = Math.max(0, Math.min(1, (critEnd - performance.now()) / 250));
   for (const s of critSp) {   // sparks that blink somewhere new around the item, each its own colour
     const u = critT / s.userData.per + s.userData.ph, n = Math.floor(u);
     if (n !== s.userData.n) { s.userData.n = n; const a = Math.random() * 6.28, r = .4 + Math.random() * .8; s.position.set(Math.cos(a) * r, Math.sin(a) * r, .06); s.material.color.setHSL(Math.random() < .3 ? .58 : .04 + Math.random() * .1, 1, .65); s.scale.setScalar(.12 + Math.random() * .2); }
     s.material.opacity = Math.round(Math.sin((u - n) * Math.PI) * 3) / 3;
   }
+  critLights(fireU.uGrow.value * fireU.uA.value);
   const zap = Math.floor(critT * 12) % 4 === 0 && critT > .4; altarL.color.set(zap ? 0x7fb4ff : 0xff7a26); altarL.intensity += (7 + 4 * Math.sin(critT * 23) + (zap ? 6 : 0) + fireU.uHit.value * 14) * Math.min(1, critT / .5) * fireU.uA.value;   // the room is lit by the fire, and blue for an instant by the bolts
 }
 // a destroyed item: its altar sprite bursts into 8x8 pixel shards in the room; they fly out, land on the slab or the floor, bounce and fade, with a flare of altar light and dust

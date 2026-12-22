@@ -1573,6 +1573,7 @@ function cuFit() {  // free rects around the info panel and the bottom UI; the b
   let x1 = W, y0 = 0;
   if (!ir.w) {} else if (ir.w < W * .6) x1 = ir.l - 8; else y0 = ir.b + 8;   // panel on the right, or across the top on a phone; none when CSS hides it
   const rb = $('pRate'); if (rb && !rb.hidden && rb.offsetParent) y0 = Math.max(y0, rel(rb).b + 6);   // the enchant odds bar along the top
+  const gd = $('pGuide'); if (gd?.offsetWidth > W * .6 && rel(gd).t < H / 2) y0 = Math.max(y0, rel(gd).b + 6);   // the tutorial's hint, when it spans a phone screen
   const rects = [[x1, y0, Math.min(top($('hint')), top($('act')), gi ? gi.t : H) - 8]];   // [right edge, top, bottom], left edge 0
   if (gi && bp !== $('pStation')) rects.push([Math.min(x1, gi.l - 8), y0, top($('hint')) - 8]);   // beside the enchant panel; a station panel keeps its station centred above it
   const strip = cuSt.top && bp === $('gItem') && gi;   // the floating panel would cover the altar's item, so the slab and item go in the strip above it (too thin a strip: whole view, below)
@@ -1722,7 +1723,7 @@ function frame(t) {
     camera.position.copy(dioAt).add(v); baseAt.copy(dioAt).add(_pan.set(panX, panY, panZ)); camera.position.add(_pan);
     cuK += ((state.close ? 1 : 0) - cuK) * (reduce ? 1 : Math.min(1, dt * 4.5)); if (Math.abs(cuK - (state.close ? 1 : 0)) < .002) cuK = state.close ? 1 : 0;
     cuE = cuK * cuK * (3 - 2 * cuK);
-    if (state.close) { const k = `${state.close}|${state.stage}|${view.clientWidth}|${view.clientHeight}|${$('info').offsetTop}|${$('info').offsetHeight}|${$('gItem').hidden}|${$('gItem').offsetHeight}|${$('pStation')?.offsetHeight}|${$('pStation')?.offsetTop ?? 0}|${$('act').className}|${$('hint').offsetHeight}|${$('pRate')?.hidden}`; if (k === cuKey) cuPend = ''; else { if (k !== cuPend) { cuPend = k; cuPendT = 0; } cuPendT += dt; if (cuE < 1 || reduce || cuPendT > .5) { cuKey = k; cuPend = ''; cuFit(); } } }   // a layout change must hold for .5 s before the camera reframes: a panel that jumps for a moment mid-enchant no longer zooms it in and out
+    if (state.close) { const k = `${state.close}|${state.stage}|${view.clientWidth}|${view.clientHeight}|${$('info').offsetTop}|${$('info').offsetHeight}|${$('gItem').hidden}|${$('gItem').offsetHeight}|${$('pStation')?.offsetHeight}|${$('pStation')?.offsetTop ?? 0}|${$('act').className}|${$('hint').offsetHeight}|${$('pRate')?.hidden}|${$('pGuide')?.offsetHeight}`; if (k === cuKey) cuPend = ''; else { if (k !== cuPend) { cuPend = k; cuPendT = 0; } cuPendT += dt; if (cuE < 1 || reduce || cuPendT > .5) { cuKey = k; cuPend = ''; cuFit(); } } }   // a layout change must hold for .5 s before the camera reframes: a panel that jumps for a moment mid-enchant no longer zooms it in and out
     if (state.close) { const kk = cuE < 1 || reduce ? 1 : Math.min(1, dt * 2.5); cuPosS.lerp(cuPos, kk); cuAtS.lerp(cuAt, kk); cuOffS[0] += (cuOff[0] - cuOffS[0]) * kk; cuOffS[1] += (cuOff[1] - cuOffS[1]) * kk; }
     if (cuE > 0 && cuSt) { camera.position.lerp(cuPosS, cuE); baseAt.lerp(cuAtS, cuE); }
     if (zpT >= 0) { zpT += dt; const f = zpT / .4; if (f >= 1 || reduce) zpT = -1; else camera.position.lerp(baseAt, .12 * Math.sin(Math.PI * f)); }   // 대성공 window: each 부여 punches the camera in and back out once
@@ -1747,7 +1748,7 @@ function frame(t) {
   if (shake) camera.position.add(new THREE.Vector3((Math.random() - .5) * shake, (Math.random() - .5) * shake, 0));
   hovItem = hoverXY && canGo() ? itemAt(hoverXY.x, hoverXY.y) : null;   // a floor item under the mouse: rimmed and named (it wins over the station behind it)
   const hov = hovItem == null && hoverXY && canGo() ? stationAt(hoverXY.x, hoverXY.y) : null;   // the station under the mouse: outlined and named like the one the character stands at
-  const olIds = flashT > performance.now() ? [flashId] : [...new Set([hov, !state.close && state.near].filter(Boolean))];   // the hovered station and the one the character stands at both keep their outline
+  const olIds = flashT > performance.now() ? [flashId] : [...new Set([hov, !state.close && state.near, !state.close && PICK[guide] && guide].filter(Boolean))];   // the hovered station and the one the character stands at both keep their outline
   const olObj = olIds.filter(i => i !== 'ghost').flatMap(i => PICK[i]); outline.selectedObjects = olObj.length ? olObj : NONE; putGhostOl(olIds.includes('ghost')); renderer.shadowMap.needsUpdate = true;   // the ghost is a sprite: the outline pass would draw her quad, so she gets her own pixel line (putGhostOl)
   snapHero(); snapFlames(); composer.render(); unsnapHero(); crt.uniforms.on.value = crt.enabled ? 1 : 0; crt.render(renderer, null, composer.readBuffer);
   // interact prompt
@@ -1786,16 +1787,16 @@ function frame(t) {
     if (gripe.until) { v.set(hero.position.x, hero.position.y + hero.scale.y * .56, hero.position.z).project(camera);   // just over the head: the 40-row frame's figure fills about its lower half
       bubble.style.left = ((v.x + 1) / 2 * view.clientWidth) + 'px'; bubble.style.top = ((1 - v.y) / 2 * view.clientHeight) + 'px'; } }   // always just over the head; it sits behind the other panels (z-index 1) instead of stepping aside   // above the Space hint when one shows (the hint is anchored at its bottom)
   // labels: below the top bar, inside the view, pushed apart; hidden where a panel would cover them
-  const labEl = $('labels'); labEl.hidden = !state.tags && !state.near && !hov && hovItem == null;   // tags off: only the station the character stands at shows its name
+  const labEl = $('labels'); labEl.hidden = !state.tags && !state.near && !hov && hovItem == null && !PICK[guide];   // tags off: only the station the character stands at shows its name
   if (!labEl.hidden) {
     const w = view.clientWidth, h = view.clientHeight, vr = view.getBoundingClientRect(), y0 = $('top').offsetTop + $('top').offsetHeight + 4, L = [];
     ST.forEach(st => {
       v.set(...st.at()).project(camera);
-      const b = tags[st.id], show = (state.tags || st.id === state.near || st.id === hov) && (st.id !== 'ghost' || ghost.visible) && v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05;
+      const b = tags[st.id], show = (state.tags || st.id === state.near || st.id === hov || st.id === guide) && (st.id !== 'ghost' || ghost.visible) && v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05;
       b.style.display = show ? '' : 'none';
       if (show) L.push({b, w: b.offsetWidth, h: b.offsetHeight, x: (v.x + 1) / 2 * w, y: (1 - v.y) / 2 * h});
     });
-    const cover = ['info', 'gCons', 'gItem', 'hint'].map($).filter(e => e.offsetParent).map(e => e.getBoundingClientRect());
+    const cover = ['info', 'gCons', 'gItem', 'hint', 'pGuide'].map($).filter(e => e?.offsetParent).map(e => e.getBoundingClientRect());
     L.sort((a, c) => a.y - c.y).forEach((t, i) => {
       t.x = Math.max(t.w / 2 + 4, Math.min(w - t.w / 2 - 4, t.x)); t.y = Math.max(y0 + t.h, t.y);
       for (let n = 0, hit = true; hit && n < 9; n++) { hit = false; for (let k = 0; k < i; k++) { const p = L[k]; if (!p.hid && Math.abs(p.x - t.x) < (p.w + t.w) / 2 + 2 && Math.abs(p.y - t.y) < t.h + 2) { t.y = p.y + t.h + 2; hit = true; } } }
@@ -2055,7 +2056,7 @@ function putGhostOl(on) {
   for (const s of ghostOl) { const [x, y] = s.userData.o; s.center.copy(ghost.center); s.scale.copy(ghost.scale); s.material.rotation = ghost.material.rotation;
     s.position.copy(ghost.position).addScaledVector(_gr, x * px).addScaledVector(_gu, y * px).addScaledVector(_rd, .02); }
 }   // rimH: the floor item under the mouse
-let hovItem = null;
+let hovItem = null, guide = null;   // guide: what the tutorial points at (play.js): a station id or a floor item's id
 // the character grumbles now and then: a random line in a speech bubble over the head, every 20-45 s, never the same line twice in a row
 const GRIPES = ['여기서 나갈 수 있는 걸까?', '너무 무서워... 이상한 소리가 나는 것 같아.', '거기, 누구세요?', '배고파... 밥은 주면서 일을 시켜야 할 것 아냐...', '간수 자식. 원하는 게 너무 많아.', '또 부서지지는 않겠지?', '한 번만 더... 아니, 진짜 마지막으로 한 번만!!', '이번엔 될 것 같은데?', '제발... 제발...', '옆방에서 비명이 들린 것 같은데?', '내보내 줘!!', '가족들은 무사하겠지? 보고 싶어.', '손이 떨려... 쉬게 해 줘.'];   // the designer's lines
 const gripe = {next: 15000, until: 0, last: -1};   // ms on the frame clock: first line about 15 s in
@@ -2073,7 +2074,7 @@ function updateRim(t) {
   let s = null;
   if (canF() && carried == null) { const id = nearItem(); s = id != null ? floorItems.get(id).s : nearAltar() && item.visible && !placeA ? item : null; }
   putRim(rim, s, t);
-  const h = hovItem != null ? floorItems.get(hovItem)?.s : null; putRim(rimH, h && h !== s ? h : null, t);
+  const h = floorItems.get(hovItem ?? guide)?.s; putRim(rimH, h && h !== s ? h : null, t);
 }
 function putRim(rim, s, t) {
   rim.visible = !!s && s.visible; if (!rim.visible) return;
@@ -2127,7 +2128,7 @@ function setShelf(list) {   // list: [{icon, set}] in storage order; same-set ne
 }
 const setRelics = ids => relics.forEach((s, i) => { const id = ids[i]; s.visible = !!id; if (id && id !== s.userData.id) { s.userData.id = id; loadIcon(id, im => s.userData.id === id && setTex(s, im, .3)); } });   // ids: art/icons names of the owned relics
 const setBench = kinds => benchItems.forEach((o, i) => { o.potion.visible = kinds[i] === 'potion'; o.scroll.visible = kinds[i] === 'scroll'; });
-window.room = {state, apply, leave: () => closeUp(null), open: closeUp, showOnAltar, setAltarFx, setFloor, setShelf, setRelics, setBench, dropFromAltar: id => dropIds.add(id), kr, icon, codeIcon, SP, loadIcon, CODE_SP, hold, held: () => carried,
+window.room = {state, apply, leave: () => closeUp(null), open: closeUp, showOnAltar, setAltarFx, setFloor, setShelf, setRelics, setBench, dropFromAltar: id => dropIds.add(id), kr, icon, codeIcon, SP, loadIcon, CODE_SP, hold, held: () => carried, pos: hero.position, setGuide: id => { guide = id; },
   swing() { if (rtd.c) { rtd.anim = 'atk'; rtd.t0 = performance.now(); } },
   fall: startFall, revive,
   enchantFx() { if (!reduce) { enchT = 0; if (critT >= 0) { bncT = 0; zpT = 0; } else { if (stT < 0 || item.material.map !== stMap) { stMap = item.material.map; stBase.set(item.scale.x, item.scale.y); } stT = 0; } } }, critFx, shatterFx};

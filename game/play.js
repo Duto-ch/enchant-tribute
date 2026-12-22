@@ -57,7 +57,8 @@ gui.insertAdjacentHTML('beforeend', `
   <div class="pcol"></div>
 </div>
 <section class="gp" id="pModal" role="dialog" aria-modal="true" hidden></section>
-<section class="gp" id="pGhost" aria-live="polite" hidden></section>`);
+<section class="gp" id="pGhost" aria-live="polite" hidden></section>
+<section class="gp" id="pGuide" aria-live="polite" aria-label="튜토리얼" hidden></section>`);
 view.classList.add('play'); gui.append($('pAltar'), $('pLog'));
 // station panel: the shelf's and the tribute window's UI, shown only in their close-ups (walk there, E)
 $('gBar').insertAdjacentHTML('beforeend', '<section class="gp" id="pStation" aria-live="polite" hidden></section>');
@@ -104,7 +105,7 @@ function dissolveOut(el, tok, live = x => x === logTok) {
 }
 room.onLift = () => { const id = g.lift(); render(); return id; };   // Space at the altar: take its item back up
 room.onPlace = id => { const prev = g.altar, ok = g.place(id); if (ok && prev) room.dropFromAltar?.(prev.id); render(); return ok; };   // a replaced altar item falls off in front   // F at the altar with a carried floor item
-const newGame = () => { room.revive?.(); runN++; g = window.game = new Game(); window.rules = {ENCH, TYPES}; intro = true; overAt = 0; render(); };   // window.game: for poking at the rules from the console; window.rules: the tuning page (tune.html) changes the enchant numbers live
+const newGame = () => { room.revive?.(); runN++; g = window.game = new Game(); window.rules = {ENCH, TYPES}; intro = true; tut = null; overAt = 0; render(); };   // window.game: for poking at the rules from the console; window.rules: the tuning page (tune.html) changes the enchant numbers live
 
 // ---------- render
 function render() {
@@ -197,7 +198,7 @@ function render() {
   void Object.entries(g.rev).filter(([, n]) => n).map(([r, n]) => `<div class="chip ${GRADE[REV[r][0]]}">${esc(revName(r))} ×${n}<small>${esc(REV[r][3])}</small></div>`).join('') || '<p class="dim">없음 · 2스테이지부터</p>';
   { const sl = [...g.log].reverse().find(l => l.startsWith(`스테이지 ${g.stage}:`)); $('pLog').innerHTML = sl ? `<p>${esc(sl)}</p>` : ''; }   // only the stage line
   stageLog();
-  modal();
+  modal(); guide();
   // the room follows the game
   S.stage = g.stage; S.target = target; S.G = g.G; S.trib = target ? total / target : 0;
   S.risk = it ? Math.min(80, Math.round(it.p * 100)) : 0;
@@ -261,16 +262,9 @@ const riskCol = p => p < .3 ? '#7dff9a' : p < .6 ? '#ffd23a' : '#ff5050';
 
 function modal() {
   const m = $('pModal'); let h = '';
-  if (intro) h = `<h2>갇힌 방</h2>
-    <ul class="help">
-      <li>스테이지마다 바닥에 장비 3개가 떨어집니다. 하나씩 <b>F</b>로 주워 제단까지 가져가 다시 <b>F</b>로 올린 뒤 마법을 부여하면 옵션이 붙고 티어가 올라 값이 오릅니다.</li>
-      <li>부여할 때마다 <b>파괴 확률</b>이 쌓입니다(성공하면 조금, 실패하면 많이). 실패하면 옵션 하나의 티어가 내려갑니다. 부서진 아이템은 사라집니다.</li>
-      <li>다 된 아이템은 제단에서 다시 <b>F</b>로 들어 <b>상납 창구</b>나 <b>보관 선반</b>으로 가져가 <b>스페이스바</b>로 창을 열어 상납하거나 보관합니다. 바닥과 제단을 비운 뒤 상납 창구에서 상납을 확정하세요. 합계가 목표액에 못 미치면 가시 천장이 떨어집니다.</li>
-      <li>이동은 <b>WASD</b>나 바닥 클릭, 터치 화면에서는 왼쪽 아래 <b>패드</b>입니다. 제단·창구·선반 같은 장소에 마우스를 올리면 테두리가 빛나고, 누르면 그곳까지 걸어가 창을 엽니다. <b>Esc</b>(터치 화면은 아래 <b>메뉴</b> 단추)로 화면 효과·캐릭터 메뉴를 엽니다.</li>
-      <li>목표액을 넘긴 만큼의 25%가 G로 들어옵니다. <b>봉인된 문</b> 너머의 <b>간수</b>가 매 스테이지 소모품 3개를 몰래 팔고, 3·6·9…스테이지에는 <b>유령 상인</b>이 방 안을 떠돌며 유물·장비를 팝니다. 다가가서 말을 거세요.</li>
-      <li>2스테이지부터 스테이지 시작 때 <b>계시</b> 하나를 고릅니다. 같은 <b>세트 문장</b>의 다른 부위를 함께 상납하면 배수가 붙습니다.</li>
-      <li>봉인 20개를 모두 풀면 해방입니다.</li>
-    </ul><div class="mAct"><button data-a="begin">시작</button></div>`;
+  if (intro) { const b = ['<button data-a="tut">튜토리얼로 시작</button>', '<button data-a="begin">바로 시작</button>']; if (tutSeen()) b.reverse();   // the first button is focused: a returning player's Enter starts at once
+    h = `<h2>갇힌 방</h2>
+    <p>장비에 마법을 부여해 값을 올리고, 스테이지마다 목표액만큼 상납하세요. 모자라면 가시 천장이 떨어집니다.</p><p>봉인 20개를 모두 풀면 해방입니다.</p><div class="mAct">${b.join('')}</div>`; }
   else if (g.phase === 'rev') h = `<h2>계시 <small>스테이지 ${g.stage} · 상납 창구가 셋 중 하나를 내린다</small></h2>
     <div class="cards">${g.offers.map(n => `<button class="card ${GRADE[REV[n][0]]}" data-a="rev" data-n="${esc(n)}"><small class="gw ${GRADE[REV[n][0]]}">${REV[n][0]}</small><b>${esc(revName(n))}</b><span>${esc(REV[n][3])}</span><small>보유 ${g.rev[n] || 0}${REV[n][2] < 99 ? ' / ' + REV[n][2] : ''}</small></button>`).join('')}</div>
     <div class="mAct"><button data-a="reroll" ${g.rerolls && g.G >= .05 * g.baseTarget * g.tmult ? '' : 'disabled'}>다시 굴리기 (−${G(.05 * g.baseTarget * g.tmult)}, 남은 ${g.rerolls}회)</button><button data-a="skip">건너뛰기 (+${G(.05 * g.baseTarget * g.tmult)})</button></div>`;
@@ -282,6 +276,49 @@ function modal() {
   if (!h) { m.dataset.h = ''; m.replaceChildren(); }
 }
 
+// ---------- tutorial: six short lessons, one hint at a time in #pGuide. The hint is worked out from the game's state,
+// so any order of play (a broken item, a detour) still gets the right next step. Stage 1: lessons 1-3, stage 2: 4-5, stage 3: 6
+const LESSON = [, '움직이기와 줍기', '부여', '상납', '계시', '간수와 보관', '유령 상인'];
+let tut = null;
+const tutSeen = () => { try { return localStorage.getItem('tutSeen'); } catch (e) { return null; } };
+const tutEnd = () => { tut = null; try { localStorage.setItem('tutSeen', '1'); } catch (e) {} };
+function tutStep() {   // [lesson, text, what to point at, the flag its 다음 button sets]
+  if (!tut || intro) return null;
+  const at = S.close, touch = view.classList.contains('touch'), back = touch ? '<b>돌아가기</b>로' : '<b>Esc</b>로', key = touch ? '<b>상호작용 버튼</b>으로' : '<b>스페이스바</b>로', out = at ? `${back} 나온 뒤 ` : '';
+  if (tut.at !== at) { if (g.stage > 1 && tut.at) tut[tut.at] = true; tut.at = at; }   // a station once visited and left is learned
+  if (g.phase === 'rev') return g.stage === 2 ? [4, '스테이지를 시작할 때마다 <b>계시</b>를 하나 고릅니다. 건너뛰면 대신 G를 받습니다.'] : null;
+  if (g.phase !== 'play') return null;
+  if (g.stage === 1) {
+    const id = room.held(), held = g.floor.find(x => x.id === id), rest = g.floor.filter(x => x !== held), a = g.altar;
+    if (id != null || a) tut.moved = true;
+    if (Math.hypot(room.pos.x - tut.x, room.pos.z - tut.z) > 1) tut.moved = true;
+    if (!tut.moved) return [1, touch ? '화면을 누른 채 <b>드래그</b>하면 걷습니다. 화면 아래쪽 바닥을 <b>터치</b>해도 그곳으로 걸어갑니다.' : '<b>WASD</b>로 걷거나 바닥을 <b>클릭</b>해 걸어가세요.'];
+    if (held?.n) return at === 'statue' ? [3, '맨 위의 <b>상납하기</b>를 눌러 장비를 바치세요. 확정하기 전에는 다시 꺼낼 수 있습니다.'] : [3, `${out}장비를 <b>상납 창구</b>로 가져가 ${key} 여세요.`, 'statue'];
+    if (held) return [2, `${out}장비를 든 채 <b>부여 제단</b>으로 가서 ${key} 올리세요. 제단을 바로 눌러도 됩니다.`, 'altar'];
+    if (a && !a.n) return at === 'altar' ? [2, '<b>부여</b>를 누르세요. 첫 부여는 반드시 성공하고, 옵션이 붙어 값이 오릅니다.'] : [2, `${out}<b>부여 제단</b>으로 가서 ${key} 여세요.`, 'altar'];
+    if (a && !tut.risk) return [2, '맨 위 막대가 <b>다음 부여의 확률</b>입니다. 실패하면 옵션의 티어가 내려가고, 부여할수록 쌓이는 <b>파괴</b>에 걸리면 장비가 사라집니다.', 'altar', 'risk'];
+    if (a) return [2, `장비 3개로 ${G(g.target)}를 채워야 하니 하나에 <b>${G(g.target / 3)}</b>쯤이 목표입니다. 충분하면 ${out}제단 앞에서 ${touch ? key : '<b>F</b>로'} 드세요.`, 'altar'];
+    if (rest.length) return g.pile.length || tut.risk ? [3, `${out}남은 장비도 똑같이 <b>줍고, 부여하고, 상납</b>하세요. 지금 ${G(g.total())} / ${G(g.target)}입니다.`, rest[0].id]
+      : [1, touch ? '바닥의 <b>장비를 터치</b>하면 걸어가서 줍습니다. 가까이에서 상호작용 버튼을 눌러도 됩니다.' : '바닥의 <b>장비를 클릭</b>하면 걸어가서 줍습니다. 가까이에서 <b>F</b>를 눌러도 됩니다.', rest[0].id];
+    if (at !== 'statue') return [3, `${out}<b>상납 창구</b>를 여세요.`, 'statue'];
+    return [3, g.total() >= g.target ? '목표액을 채웠습니다. <b>상납 확정</b>을 누르면 봉인이 하나 풀립니다.' : '아직 목표액에 모자랍니다. 이대로 확정하면 끝입니다. 상납함의 장비를 눌러 <b>다시 꺼내</b> 더 부여하세요.'];
+  }
+  if (g.stage === 2) {
+    if (!tut.door) return at === 'door' ? [5, '소모품을 누르면 삽니다. 산 것은 화면 아래 <b>슬롯</b>에 들어가고, 슬롯이 차면 <b>시약 탁자</b> 서랍에 쌓입니다.'] : [5, `목표를 넘긴 값의 25%가 <b>G</b>로 들어옵니다. ${out}<b>봉인된 문</b>으로 가면 간수가 소모품을 팝니다.`, 'door', 'door'];
+    if (!tut.shelf) return [5, '지금 바치기 아까운 장비는 <b>보관 선반</b>에 두세요. 같은 <b>세트 문장</b>의 다른 부위를 함께 상납하면 값에 배수가 붙습니다.', 'shelf', 'shelf'];
+    return null;
+  }
+  if (g.stage === 3 && !tut.ghost) return at === 'ghost' ? [6, '<b>유물</b>은 사면 이번 판 내내 효과가 남습니다. 장비는 사면 바로 바닥에 놓입니다.'] : [6, `3, 6, 9…스테이지에는 <b>유령 상인</b>이 방 안을 떠돕니다. ${out}다가가서 말을 거세요.`, 'ghost', 'ghost'];
+  return [6, '튜토리얼은 여기까지입니다. 봉인 20개를 모두 풀고 나가세요!', null, 'end'];
+}
+function guide() {
+  const s = tutStep(), el = $('pGuide'), h = s ? `<h3>${s[0]}/6 ${LESSON[s[0]]}</h3><p>${s[1]}</p><div class="mAct">${s[3] ? `<button data-a="tutNext" data-f="${s[3]}">${s[3] === 'end' ? '닫기' : '다음'}</button>` : ''}${s[3] === 'end' ? '' : '<button data-a="tutOff">그만 보기</button>'}</div>` : '';
+  room.setGuide(s?.[2] ?? null);
+  if (el.dataset.h === h) return;
+  el.dataset.h = h; el.innerHTML = h; el.hidden = !h; if (h) pop(el);
+}
+setInterval(guide, 200);   // walking and picking up happen in the room, without a render
+
 // ---------- actions
 // nothing left that could still reach the target: no item on the floor, altar or shelf, no equipment the merchant would sell now, no 유예 left
 const doomed = () => g.phase === 'play' && !g.altar && !g.floor.length && !g.storage.length && !g.forgive
@@ -290,6 +327,7 @@ const doomed = () => g.phase === 'play' && !g.altar && !g.floor.length && !g.sto
 let enchAt = -1e9;
 const ACT = {
   begin() { intro = false; },
+  tut() { intro = false; tut = {x: room.pos.x, z: room.pos.z}; }, tutNext(d) { if (d.f === 'end') tutEnd(); else tut[d.f] = true; }, tutOff: () => tutEnd(),
   take(d) { if (room.held() != null || !g.take(+d.id)) return; render(); room.hold(+d.id); },
   untribute(d) { if (room.held() != null || !g.untribute(+d.id)) return; sfx('untribute'); render(); room.hold(+d.id); },   // taken back out of the tribute pile, into the hands   // render first: the hold needs the new floor sprite
   sel: d => { g.sel = g.sel === d.o ? null : d.o; },

@@ -1,0 +1,4 @@
+^pc done; first button next time: begin
+^pc plain start hides it: true
+^ph done; first button next time: begin
+^ph plain start hides it: true

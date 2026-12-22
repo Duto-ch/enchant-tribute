@@ -81,8 +81,7 @@ button.chip{background:var(--wine);border:2px solid #000;box-shadow:inset 2px 2p
 #pModal[hidden]{display:none}
 #pModal h2{font:28px/1.1 var(--f);color:var(--hi);margin:0 0 12px}
 #pModal h2.bad{color:var(--red)}
-.help{margin:0 0 12px;padding-left:20px;display:grid;gap:6px}
-.help b{color:var(--hi)}
+#pModal>p{margin:0 0 10px}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-bottom:12px}
 .card{display:flex;flex-direction:column;gap:4px;align-items:flex-start;text-align:left;padding:10px 12px;border:2px solid #000;min-height:120px}
 .card b{font-size:20px;color:var(--ink);display:flex;align-items:center;gap:6px}
@@ -108,13 +107,13 @@ button.chip{background:var(--wine);border:2px solid #000;box-shadow:inset 2px 2p
 /* panels and their rows: squash and stretch as they land, one after another (stagger) */
 @keyframes uiPop{0%{opacity:0;scale:.5 1.5;translate:0 -24px}40%{opacity:1;scale:1.2 .8;translate:0 0}62%{scale:.94 1.06}80%{scale:1.03 .97}100%{scale:1;translate:0 0}}
 #view .pop{animation:uiPop .45s steps(9) backwards;transform-origin:50% 100%}
-#view .pop :is(.help li,.cards>.card,.mAct,.score,#pStation>*,.gOpts li,.gAct){animation:uiPop .45s steps(9) .1s backwards;transform-origin:50% 100%}
-#view .pop :is(.help li,.cards>.card,#pStation>*,.gOpts li):nth-child(2){animation-delay:.17s}
-#view .pop :is(.help li,.cards>.card,#pStation>*,.gOpts li):nth-child(3){animation-delay:.24s}
-#view .pop :is(.help li,.cards>.card,#pStation>*,.gOpts li):nth-child(4){animation-delay:.31s}
-#view .pop :is(.help li,.cards>.card,#pStation>*,.gOpts li):nth-child(5){animation-delay:.38s}
-#view .pop :is(.help li,.cards>.card,#pStation>*,.gOpts li):nth-child(6){animation-delay:.45s}
-#view .pop :is(.help li,.cards>.card,#pStation>*,.gOpts li):nth-child(n+7){animation-delay:.52s}
+#view .pop :is(.cards>.card,.mAct,.score,#pStation>*,.gOpts li,.gAct){animation:uiPop .45s steps(9) .1s backwards;transform-origin:50% 100%}
+#view .pop :is(.cards>.card,#pStation>*,.gOpts li):nth-child(2){animation-delay:.17s}
+#view .pop :is(.cards>.card,#pStation>*,.gOpts li):nth-child(3){animation-delay:.24s}
+#view .pop :is(.cards>.card,#pStation>*,.gOpts li):nth-child(4){animation-delay:.31s}
+#view .pop :is(.cards>.card,#pStation>*,.gOpts li):nth-child(5){animation-delay:.38s}
+#view .pop :is(.cards>.card,#pStation>*,.gOpts li):nth-child(6){animation-delay:.45s}
+#view .pop :is(.cards>.card,#pStation>*,.gOpts li):nth-child(n+7){animation-delay:.52s}
 #view .pop :is(.mAct,.gAct){animation-delay:.55s}
 @media(prefers-reduced-motion:reduce){#view .pop,#view .pop *{animation:none!important}}
 @keyframes revFade{from{opacity:0}}
@@ -290,7 +289,6 @@ img.fx6{filter:drop-shadow(0 0 7px var(--fxc)) drop-shadow(0 0 3px #fff) drop-sh
 #view.port .cards{gap:6px;margin-bottom:8px}
 #view.port .card{padding:6px 8px;min-height:0}
 #view.port .card b{font-size:14px}
-#view.port .help{gap:3px;padding-left:16px;margin-bottom:8px}
 #view.port #info{padding:8px 10px}
 #view.port #info h2{font-size:18px}
 #view.port #info p{font-size:12px}
@@ -332,3 +330,27 @@ small.brk{color:#ffcf5a;text-shadow:0 0 6px rgba(255,207,90,.6)}   /* an option 
 #tip{position:fixed;z-index:49;max-width:260px;padding:6px 10px;background:var(--win);color:var(--dim);font:13px/1.35 var(--f);white-space:pre-line;pointer-events:none;box-shadow:0 0 0 2px var(--line),0 0 0 4px #000}
 #tip::first-line{color:var(--ink);font-weight:bold}
 #tip[hidden]{display:none}
+/* tutorial hint (play.js guide): top left beside the stage panel; on a portrait screen under it, beside the gear */
+#pGuide{position:absolute;z-index:3;left:12px;top:12px;width:clamp(180px,calc(50% - 204px),280px);padding:10px 12px;pointer-events:none}
+#pGuide[hidden],#view.modal:not(:has(#pModal.bare)) #pGuide{display:none}
+#pGuide p{margin:0 0 8px;word-break:keep-all}
+#pGuide p b{color:var(--hi)}
+#pGuide .mAct{gap:6px}
+#pGuide button{pointer-events:auto;min-height:32px;padding:3px 10px;font-size:14px}
+#pGuide button[data-a=tutOff]{background:none;box-shadow:none;border-color:transparent;color:var(--dim)}
+#view.close:has(#pRate:not([hidden])) #pGuide{width:clamp(150px,calc(50% - 255px),280px)}   /* beside the option list */
+@container (max-width:1160px){#view.close:has(#pRate:not([hidden])) #pGuide{top:76px}}   /* under the odds bar */
+#view:has(#pModal.bare:not([hidden])):not(.port) #pGuide{top:auto;bottom:12px}   /* under the revelation cards */
+#view:has(#pGuide:not([hidden])) :is(#pLog,#pGhost){margin-top:50px}   /* the stage notices clear the hint */
+#view.port #pGuide{top:calc(var(--hmB,70px) + 8px);left:10px;right:62px;width:auto}
+#view.port:is(.close,.modal) #pGuide{top:8px;right:10px}
+#view.port.close:has(#pRate:not([hidden])) #pGuide{top:72px;width:auto}
+#view.port.close:has(#pStation:not([hidden])) #pGuide{top:auto;bottom:72px}   /* that panel takes the top */
+@container (max-height:500px){   /* a phone on its side */
+#view:not(.port) #pGuide{padding:6px 10px;font-size:13px}
+#view:not(.port) #pGuide h3{font-size:13px;margin-bottom:4px;padding-bottom:3px}
+#view:not(.port) #pGuide p{margin-bottom:4px}
+#view:not(.port) #pGuide button{min-height:26px;padding:2px 8px;font-size:13px}
+#view:not(.port):is(.close,.modal) #pGuide{width:270px}
+#view:not(.port).close:has(#pRate:not([hidden])) #pGuide{top:40px;width:165px}
+}

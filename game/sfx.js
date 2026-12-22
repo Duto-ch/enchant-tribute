@@ -30,10 +30,13 @@
       const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       ambience(); music(); apply();
     }
-    if (ac.state === 'suspended' && !document.hidden) ac.resume();
+    if (ac.state === 'suspended' && !away()) ac.resume();
   }
   addEventListener('pointerdown', wake, true); addEventListener('keydown', wake, true);
-  document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspend() : ac.resume(); });
+  // silent while the player is elsewhere: another tab or app, or another window with the game still in view
+  const away = () => { let w = window; try { if (parent.document.hasFocus) w = parent; } catch (e) {} return document.hidden || !w.document.hasFocus(); };   // inside the tuning page the page around the game counts as the game too
+  const hush = () => { if (ac) away() ? ac.suspend() : ac.resume(); };
+  document.addEventListener('visibilitychange', hush); for (const e of ['blur', 'focus']) { addEventListener(e, hush); try { if (parent !== window) parent.addEventListener(e, hush); } catch (x) {} }
 
   // an envelope: quick attack, exponential fall to silence over dur
   const env = (g, at, vol, dur, atk = .005) => { g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + atk); g.gain.exponentialRampToValueAtTime(.0001, at + dur); };

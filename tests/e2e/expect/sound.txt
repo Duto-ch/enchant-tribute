@@ -4,3 +4,4 @@
 ^amb ready$
 ^crit bgm true,true,true,true$
 ^music ready$
+^window left and back: running suspended running$

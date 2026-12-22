@@ -1,0 +1,12 @@
+^seed 1: stage 17 play G 2254723659 lines 1053 c08a74b5$
+^seed 2: stage 18 play G 7290684098 lines 1041 118e6db3$
+^seed 3: stage 20 win G 11262370663 lines 1085 722070e1$
+^seed 4: stage 20 win G 27929864351 lines 1068 bf15c0f4$
+^seed 5: stage 20 play G 26525182608 lines 1042 66414943$
+^seed 6: stage 16 play G 387771441 lines 1083 fc5efd29$
+^seed 7: stage 17 rev G 1300577987 lines 1123 56c027ca$
+^seed 8: stage 19 rev G 3519849447 lines 1250 e43c9c14$
+^seed 9: stage 17 play G 3792736466 lines 1079 d203db45$
+^seed 10: stage 19 rev G 5492301507 lines 1061 57ebfed5$
+^seed 11: stage 15 play G 223690570 lines 1065 69bb7f3b$
+^seed 12: stage 20 win G 17511530412 lines 1061 7c6cfd12$

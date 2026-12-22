@@ -542,11 +542,11 @@ def _selfcheck():
     a, b, c = quadfit([1, 2, 3, 4], [1 + 2 * x + 3 * x * x for x in (1, 2, 3, 4)]); assert max(abs(a - 1), abs(b - 2), abs(c - 3)) < 1e-6
 
 def compare(N=4000, seed=99):
-    """v0.9: the game's current targets (game/rules.js TARGETS), played under the v0.8 shops and under the v0.9 jailer rules"""
+    """v0.9: the game's current targets (rules/src/data.rs TARGETS), played under the v0.8 shops and under the v0.9 jailer rules"""
     global JAIL
     import re
-    src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "game", "rules.js"), encoding="utf-8").read()
-    targets = json.loads(re.search(r"export const TARGETS = (\[[^\]]*\])", src)[1])
+    src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "rules", "src", "data.rs"), encoding="utf-8").read()
+    targets = json.loads(re.search(r"TARGETS: \[u64; 20\] = (\[[^\]]*\])", src)[1])
     print("목표액(게임 현재):", " ".join(f"{s}:{kr(t)}" for s, t in enumerate(targets, 1)))
     for hard in (False, True):
         print(f"\n# {'하드 모드' if hard else '일반 모드'}: 스테이지별 통과율 (그 스테이지에 도달한 런 중 통과한 비율)")

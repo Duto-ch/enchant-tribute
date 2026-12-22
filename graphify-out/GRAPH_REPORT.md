@@ -1,27 +1,27 @@
-# Graph Report - enchant-tribute  (2026-12-18)
+# Graph Report - enchant-tribute  (2026-12-22)
 
 ## Corpus Check
-- 41 files · ~69,632 words
+- 48 files · ~73,825 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 3 file(s) not represented in the graph (top: (none) 2, .orig 1)
+- Unclassified: 5 file(s) not represented in the graph (top: (none) 3, .orig 1, .wasm 1)
 
 ## Summary
-- 504 nodes · 934 edges · 22 communities (18 shown, 4 thin omitted)
-- Extraction: 93% EXTRACTED · 6% INFERRED · 1% AMBIGUOUS · INFERRED: 55 edges (avg confidence: 0.86)
+- 590 nodes · 1199 edges · 32 communities (25 shown, 7 thin omitted)
+- Extraction: 92% EXTRACTED · 7% INFERRED · 1% AMBIGUOUS · INFERRED: 81 edges (avg confidence: 0.86)
 - Token cost: 277,964 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `2cc29e1e`
+- Built from commit: `4b61445f`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - 하드 모드 디버프
 - 밸런스 시뮬레이터
-- Game 규칙 엔진
+- Game
 - frame() render loop
 - 플레이 UI
-- window.room API (hooks for play.js)
+- apply() sync room + HUD to state
 - 아이콘 가져오기 도구
 - Pages 배포
 - 석상의 계시
@@ -36,30 +36,39 @@
 - 별똥별 파편
 - run.sh
 - sfx.js
+- game.rs
+- moveHero() WASD / path movement
+- window.room API (hooks for play.js)
+- ST station table
+- index.html (locked room page)
+- closeUp
+- makeFx() enchant-level item FX
+- build.sh
+- rules
 
 ## God Nodes (most connected - your core abstractions)
-1. `Game` - 62 edges
+1. `Game` - 74 edges
 2. `석상의 계시` - 42 edges
-3. `하드 모드 디버프` - 30 edges
-4. `유물 목록` - 27 edges
-5. `마법 부여 이름 규칙` - 21 edges
-6. `count()` - 20 edges
+3. `Item` - 30 edges
+4. `하드 모드 디버프` - 30 edges
+5. `유물 목록` - 27 edges
+6. `마법 부여 이름 규칙` - 21 edges
 7. `frame() render loop` - 18 edges
-8. `start()` - 15 edges
-9. `소모품 목록` - 15 edges
-10. `_play_stage()` - 14 edges
+8. `Tables` - 15 edges
+9. `start()` - 15 edges
+10. `소모품 목록` - 15 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `floorT() new-option tier floor` --semantically_similar_to--> `tierFloor()`  [INFERRED] [semantically similar]
-  game/index.html → game/rules.js
-- `TARGETS (stage target table)` --semantically_similar_to--> `TARGETS`  [INFERRED] [semantically similar]
-  game/index.html → game/rules.js
 - `마법 부여 이름 규칙` --conceptually_related_to--> `마법 부여`  [INFERRED]
   docs/naming.md → README.md
 - `시뮬 봇 전략` --conceptually_related_to--> `밸런스 시뮬레이터`  [INFERRED]
   docs/hard_mode_debuffs.md → README.md
 - `소모품 목록` --conceptually_related_to--> `상인 가격 규칙`  [INFERRED]
   docs/relics_consumables.md → README.md
+- `마법 부여 이름 규칙` --references--> `무기고 열쇠`  [AMBIGUOUS]
+  docs/naming.md → docs/relics_consumables.md
+- `마법 부여 이름 규칙` --references--> `잔불`  [AMBIGUOUS]
+  docs/naming.md → docs/revelations.md
 
 ## Import Cycles
 - None detected.
@@ -72,7 +81,7 @@
 - **관문 전용 '강' 등급 디버프** — docs_hard_mode_debuffs_관문_스테이지, docs_hard_mode_debuffs_연쇄_붕괴, docs_hard_mode_debuffs_정해진_손길, docs_hard_mode_debuffs_잠든_유물 [EXTRACTED 1.00]
 - **곱연산 가격 배수 묶음** — docs_relics_consumables_가산_곱연산_구분, docs_relics_consumables_유니크_옵션, docs_relics_consumables_세트_옵션, docs_relics_consumables_원소_숭배, docs_revelations_순수, docs_relics_consumables_순수의_결정, docs_relics_consumables_성장_유물, docs_revelations_증폭 [EXTRACTED 1.00]
 
-## Communities (22 total, 4 thin omitted)
+## Communities (32 total, 7 thin omitted)
 
 ### Community 0 - "하드 모드 디버프"
 Cohesion: 0.10
@@ -82,25 +91,25 @@ Nodes (30): 관문 스테이지, 낮은 출발, 떨리는 손, 메마른 주머�
 Cohesion: 0.09
 Nodes (29): apply_revelation(), calibrate(), rate(), compare(), enchant_item(), item_mult(), jail_price(), jailer() (+21 more)
 
-### Community 2 - "Game 규칙 엔진"
-Cohesion: 0.08
-Nodes (10): floorT() new-option tier floor, count(), Game, iga(), jailPrice(), mode(), rng(), shopPrice() (+2 more)
+### Community 2 - "Game"
+Cohesion: 0.07
+Nodes (25): at(), Game, Good, Equip, Name, iga(), is_mult_relic(), Item (+17 more)
 
 ### Community 3 - "frame() render loop"
-Cohesion: 0.06
-Nodes (36): blocked() furniture collision (BLOCK_R/BLOCK_C), brickT() brick wall texture, candle() candle + flickering point light, clearLine(), closeUp(), CRT ShaderPass, ctex() canvas pixel texture, CU close-up station config (+28 more)
+Cohesion: 0.14
+Nodes (14): CU close-up station config, cuFit() close-up camera fit, doF() pick up / carry / place, drawHero() RTD body sheet composite, frame() render loop, fText() Space prompt text, heroFrame() animation frame index, hold() (+6 more)
 
 ### Community 4 - "플레이 UI"
-Cohesion: 0.06
-Nodes (41): start(), dissolveOut(), fxOf(), modal(), render(), revOut(), stageLog(), tierFx() (+33 more)
-
-### Community 5 - "window.room API (hooks for play.js)"
 Cohesion: 0.08
-Nodes (39): index.html (locked room page), apply() sync room + HUD to state, applyVhs(), CODE_SP item type to sprite map, EffectComposer post-processing chain (bloom, tilt-shift), Consumable Workbench (시약 탁자), Debris Pile (잔해 더미), Enchant Altar (부여 제단) (+31 more)
+Nodes (26): start(), dissolveOut(), fxOf(), modal(), render(), revOut(), stageLog(), tierFx() (+18 more)
+
+### Community 5 - "apply() sync room + HUD to state"
+Cohesion: 0.16
+Nodes (14): apply() sync room + HUD to state, applyVhs(), EffectComposer post-processing chain (bloom, tilt-shift), Enchant Altar (부여 제단), floorT() new-option tier floor, Ghost Mirror / Ghost Merchant (유령 거울), Glitch ShaderPass, Hard Mode (blood drips, red lighting) (+6 more)
 
 ### Community 6 - "아이콘 가져오기 도구"
-Cohesion: 0.09
-Nodes (7): cmd_icon(), cmd_selftest(), load(), make_icon(), reduce_colors(), RTD character loader (rtd/chars.json, body/wpn/hand.png), pack()
+Cohesion: 0.07
+Nodes (10): cmd_icon(), cmd_selftest(), load(), make_icon(), reduce_colors(), RTD character loader (rtd/chars.json, body/wpn/hand.png), call(), Request (+2 more)
 
 ### Community 7 - "Pages 배포"
 Cohesion: 0.07
@@ -119,8 +128,8 @@ Cohesion: 0.15
 Nodes (17): 갈라진 제단, 과열된 마력, 금 간 마법진, 깎여 나가는 실패, 녹슨 자물쇠, 무거운 공기, 바래는 광채, 고물상의 저울 (+9 more)
 
 ### Community 11 - "ref_playwright"
-Cohesion: 0.06
-Nodes (25): {chromium}, cases, {chromium}, {chromium}, sizes, {chromium}, {chromium}, {chromium} (+17 more)
+Cohesion: 0.07
+Nodes (24): {chromium}, cases, {chromium}, {chromium}, sizes, {chromium}, {chromium}, {chromium} (+16 more)
 
 ### Community 12 - "아이콘과 배포 문서"
 Cohesion: 0.15
@@ -146,6 +155,34 @@ Nodes (3): 별똥별 파편, 유니크 옵션, 별의 속삭임
 Cohesion: 0.33
 Nodes (8): ambience(), buildAmb(), chuck(), music(), noise(), opt(), tone(), wake()
 
+### Community 22 - "game.rs"
+Cohesion: 0.05
+Nodes (31): CONS, RELICS, REV, TARGETS, Counts, ELEM_UP, Ench, GHOST_REROLL_PCT (+23 more)
+
+### Community 23 - "moveHero() WASD / path movement"
+Cohesion: 0.18
+Nodes (11): blocked() furniture collision (BLOCK_R/BLOCK_C), brickT() brick wall texture, candle() candle + flickering point light, clearLine(), ctex() canvas pixel texture, findPath() A* click-to-move, gem() relic gem sprite, lightHero() sprite lighting from room lights (+3 more)
+
+### Community 24 - "window.room API (hooks for play.js)"
+Cohesion: 0.35
+Nodes (12): CODE_SP item type to sprite map, icon() pixel icon canvas, loadIcon() art/icons loader, setAltarFx(), setFloor() floor items, setItemFx(), setShelf(), setTex() replace sprite texture (+4 more)
+
+### Community 25 - "ST station table"
+Cohesion: 0.24
+Nodes (10): Consumable Workbench (시약 탁자), Debris Pile (잔해 더미), Relic Cabinet (유물 진열장), Sealed Door (봉인된 문, 20 seals), setBench(), setRelics(), Spiked Ceiling (가시 천장), ST station table (+2 more)
+
+### Community 26 - "index.html (locked room page)"
+Cohesion: 0.32
+Nodes (6): index.html (locked room page), CRT ShaderPass, Locked Room 3D Prototype (갇힌 방 시제품), resize() whole-number scale layout, snapHero() square-dot hero sizing, warp() UI barrel displacement map
+
+### Community 27 - "closeUp"
+Cohesion: 0.50
+Nodes (5): closeUp(), dockEnchant(), select() station selection, setMode() diorama / first-person, showEnchant()
+
+### Community 28 - "makeFx() enchant-level item FX"
+Cohesion: 0.67
+Nodes (3): Enchant FX levels (1 halo .. 5 light pillar), FXT fx texture set, makeFx() enchant-level item FX
+
 ## Ambiguous Edges - Review These
 - `잡음` → `정화의 촛불`  [AMBIGUOUS]
   docs/hard_mode_debuffs.md · relation: conceptually_related_to
@@ -169,23 +206,23 @@ Nodes (8): ambience(), buildAmb(), chuck(), music(), noise(), opt(), tone(), wak
   game/index.html · relation: conceptually_related_to
 
 ## Knowledge Gaps
-- **24 isolated node(s):** `pb_import 아이콘 가져오기`, `CloverPit`, `Forge Tax`, `RTD 임시 캐릭터 아틀라스`, `rnd() seeded LCG` (+19 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 136 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **4 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **27 isolated node(s):** `rules`, `Set`, `pb_import 아이콘 가져오기`, `CloverPit`, `Forge Tax` (+22 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 157 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **7 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Game` connect `Game 규칙 엔진` to `ref_playwright`, `플레이 UI`?**
-  _High betweenness centrality (0.110) - this node is a cross-community bridge._
+- **Why does `Game` connect `Game` to `game.rs`?**
+  _High betweenness centrality (0.054) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `유물 목록` (e.g. with `잠든 유물` and `상인 가격 규칙`) actually correct?**
   _`유물 목록` has 2 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `pb_import 아이콘 가져오기`, `CloverPit`, `Forge Tax` to the rest of the system?**
-  _24 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **What connects `rules`, `Set`, `pb_import 아이콘 가져오기` to the rest of the system?**
+  _27 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `하드 모드 디버프` be split into smaller, more focused modules?**
   _Cohesion score 0.1032258064516129 - nodes in this community are weakly interconnected._
-- **Why does `frame() render loop` connect `frame() render loop` to `window.room API (hooks for play.js)`?**
-  _High betweenness centrality (0.056) - this node is a cross-community bridge._
+- **Why does `frame() render loop` connect `frame() render loop` to `ST station table`, `index.html (locked room page)`, `apply() sync room + HUD to state`, `moveHero() WASD / path movement`?**
+  _High betweenness centrality (0.028) - this node is a cross-community bridge._
 
 ### Low-confidence Hints
 _AMBIGUOUS edges — the extractor was unsure. Verify before acting on these._

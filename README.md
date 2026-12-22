@@ -4,7 +4,8 @@
 
 | 폴더 | 내용 |
 |---|---|
-| `game/` | three.js 시제품 (방·UI·연출, 게임 규칙은 아직 없음). `main`에 푸시하면 GitHub Pages로 배포 |
+| `game/` | three.js 시제품 (방·UI·연출, 게임 규칙은 `rules/`의 Rust를 `rules.wasm`으로 불러옴). `main`에 푸시하면 GitHub Pages로 배포 |
+| `rules/` | 게임 규칙 (Rust). 고친 뒤 `rules/build.sh`로 `game/rules.wasm`을 다시 만들어 함께 커밋: `rustup target add wasm32-unknown-unknown` 필요 |
 | `sim/` | 밸런스 시뮬레이터 v0.6b (`python3 sim/sim.py > result.txt 2> calib.log`, 약 2분 30초) |
 | `art/pixelbanana/` | 장비 아이콘 8종을 pixelbanana(PC 로컬 전용)로 그려 넣는 규칙·프롬프트·가져오기 스크립트 |
 | `tools/pack_rtd.py` | 테스트용 임시 캐릭터: RTD 캐릭터 그림을 `game/rtd/` 아틀라스로 묶기: `python3 -I tools/pack_rtd.py <RTD 체크아웃> game/rtd` |

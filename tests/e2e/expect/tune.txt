@@ -6,3 +6,4 @@
 ^copy 대성공 시작 확률: 3% → 10%$
 ^reset 0.03$
 ^ERRORS: none$
+^phone panel: hidden tab on screen > open tab on screen > open tab on screen > hidden tab on screen > open tab on screen > hidden tab on screen \| game width 390$

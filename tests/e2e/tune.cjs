@@ -19,6 +19,15 @@ const {chromium} = require('playwright');
   console.log('sim rows', await p.locator('#mOut tr').count());
   await p.click('#copy'); console.log('copy', (await p.inputValue('#copyBox')).split('\n')[1]);
   await p.click('#reset'); console.log('reset', await G(() => document.getElementById('game').contentWindow.rules.ENCH.critStart));
+  // phone: the panel starts hidden, its tab opens it, a push to the right hides it, an up-down drag does not
+  const q = await b.newPage({viewport: {width: 390, height: 844}, hasTouch: true, isMobile: true}); q.on('pageerror', e => errs.push('PAGEERR ' + e.message));
+  await q.goto('http://localhost:8765/tune.html', {waitUntil: 'networkidle', timeout: 90000}); const c = await q.context().newCDPSession(q);
+  const st = async () => { await q.waitForTimeout(200); await q.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => 0)))); return q.evaluate(() => { const r = document.getElementById('side').getBoundingClientRect(), t = document.getElementById('tab').getBoundingClientRect(); return `${r.left >= innerWidth ? 'hidden' : r.right <= innerWidth + 1 ? 'open' : 'between'} tab ${t.left >= 0 && t.right <= innerWidth + 1 ? 'on screen' : 'LOST'}`; }); };
+  const swipe = async (x0, y0, x1, y1) => { const T = (type, x, y) => c.send('Input.dispatchTouchEvent', {type, touchPoints: type === 'touchEnd' ? [] : [{x, y}]}); await T('touchStart', x0, y0); for (let i = 1; i <= 6; i++) await T('touchMove', x0 + (x1 - x0) * i / 6, y0 + (y1 - y0) * i / 6); await T('touchEnd'); };
+  const seen = [await st()]; await q.tap('#tab'); seen.push(await st()); await q.screenshot({path: __dirname + '/out/tune_phone_open.png'});
+  await swipe(200, 600, 205, 300); seen.push(await st()); await swipe(120, 60, 330, 70); seen.push(await st()); await q.screenshot({path: __dirname + '/out/tune_phone_hidden.png'});
+  await swipe(375, 345, 120, 350); seen.push(await st()); await q.tap('#tab'); seen.push(await st());
+  console.log('phone panel:', seen.join(' > '), '| game width', await q.evaluate(() => document.getElementById('game').offsetWidth));
   console.log('ERRORS:', errs.join('\n') || 'none');
   await b.close();
 })();

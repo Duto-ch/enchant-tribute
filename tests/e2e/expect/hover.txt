@@ -14,6 +14,7 @@
 ^click then key: goal null close null$
 ^phone: touch class true interact button visible true pad gone true$
 ^upper-half tap moved hero: 0\.00$
+^drag stick: shown true moved left true hidden after true still after release 0\.00$
 ^lower-half floor tap: below middle true moved hero true$
 ^statue tap: flash outline statue goal statue$
 ^after 560ms outline null$

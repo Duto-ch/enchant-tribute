@@ -96,9 +96,9 @@
     "semantic_hash": ""
   },
   "game/index.html": {
-    "mtime": 1797634973.9764628,
-    "seen": 1797635154.1002293,
-    "ast_hash": "8a9a495ce874677f4aa533cf19a958d3",
+    "mtime": 1797917647.793842,
+    "seen": 1797918052.1397233,
+    "ast_hash": "3ebdf5c3b20ca55116585cb5e8583c03",
     "semantic_hash": ""
   },
   "tests/e2e/altar_cons.cjs": {
@@ -132,9 +132,9 @@
     "semantic_hash": ""
   },
   "tests/e2e/hover.cjs": {
-    "mtime": 1797626104.4691477,
-    "seen": 1797626660.0634336,
-    "ast_hash": "6b09ea381be98f3908fb52b00e9aeafa",
+    "mtime": 1797917818.548626,
+    "seen": 1797918052.1397038,
+    "ast_hash": "40fafa965240b6193657e1e51ffdbab8",
     "semantic_hash": ""
   },
   "tests/e2e/run.sh": {
@@ -186,9 +186,9 @@
     "semantic_hash": ""
   },
   "tests/e2e/expect/hover.txt": {
-    "mtime": 1797626104.4693408,
-    "seen": 1797626660.0634663,
-    "ast_hash": "ea760cfbf1f8696792661ee79e3b5cc4",
+    "mtime": 1797917477.700868,
+    "seen": 1797918052.1397436,
+    "ast_hash": "11be4c0d69488db59aba7ee12bc70b95",
     "semantic_hash": ""
   },
   "tests/e2e/expect/smoke.txt": {

@@ -60,6 +60,13 @@ const W = {altar: [0, 1, .4], statue: [4.1, 1.2, -4.6], shelf: [-5.7, 1.5, -.8],
     const hz = () => p.evaluate(() => [__d.hero.position.x, __d.hero.position.z]), moved = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]).toFixed(2);
     const h0 = await hz(); await p.touchscreen.tap(195, 120); await p.waitForTimeout(1200);   // upper half: no walking
     const h1 = await hz(); console.log('upper-half tap moved hero:', moved(h0, h1));
+    {   // a drag from anywhere (here the upper half, below the log panel) steers like a stick; left 80 px for .7 s
+      const c = await p.context().newCDPSession(p), T = (type, x) => c.send('Input.dispatchTouchEvent', {type, touchPoints: type === 'touchEnd' ? [] : [{x, y: 360}]});
+      const a = await hz(); await T('touchStart', 195); for (let i = 1; i <= 8; i++) { await T('touchMove', 195 - i * 10); await p.waitForTimeout(16); }
+      await p.waitForTimeout(700); const vis = await p.isVisible('#stick'); await T('touchEnd'); await p.waitForTimeout(300);
+      const b2 = await hz(); console.log('drag stick: shown', vis, 'moved left', b2[0] < a[0] - .8, 'hidden after', !(await p.isVisible('#stick')), 'still after release', moved(b2, await hz()));
+      await p.evaluate(([x, z]) => { __d.hero.position.x = x; __d.hero.position.z = z; }, a); await p.waitForTimeout(1200);   // back where it was, so the taps below see the same view
+    }
     const [fx, fy] = await p.evaluate(() => __d.scr(2, 0, 1.5));   // towards the statue's side, so it stays on screen for the taps below
     await p.touchscreen.tap(fx, fy); await p.waitForTimeout(1500);
     console.log('lower-half floor tap: below middle', fy > 422, 'moved hero', +moved(h1, await hz()) > .5);

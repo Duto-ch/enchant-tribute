@@ -99,6 +99,9 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);w
 #view.close #labels,#view.close #top,#view.close #gCons,#view.close #hint{display:none}
 #view.close #gBar{bottom:72px}
 /* touch screens: a floor tap below the screen's middle walks there; one small button does what Space does (or F, when that is what the prompt offers) */
+#view{touch-action:none}   /* a drag steers the character; panels that scroll are their own scroll containers, so they still scroll */
+#stick{position:absolute;z-index:2;width:72px;height:72px;margin:-36px 0 0 -36px;border:2px solid rgba(255,255,255,.35);border-radius:50%;pointer-events:none;display:none}
+#stick i{position:absolute;left:50%;top:50%;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;background:rgba(255,255,255,.45)}
 #tAct{position:absolute;z-index:3;left:50%;bottom:72px;transform:translateX(-50%);display:none;font:13px/1 var(--f);padding:8px 10px;min-height:0}
 #view.touch #tAct{display:block}
 #view.close #tAct,#view.modal #tAct{display:none}
@@ -200,6 +203,7 @@ output{font:16px/1.2 var(--f);min-width:3.2em;color:var(--hi)}
   <div id="hint">불러오는 중…</div>
   <button id="act" hidden></button>
   <button id="tAct" disabled>상호작용</button>
+  <div id="stick"><i></i></div>
   <button id="menuB" aria-label="메뉴 열기 (Esc)" title="메뉴 (Esc)"><svg viewBox="0 0 12 12" width="24" height="24" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M5 0h1v1h-1zM6 0h1v1h-1zM2 1h1v1h-1zM4 1h1v1h-1zM5 1h1v1h-1zM6 1h1v1h-1zM7 1h1v1h-1zM9 1h1v1h-1zM1 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM9 2h1v1h-1zM10 2h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM7 3h1v1h-1zM8 3h1v1h-1zM9 3h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM8 4h1v1h-1zM9 4h1v1h-1zM10 4h1v1h-1zM0 5h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM3 5h1v1h-1zM8 5h1v1h-1zM9 5h1v1h-1zM10 5h1v1h-1zM11 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM8 6h1v1h-1zM9 6h1v1h-1zM10 6h1v1h-1zM11 6h1v1h-1zM1 7h1v1h-1zM2 7h1v1h-1zM3 7h1v1h-1zM8 7h1v1h-1zM9 7h1v1h-1zM10 7h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM9 8h1v1h-1zM1 9h1v1h-1zM2 9h1v1h-1zM3 9h1v1h-1zM4 9h1v1h-1zM5 9h1v1h-1zM6 9h1v1h-1zM7 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1zM10 9h1v1h-1zM2 10h1v1h-1zM4 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM9 10h1v1h-1zM5 11h1v1h-1zM6 11h1v1h-1z"/></svg></button>
   <nav id="menu" aria-label="메뉴" hidden>
     <h2>메뉴 <small>Esc</small></h2>
@@ -637,6 +641,10 @@ function moveHero(dt) {
   if (hero.visible) lightHero();
   if (!rtd.c || !hero.visible || state.close) return;
   let dx = (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0), dz = (keys.has('KeyS') ? 1 : 0) - (keys.has('KeyW') ? 1 : 0), left = Infinity;
+  if (!dx && !dz && stick) {   // touch drag: the vector from where the finger went down, turned by the camera's yaw; full speed past 50 px
+    const c = Math.cos(yaw), sn = Math.sin(yaw), l = Math.hypot(stick.x, stick.y), k = Math.min(1, l / 50) / l;
+    dx = (stick.x * c + stick.y * sn) * k; dz = (stick.y * c - stick.x * sn) * k;
+  }
   if (dx || dz) { moveTo = null; path = []; goal = null; }
   else if (moveTo) {
     let ex, ez;
@@ -1432,6 +1440,17 @@ view.addEventListener('wheel', e => {
 }, {passive: false});
 view.addEventListener('contextmenu', e => { if (!e.target.closest('input,select,textarea')) e.preventDefault(); });
 view.addEventListener('pointerdown', e => { if (e.target.closest('button,aside,#gui section,nav') || (e.button !== 0 && e.button !== 2)) return; drag = {x: e.clientX, y: e.clientY, yaw, pitch, rot: e.button === 2}; view.setPointerCapture(e.pointerId); });   // only a right-button drag turns the view
+// touch: a drag that starts anywhere on the room steers the character like a stick under the finger; a short tap still walks to the spot or station
+let stick = null; const stickEl = $('stick');
+const endStick = () => { stick = null; stickEl.style.display = 'none'; };
+view.addEventListener('pointermove', e => {
+  if (!drag || drag.rot || e.pointerType === 'mouse' || state.mode !== 'dio') return;
+  const x = e.clientX - drag.x, y = e.clientY - drag.y, l = Math.hypot(x, y);
+  if (!stick && (l < 10 || !canGo())) return;
+  if (!stick) { const r = view.getBoundingClientRect(); stickEl.style.left = drag.x - r.left + 'px'; stickEl.style.top = drag.y - r.top + 'px'; stickEl.style.display = 'block'; }
+  stick = {x, y}; const k = Math.min(1, 36 / l); stickEl.firstChild.style.transform = `translate(${x * k}px,${y * k}px)`;
+});
+view.addEventListener('pointercancel', () => { drag = null; endStick(); });
 view.addEventListener('pointermove', e => { if (!drag || !drag.rot) return; const k = state.mode === 'dio' ? .004 : .006; yaw = drag.yaw - (e.clientX - drag.x) * k; pitch = 0; const lim = state.mode === 'dio' ? .35 : .9; yaw = Math.max(-lim, Math.min(lim, yaw)); pitch = Math.max(-.3, Math.min(.3, pitch)); });
 // stations under the pointer: the mouse outlines the one it is over; a click (a tap on touch screens, which flashes the outline)
 // walks the character there and opens it, as E does
@@ -1490,7 +1509,7 @@ function showMark(x, z) {
   if (!was) markLoop();
 }
 view.addEventListener('pointerup', e => {
-  const d = drag; drag = null;
+  const d = drag; drag = null; endStick();
   if (!d || d.rot || e.button !== 0 || !canGo() || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6) return;
   const st = stationAt(e.clientX, e.clientY), touch = e.pointerType !== 'mouse', it = itemAt(e.clientX, e.clientY);
   if (it != null) return goItem(it);   // a floor item: walk to it and pick it up
@@ -1509,7 +1528,7 @@ addEventListener('keydown', e => {
   e.preventDefault(); if (state.close) closeUp(null); keys.add(e.code);
 });
 addEventListener('keyup', e => keys.delete(e.code));
-addEventListener('blur', () => { keys.clear(); moveTo = null; goal = null; });
+addEventListener('blur', () => { keys.clear(); moveTo = null; goal = null; endStick(); });
 // touch screens: shown once the screen is touched (or on a touch-first device), hidden again when the mouse is used
 const setTouch = on => view.classList.toggle('touch', on);
 setTouch(matchMedia('(pointer: coarse)').matches);

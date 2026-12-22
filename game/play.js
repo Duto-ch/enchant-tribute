@@ -381,7 +381,7 @@ addEventListener('pointermove', e => {
   tip.style.left = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 4) + 'px'; tip.style.top = Math.min(e.clientY + 16, innerHeight - tip.offsetHeight - 4) + 'px';
 });
 // numbers: when one changes it counts up (or down) to its new value, stretched tall while counting, then squashes as it lands (steps, like the panels)
-const NUM_SEL = '.hs>b,#pAVal b,.ptot>b,#gRisk,.astat b,.irow>i,#pModal .score b,#pModal h2 small', NUM = {}, NUM_MS = 800, NUM_RX = /\d[\d,]*(?:\.\d+)?/;
+const NUM_SEL = '.hs>b,#pAVal b,.ptot>b,#gRisk,.astat b,.irow>i,#pModal .score b,#pModal h2 small', NUM = {}, NUM_MS = 800, NUM_RX = /(\d[\d,]*(?:\.\d+)?)([만억조경]?)/, NUM_U = {만: 1e4, 억: 1e8, 조: 1e12, 경: 1e16};
 const numNode = el => { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); for (let n; (n = w.nextNode());) if (/\d/.test(n.data)) return n; };
 const SQ = [[0, 1, 1], [.15, .9, 1.14], [.55, .92, 1.12], [.68, 1.28, .76], [.82, .94, 1.08], [.92, 1.03, .97], [1, 1, 1]];
 const sq = t => { let i = 1; while (i < SQ.length - 1 && SQ[i][0] < t) i++; const [a, ax, ay] = SQ[i - 1], [b, bx, by] = SQ[i], k = Math.min(1, (t - a) / (b - a || 1)); return [ax + (bx - ax) * k, ay + (by - ay) * k]; };
@@ -394,9 +394,9 @@ function numLoop(now) {
     const s = NUM[key];
     if (!s || node.data !== s.out) {
       const m = node.data.match(NUM_RX); if (!m) continue;
-      const v = +m[0].replace(/,/g, '');
+      const v = +m[1].replace(/,/g, '') * (NUM_U[m[2]] || 1);   // the real amount: 9,870 → 1.02만 counts 9,870 to 10,200, not 9,870 to 1.02 with 만 behind it
       if (!s || calm) { NUM[key] = {to: v, now: v, out: node.data, t0: null}; el.style.scale = ''; continue; }
-      Object.assign(s, {pre: node.data.slice(0, m.index), post: node.data.slice(m.index + m[0].length), dec: (m[0].split('.')[1] || '').length, comma: m[0].includes(','), fin: node.data});
+      Object.assign(s, {pre: node.data.slice(0, m.index), post: node.data.slice(m.index + m[0].length), unit: m[2], dec: m[2] ? 0 : (m[1].split('.')[1] || '').length, comma: !!m[2] || m[1].includes(','), fin: node.data});
       if (v !== s.to) { s.from = s.now; s.to = v; s.t0 = now; }
       else if (s.t0 == null) { s.out = node.data; continue; }
     }
@@ -406,7 +406,7 @@ function numLoop(now) {
     if (t >= 1) { s.now = s.to; s.t0 = null; node.data = s.out = s.fin; el.style.scale = ''; continue; }
     s.now = s.from + (s.to - s.from) * (1 - (1 - c) ** 3);
     if (q < .6 && q !== s.q) { s.q = q; sfx('tick'); }   // each count tick clicks (sfx.js lets one through per 40 ms)
-    node.data = s.out = s.pre + s.now.toLocaleString('ko-KR', {minimumFractionDigits: s.dec, maximumFractionDigits: s.dec, useGrouping: s.comma}) + s.post;
+    node.data = s.out = s.pre + (s.now >= 1e4 && (s.unit || s.from >= 1e4) ? room.kr(Math.round(s.now)) : s.now.toLocaleString('ko-KR', {minimumFractionDigits: s.dec, maximumFractionDigits: s.dec, useGrouping: s.comma})) + s.post;
     const [x, y] = sq(q), b = q < .6 ? 1 + .35 * (1 - (t * 12 % 1)) : 1; el.style.scale = `${x * b} ${y * b}`;   // each count tick: the number pops bigger and shrinks back
   }
 }

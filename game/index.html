@@ -1964,7 +1964,7 @@ function updatePlace(dt) {
 // 대성공: the altar item hops twice with squash and stretch, then shimmers through the rainbow with sparks until the window closes
 const critG = new THREE.Group(), critHalo = new THREE.Sprite(fxMat(FXT.glow, 0xffffff)), critSp = [];
 critHalo.scale.setScalar(1.35); critHalo.position.z = -.1; critG.add(critHalo); critG.visible = false; room.add(critG);
-for (let i = 0; i < 14; i++) { const s = new THREE.Sprite(fxMat(FXT.star, 0xffffff)); s.userData = {per: .45 + Math.random() * .45, ph: i / 14, n: null}; critG.add(s); critSp.push(s); }
+for (let i = 0; i < 30; i++) { const s = new THREE.Sprite(fxMat(FXT.star, 0xffffff)); s.userData = {per: .3 + Math.random() * .4, ph: i / 30, n: null}; critG.add(s); critSp.push(s); }
 const ITEM_TINT = item.material.color.clone(); let critT = -1, critEnd = 0, critMap = null, bncT = -1, zpT = -1; const critBase = new THREE.Vector2();
 // 대성공 window: the item's own picture turns rainbow (stepped bands sweeping up over its pixels, its light and dark kept)
 const critU = {uCrit: {value: 0}, uT: {value: 0}};
@@ -1975,12 +1975,26 @@ item.material.onBeforeCompile = sh => { Object.assign(sh.uniforms, critU);
     vec3 rb = clamp(abs(mod(h * 6. + vec3(0., 4., 2.), 6.) - 3.) - 1., 0., 1.); diffuseColor.rgb = mix(diffuseColor.rgb, rb * (.4 + 1.2 * l), uCrit); }
 #endif`); };
 item.material.customProgramCacheKey = () => 'critItem'; item.material.needsUpdate = true;
-function critFx(ms) { if (reduce) return; if (stT >= 0) { if (item.material.map === stMap) item.scale.set(stBase.x, stBase.y, 1); stT = -1; } critT = 0; critEnd = performance.now() + ms; critMap = null; }
+// 대성공 on the screen itself: rainbow rays behind the panel, '대성공!' and pixel confetti over it, and everything shakes (play.css, #view.critgo); only the 부여 button stays within 2 px, so it can still be mashed
+const critBox = (id, html = '') => document.getElementById(id) || $('gui').appendChild(Object.assign(document.createElement('div'), {id, innerHTML: html}));
+function critBurst(n) {
+  const p = item.getWorldPosition(new THREE.Vector3()).project(camera), x = (p.x + 1) * 50 + '%', y = (1 - p.y) * 50 + '%';
+  view.style.setProperty('--ix', x); view.style.setProperty('--iy', y); view.classList.add('critgo');
+  critBox('critRays'); critBox('critWord', [...'대성공!'].map((c, i) => `<b style="--i:${i}">${c}</b>`).join('')).animate([{scale: 2.2}, {scale: .85}, {scale: 1}], {duration: 260, easing: 'steps(6)'});
+  renderer.domElement.animate([{scale: 1.14}, {scale: 1.02}, {scale: 1.05}], {duration: 320, easing: 'steps(8)'});
+  const box = critBox('critBits');
+  for (let i = 0; i < n; i++) {   // thrown out from the item, then falling
+    const b = box.appendChild(document.createElement('i')), a = Math.random() * 6.28, d = 12 + Math.random() * 45, dx = Math.cos(a) * d, dy = Math.sin(a) * d * .7, z = 4 * (1 + Math.floor(Math.random() * 4)), t = `translate(${dx}cqmax,`;
+    b.style.cssText = `width:${z}px;height:${z}px;background:hsl(${Math.random() * 360} 100% 62%)`;
+    b.animate([{transform: 'none'}, {transform: `${t}${dy}cqmax) rotate(180deg)`, offset: .35, easing: 'ease-in'}, {transform: `${t}${dy + 60}cqmax) rotate(720deg)`}], {duration: 900 + Math.random() * 900, easing: 'cubic-bezier(0,.7,.4,1)'}).onfinish = () => b.remove();
+  }
+}
+function critFx(ms) { if (reduce) return; critBurst(90); if (stT >= 0) { if (item.material.map === stMap) item.scale.set(stBase.x, stBase.y, 1); stT = -1; } critT = 0; critEnd = performance.now() + ms; critMap = null; }
 function updateCrit(dt) {
   if (critT < 0) return;
   if (item.material.map !== critMap) { critMap = item.material.map; critBase.set(item.scale.x, item.scale.y); }   // a new picture brings its own size
   critT += dt;
-  if (performance.now() >= critEnd && critT > 1.1) { critT = -1; bncT = -1; critU.uCrit.value = 0; critG.visible = false; item.material.color.copy(ITEM_TINT); item.scale.set(critBase.x, critBase.y, 1); return; }
+  if (performance.now() >= critEnd && critT > 1.1) { critT = -1; bncT = -1; critU.uCrit.value = 0; critG.visible = false; item.material.rotation = 0; view.classList.remove('critgo'); item.material.color.copy(ITEM_TINT); item.scale.set(critBase.x, critBase.y, 1); return; }
   critU.uT.value = critT; critU.uCrit.value = Math.max(0, Math.min(1, critT / .25, (critEnd - performance.now()) / 300));
   let sx = 1, sy = 1;   // two hops (.5 s, .4 s): squashed at each push-off, stretched in the air, a last squash on landing
   for (const [t0, d, h] of [[0, .5, .45], [.5, .4, .2]]) {
@@ -1996,12 +2010,13 @@ function updateCrit(dt) {
     else bncT = -1;
   }
   item.scale.set(critBase.x * sx, critBase.y * sy, 1); item.position.y += (sy - 1) * critBase.y / 2;   // squash from the feet, not the middle
+  item.material.rotation = Math.sin(critT * 38) * .22 * critU.uCrit.value;   // shaking like mad
   const hue = critT * .7 % 1; item.material.color.copy(ITEM_TINT);
   critG.visible = item.visible; critG.position.copy(item.position); critG.scale.setScalar(critBase.y);
   critHalo.material.color.setHSL(hue, 1, .6); critHalo.material.opacity = .3 + .15 * Math.sin(critT * 9);
   for (const s of critSp) {   // sparks that blink somewhere new around the item, each its own colour
     const u = critT / s.userData.per + s.userData.ph, n = Math.floor(u);
-    if (n !== s.userData.n) { s.userData.n = n; const a = Math.random() * 6.28, r = .4 + Math.random() * .4; s.position.set(Math.cos(a) * r, Math.sin(a) * r, .06); s.material.color.setHSL(Math.random(), 1, .65); s.scale.setScalar(.12 + Math.random() * .12); }
+    if (n !== s.userData.n) { s.userData.n = n; const a = Math.random() * 6.28, r = .4 + Math.random() * .8; s.position.set(Math.cos(a) * r, Math.sin(a) * r, .06); s.material.color.setHSL(Math.random(), 1, .65); s.scale.setScalar(.12 + Math.random() * .2); }
     s.material.opacity = Math.round(Math.sin((u - n) * Math.PI) * 3) / 3;
   }
   altarL.intensity += 6 + 4 * Math.sin(critT * 9);
@@ -2131,7 +2146,7 @@ const setBench = kinds => benchItems.forEach((o, i) => { o.potion.visible = kind
 window.room = {state, apply, leave: () => closeUp(null), open: closeUp, showOnAltar, setAltarFx, setFloor, setShelf, setRelics, setBench, dropFromAltar: id => dropIds.add(id), kr, icon, codeIcon, SP, loadIcon, CODE_SP, hold, held: () => carried, pos: hero.position, setGuide: id => { guide = id; },
   swing() { if (rtd.c) { rtd.anim = 'atk'; rtd.t0 = performance.now(); } },
   fall: startFall, revive,
-  enchantFx() { if (!reduce) { enchT = 0; if (critT >= 0) { bncT = 0; zpT = 0; } else { if (stT < 0 || item.material.map !== stMap) { stMap = item.material.map; stBase.set(item.scale.x, item.scale.y); } stT = 0; } } }, critFx, shatterFx};
+  enchantFx() { if (!reduce) { enchT = 0; if (critT >= 0) { bncT = 0; zpT = 0; critBurst(30); } else { if (stT < 0 || item.material.map !== stMap) { stMap = item.material.map; stBase.set(item.scale.x, item.scale.y); } stT = 0; } } }, critFx, shatterFx};
 dispatchEvent(new Event('room-ready'));
 }
 </script>

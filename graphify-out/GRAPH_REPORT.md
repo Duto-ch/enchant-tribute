@@ -1,7 +1,7 @@
 # Graph Report - enchant-tribute  (2026-12-22)
 
 ## Corpus Check
-- 49 files · ~75,141 words
+- 49 files · ~76,028 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 5 file(s) not represented in the graph (top: (none) 3, .orig 1, .wasm 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 277,964 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `f18d5461`
+- Built from commit: `e1f5d657`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -233,7 +233,7 @@ Nodes (3): Special, Set, Unique
   game/index.html · relation: conceptually_related_to
 
 ## Knowledge Gaps
-- **27 isolated node(s):** `Set`, `rules`, `pb_import 아이콘 가져오기`, `CloverPit`, `Forge Tax` (+22 more)
+- **27 isolated node(s):** `rules`, `Set`, `pb_import 아이콘 가져오기`, `CloverPit`, `Forge Tax` (+22 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 167 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **10 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -244,7 +244,7 @@ _Questions this graph is uniquely positioned to answer:_
   _High betweenness centrality (0.052) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `유물 목록` (e.g. with `잠든 유물` and `상인 가격 규칙`) actually correct?**
   _`유물 목록` has 2 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `Set`, `rules`, `pb_import 아이콘 가져오기` to the rest of the system?**
+- **What connects `rules`, `Set`, `pb_import 아이콘 가져오기` to the rest of the system?**
   _27 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `하드 모드 디버프` be split into smaller, more focused modules?**
   _Cohesion score 0.1032258064516129 - nodes in this community are weakly interconnected._

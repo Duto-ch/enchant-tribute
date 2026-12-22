@@ -33,6 +33,14 @@ const SP = require('path').join(__dirname, 'out') + '/'; require('fs').mkdirSync
   console.log('in window, granted options (1 = top):', got.join(','));
   await p.evaluate(() => { game.critUntil = game.clock() - 1; }); await p.waitForTimeout(400);
   console.log('after window:', JSON.stringify(await p.evaluate(() => ({on: game.crit(), p: game.critP, cls: document.getElementById('pRate').className}))), await badge());
+  const btn = () => p.evaluate(() => { const r = document.querySelector('#gItem [data-a=enchant]').getBoundingClientRect(); return [r.x, r.y]; }), b0 = await btn();
+  await p.evaluate(() => room.critFx(1500)); let far = 0; for (let i = 0; i < 12; i++) { const c = await btn(); far = Math.max(far, Math.abs(c[0] - b0[0]), Math.abs(c[1] - b0[1])); await p.waitForTimeout(60); }
+  const went = await p.evaluate(() => document.getElementById('view').classList.contains('critgo')); await p.waitForTimeout(2500);
+  console.log('crit show: ran', went, '| button within 2 px', far > 0 && far <= 2.01, '| over', await p.evaluate(() => !document.getElementById('view').classList.contains('critgo')));
+  console.log('price 9,870 to 1.02만 stays between:', await p.evaluate(async () => {
+    let v = 9870, bad = ''; const real = game.value, set = x => { v = x; dispatchEvent(new Event('room-sel')); }, wait = ms => new Promise(r => setTimeout(r, ms)); game.value = () => v; set(9870); await wait(1500); set(10200);
+    for (const t = performance.now(); performance.now() - t < 1500; await new Promise(requestAnimationFrame)) { const s = document.querySelector('#pAVal b').textContent, n = parseFloat(s.replace(/,/g, '')) * (s.includes('만') ? 1e4 : 1); if (n < 9870 || n > 10200) bad ||= s; }
+    game.value = real; return bad || document.querySelector('#pAVal b').textContent; }));
   console.log('ERRORS:', errs.join('\n') || 'none');
   await b.close();
 })();

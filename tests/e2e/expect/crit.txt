@@ -4,4 +4,6 @@
 ^in window, success rate 0, destruction 100%: success crit 대성공! [0-9.]+초 \(chance [0-9.]+%\)$
 ^in window, granted options \(1 = top\): ((1\.00|same),?)+$
 ^after window: \{"on":false,"p":0\.03,"cls":""\} crit 대성공 [0-9.]+% \| ok 성공 .* \(chance 3%\)$
+^crit show: ran true \| button within 2 px true \| over true$
+^price 9,870 to 1.02만 stays between: 1\.02만G$
 ^ERRORS: none

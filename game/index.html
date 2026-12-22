@@ -100,8 +100,8 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);w
 #view.close #gBar{bottom:72px}
 /* touch screens: a floor tap below the screen's middle walks there; one small button does what Space does (or F, when that is what the prompt offers) */
 #view{touch-action:none}   /* a drag steers the character; panels that scroll are their own scroll containers, so they still scroll */
-#stick{position:absolute;z-index:2;width:72px;height:72px;margin:-36px 0 0 -36px;border:2px solid rgba(255,255,255,.35);border-radius:50%;pointer-events:none;display:none}
-#stick i{position:absolute;left:50%;top:50%;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;background:rgba(255,255,255,.45)}
+#stick{position:absolute;z-index:2;width:54px;height:54px;margin:-27px 0 0 -27px;border:2px solid rgba(255,255,255,.8);box-shadow:0 0 0 1px rgba(0,0,0,.5);border-radius:50%;pointer-events:none;display:none}
+#stick i{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:rgba(255,255,255,.85);box-shadow:0 0 0 1px rgba(0,0,0,.5)}
 #tAct{position:absolute;z-index:3;left:50%;bottom:72px;transform:translateX(-50%);display:none;font:13px/1 var(--f);padding:8px 10px;min-height:0}
 #view.touch #tAct{display:block}
 #view.close #tAct,#view.modal #tAct{display:none}
@@ -1448,7 +1448,7 @@ view.addEventListener('pointermove', e => {
   const x = e.clientX - drag.x, y = e.clientY - drag.y, l = Math.hypot(x, y);
   if (!stick && (l < 10 || !canGo())) return;
   if (!stick) { const r = view.getBoundingClientRect(); stickEl.style.left = drag.x - r.left + 'px'; stickEl.style.top = drag.y - r.top + 'px'; stickEl.style.display = 'block'; }
-  stick = {x, y}; const k = Math.min(1, 36 / l); stickEl.firstChild.style.transform = `translate(${x * k}px,${y * k}px)`;
+  stick = {x, y}; const k = Math.min(1, 27 / l); stickEl.firstChild.style.transform = `translate(${x * k}px,${y * k}px)`;
 });
 view.addEventListener('pointercancel', () => { drag = null; endStick(); });
 view.addEventListener('pointermove', e => { if (!drag || !drag.rot) return; const k = state.mode === 'dio' ? .004 : .006; yaw = drag.yaw - (e.clientX - drag.x) * k; pitch = 0; const lim = state.mode === 'dio' ? .35 : .9; yaw = Math.max(-lim, Math.min(lim, yaw)); pitch = Math.max(-.3, Math.min(.3, pitch)); });

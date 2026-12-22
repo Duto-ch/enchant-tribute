@@ -7,3 +7,4 @@
 ^reset 0.03$
 ^ERRORS: none$
 ^phone panel: hidden tab on screen > open tab on screen > open tab on screen > hidden tab on screen > open tab on screen > hidden tab on screen \| game width 390$
+^slots: new item 5 \| 6 > 6 \| 99 > 6 \| 1 with 3 options > 3$

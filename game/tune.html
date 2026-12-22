@@ -63,11 +63,13 @@ td.up{color:#7dff9a}td.dn{color:#ff7a7a}
     <label>종류 <select id="type"></select></label>
   </div>
   <div class="bar">
-    <label>시작 옵션 <input id="nOpt" type="number" min="0" max="5" value="0" style="width:52px"></label>
+    <label>옵션 칸 <input id="nSlot" type="number" min="1" max="6" step="1" placeholder="자동" style="width:58px"></label>
+    <label>시작 옵션 <input id="nOpt" type="number" min="0" max="6" value="0" style="width:52px"></label>
     <label>티어 <input id="tOpt" type="number" min="1" max="20" value="1" style="width:52px"></label>
     <label>파괴 % <input id="p0" type="number" min="0" max="100" value="0" style="width:58px"></label>
   </div>
   <div class="bar"><button id="newItem">제단에 새 아이템</button><button class="alt" id="reload">게임 다시 불러오기</button></div>
+  <p class="note">옵션 칸(1~6)은 지금 제단의 아이템에도 바로 들어갑니다. 비워 두면 새 아이템부터 게임이 정한 칸 수를 씁니다.</p>
 
   <h2>지금 제단 <small id="live"></small></h2>
   <div class="seg" id="seg"></div>
@@ -96,7 +98,7 @@ td.up{color:#7dff9a}td.dn{color:#ff7a7a}
     <label>최대 <input id="mStopN" type="number" value="40" min="1" max="200" style="width:52px">회</label>
   </div>
   <div class="bar"><button id="run">돌리기</button></div>
-  <p class="note">스테이지는 위 장면 설정을 씁니다. 아이템 하나를 멈춤 조건까지 계속 부여하고 다음 아이템으로 넘어갑니다(아이템 사이 4초). 대성공 확률은 아이템이 바뀌어도 이어집니다. 유물·계시·소모품은 없는 상태입니다.</p>
+  <p class="note">스테이지와 옵션 칸은 위 장면 설정을 씁니다. 아이템 하나를 멈춤 조건까지 계속 부여하고 다음 아이템으로 넘어갑니다(아이템 사이 4초). 대성공 확률은 아이템이 바뀌어도 이어집니다. 유물·계시·소모품은 없는 상태입니다.</p>
   <div id="mOut"></div>
 </div>
 <script type="module">
@@ -172,10 +174,18 @@ function ensurePlay() {
   if (g.phase !== 'play') { g.phase = 'play'; }
   return g;
 }
+// option slots: blank = the game's own number; never fewer than the options already on the item
+const setSlots = it => { const n = Math.round(+$('nSlot').value); if (n) it.slots = Math.max(1, Math.min(6, n), Object.keys(it.opts).length); };
+$('nSlot').addEventListener('change', () => {
+  const e = $('nSlot'), n = Math.round(+e.value); e.value = n ? Math.max(1, Math.min(6, n)) : '';
+  const w = W(), it = w?.game?.altar; if (!it) return;
+  setSlots(it); w.dispatchEvent(new w.Event('room-sel')); refresh();
+});
 $('newItem').onclick = () => {
   const w = W(), g = ensurePlay(), st = +$('stage').value, ty = $('type').value;
   g.stage = st; g.critUntil = 0;
   let it = g.newItem(); for (let i = 0; i < 400 && ty && it.type !== ty; i++) it = g.newItem();
+  setSlots(it);
   const pool = Object.keys(poolOf(it)), n = Math.min(+$('nOpt').value, it.slots), t = +$('tOpt').value;
   for (const o of shuffle(pool).slice(0, n)) g.setT(it, o, Math.min(t, g.cap()));
   it.p = +$('p0').value / 100;
@@ -232,7 +242,7 @@ function sim(E) {
   const g = new w.game.constructor(12345); g.stage = st; let t = 0; g.clock = () => t;
   const r = {n: 0, destroyed: 0, enchants: 0, crits: 0, inWin: 0, tierSum: 0, value: 0, maxT: 0, hist: {}};
   for (let i = 0; i < N; i++) {
-    const it = g.newItem(); g.altar = it; g.phase = 'play';
+    const it = g.newItem(); setSlots(it); g.altar = it; g.phase = 'play';
     let k = 0;
     while (g.altar && !g.maxed(it) && k < stopN && it.p < stopP) {
       const win = g.crit(), cu = g.critUntil, res = g.enchant(); k++; t += dt;

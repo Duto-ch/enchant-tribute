@@ -14,6 +14,11 @@ const {chromium} = require('playwright');
   console.log('forced crit', await G(() => document.getElementById('game').contentWindow.game.crit()), 'force', JSON.stringify(await p.inputValue('#force')));
   await p.selectOption('#force', 'die'); await p.click('#enchant'); await p.waitForTimeout(500);
   console.log('forced die', await G(() => !document.getElementById('game').contentWindow.game.altar));
+  // option slots: a new item gets them, the item on the altar changes at once, out-of-range numbers are clamped, never fewer than its options
+  const slots = async n => { await p.fill('#nSlot', n); await p.dispatchEvent('#nSlot', 'change'); return p.evaluate(() => document.getElementById('game').contentWindow.game.altar.slots); };
+  await p.fill('#nSlot', '5'); await p.fill('#nOpt', '3'); await p.click('#newItem'); await p.waitForTimeout(500);
+  console.log('slots: new item', await G(() => document.getElementById('game').contentWindow.game.altar.slots), '| 6 >', await slots('6'), '| 99 >', await slots('99'), '| 1 with 3 options >', await slots('1'));
+  await p.fill('#nSlot', ''); await p.dispatchEvent('#nSlot', 'change');
   await p.fill('#mN', '300'); await p.click('#run');
   await p.waitForFunction(() => document.querySelector('#mOut table'), null, {timeout: 60000});
   console.log('sim rows', await p.locator('#mOut tr').count());

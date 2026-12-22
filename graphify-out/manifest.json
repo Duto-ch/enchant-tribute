@@ -312,21 +312,21 @@
     "semantic_hash": ""
   },
   "tests/e2e/tune.cjs": {
-    "mtime": 1797963962.1907437,
-    "seen": 1797964011.8153102,
-    "ast_hash": "21730ebcc2ad69bcdfac085e8f184350",
+    "mtime": 1797965460.65484,
+    "seen": 1797965499.9738653,
+    "ast_hash": "bd7aee6ab5d1a4e2c5c38b8fb1a47bf0",
     "semantic_hash": ""
   },
   "game/tune.html": {
-    "mtime": 1797963923.737735,
-    "seen": 1797964011.8153222,
-    "ast_hash": "ceac0d95a66308b98637f39e18821f3a",
+    "mtime": 1797965460.642109,
+    "seen": 1797965499.9738765,
+    "ast_hash": "dde80c0f52a3142cc20742c536f50285",
     "semantic_hash": ""
   },
   "tests/e2e/expect/tune.txt": {
-    "mtime": 1797963923.7382472,
-    "seen": 1797964011.815339,
-    "ast_hash": "452ade05ad5648d71f552deef77a2ff0",
+    "mtime": 1797965460.65484,
+    "seen": 1797965499.9738946,
+    "ast_hash": "efcba45ecc5b5f758a13a8dea71cf849",
     "semantic_hash": ""
   },
   "tests/e2e/breakthrough.cjs": {

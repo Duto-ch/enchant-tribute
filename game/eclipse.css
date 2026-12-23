@@ -75,12 +75,15 @@ button:focus-visible{outline:2px dashed #ffe9cc;outline-offset:-6px}
 #pModal.bare .card>strong{font-size:48px;line-height:1;font-weight:400;color:#ffe9cc;text-align:left}
 #pModal.bare .card>span:not(.cH){text-align:left;font-size:16px;line-height:1.3}#pModal.bare .card:not(:has(>strong))>span:not(.cH){font-size:20px}
 #pModal.bare .card>small{align-self:flex-start}
+#view:not(.port) #pModal.bare .card>span:not(.cH){margin:-5px 0 -1px}#view:not(.port) #pModal.bare .card:has(>strong)>span:not(.cH){flex:none}#view:not(.port) #pModal.bare .card>:is(strong,small){order:1}#view:not(.port) #pModal.bare .card>small{margin-top:auto}   /* PC: the text first, the big number under it */
+#pModal.bare .mAct small{font-size:12px}
 #view:not(.port) #pModal.bare{width:min(1056px,calc(100% - 40px))}#view:not(.port) #pModal.bare .card{min-height:230px}#view:not(.port) #pModal.bare .mAct{flex-direction:row;justify-content:center;gap:16px}
 /* ---- title: the castle under the eclipse */
 #view.intro #gui::before{background:#0a0206 url(art/title.png) 50% 50%/cover no-repeat;image-rendering:pixelated}
 #view.port.intro #gui::before{background-image:url(art/title_port.png)}
 #view.intro #pModal{top:auto;bottom:24px;translate:0 0;transform:translateX(-50%);margin:0;width:min(780px,calc(100% - 24px));text-align:center;text-wrap:balance}
 #view.intro:not(.port) #pModal{background:none}   /* the title stands on the dark ground without a frame */
+#view.intro #pModal>p{margin-bottom:64px}#view.port.intro #pModal>p{margin-bottom:16px}
 #pModal h2.logo{font:64px/1 Fell,serif;letter-spacing:-1px;color:#ffe9cc;text-shadow:0 3px 0 #0a0206,0 0 22px #ff6a2e90;white-space:nowrap}
 #view.intro #pModal .mAct{justify-content:center;gap:16px}#view.intro #pModal .mAct button{flex:0 1 240px;min-height:52px;font-size:20px}
 @container (max-height:420px){#pModal h2.logo{font-size:36px;margin-bottom:6px}#view.intro #pModal{bottom:8px}#view.intro #pModal .mAct button{min-height:40px}}

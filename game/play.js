@@ -266,7 +266,7 @@ const riskCol = p => p < .3 ? '#7dff9a' : p < .6 ? '#ffd23a' : '#ff5050';
 const revNum = n => { const t = REV[n][3], m = REV[n][0] !== '저주' && (t.match(/[+−][\d.]+%p?/) || t.match(/×[\d.]+/) || t.match(/[+−][\d.]+칸?/) || t.match(/[\d.]+%/)); return m ? `<strong>${m[0]}</strong>` : ''; };
 function modal() {
   const m = $('pModal'); let h = '';
-  if (intro) { const b = ['<button data-a="tut">튜토리얼로 시작</button>', '<button data-a="begin">바로 시작</button>']; if (tutSeen()) b.reverse();   // the first button is focused: a returning player's Enter starts at once
+  if (intro) { const b = ['<button data-a="tut">튜토리얼</button>', '<button data-a="begin">시&nbsp; 작</button>']; if (tutSeen()) b.reverse();   // the first button is focused: a returning player's Enter starts at once
     h = `<h2 class="logo">Enchant Prisoner</h2>
     <p>장비에 마법을 부여해 값을 올리고, 스테이지마다 목표액만큼 상납하세요. 모자라면 가시 천장이 떨어집니다.</p><p>봉인 20개를 모두 풀면 해방입니다.</p><div class="mAct">${b.join('')}</div>`; }
   else if (g.phase === 'rev') h = `<h2>계시 <small>스테이지 ${g.stage} · 상납 창구가 셋 중 하나를 내린다</small></h2>

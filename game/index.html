@@ -1668,7 +1668,7 @@ function cuFit() {  // free rects around the info panel and the bottom UI; the b
     }
     return dist;
   };
-  const cap = bp === $('pStation') ? fit(1, 1) * 1.4 : Infinity;   // over a station panel: barely further back than the plain centred view, else the camera leaves the room and the station shrinks; it may tuck under the panel's top edge
+  const cap = bp === $('pStation') ? fit(1, 1) * (cuSt === CU.ghost ? 1.7 : 1.4) : Infinity;   // over a station panel: barely further back than the plain centred view, else the camera leaves the room and the station shrinks; it may tuck under the panel's top edge. The merchant looks into the open room, so there is space to keep her head on screen over a tall panel
   let best = Infinity;
   for (const list of [rects, [[W, 0, H]]]) {   // whole view only if no free rect is usable
     for (const [rx, ry0, ry1, rw = rx] of list) {   // rw: narrower than its place, still centred in it

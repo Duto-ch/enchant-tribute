@@ -59,7 +59,7 @@ button:focus-visible{outline:2px dashed #ffe9cc;outline-offset:-6px}
 #view.port #pGuide{--ht:0px;--sun:none}#view.port #pGuide .mAct{position:absolute;right:0;top:-6px;margin:0}#view.port #pGuide h3{padding-bottom:6px}#view.port #pGuide p{margin-bottom:0}
 #view.port:has(#pGuide:not([hidden])) #hMain>:is(.gGoal,#gTarget){display:none}
 #pGuide{top:calc(var(--hmB,90px) + 8px)}#view.close:not(.port) #pGuide{top:76px}
-/* ---- consumable slots: warm frames, each filled slot in a small ring of fire */
+/* ---- consumable slots: warm frames */
 :is(#gCons .slot,#pStation .inv.belt .cell){border:0;box-shadow:inset 0 0 0 3px #5a1628,0 0 0 2px #000,4px 4px 0 #0009}
 :is(#gCons .slot:has(img),#pStation .inv.belt .cell[data-c]){box-shadow:inset 0 0 0 3px #b5383f,0 0 0 2px #000,4px 4px 0 #0009}
 #gCons button.slot{background:#0a0204}
@@ -80,6 +80,7 @@ button:focus-visible{outline:2px dashed #ffe9cc;outline-offset:-6px}
 #view.intro #gui::before{background:#0a0206 url(art/title.png) 50% 50%/cover no-repeat;image-rendering:pixelated}
 #view.port.intro #gui::before{background-image:url(art/title_port.png)}
 #view.intro #pModal{top:auto;bottom:24px;translate:0 0;transform:translateX(-50%);margin:0;width:min(780px,calc(100% - 24px));text-align:center;text-wrap:balance}
+#view.intro:not(.port) #pModal{background:none}   /* the title stands on the dark ground without a frame */
 #pModal h2.logo{font:64px/1 Fell,serif;letter-spacing:-1px;color:#ffe9cc;text-shadow:0 3px 0 #0a0206,0 0 22px #ff6a2e90;white-space:nowrap}
 #view.intro #pModal .mAct{justify-content:center;gap:16px}#view.intro #pModal .mAct button{flex:0 1 240px;min-height:52px;font-size:20px}
 @container (max-height:420px){#pModal h2.logo{font-size:36px;margin-bottom:6px}#view.intro #pModal{bottom:8px}#view.intro #pModal .mAct button{min-height:40px}}
@@ -151,7 +152,7 @@ linear-gradient(#220812 0 0) 3px calc(var(--ht) + 12px)/calc(100% - 6px) calc(10
 #gItem>#pANote{left:25%;right:25%;bottom:14px}
 #gui > #gItem > #gCons{right:20px;bottom:24px}
 #pStation{max-height:none}#view.close #gBar{inset:0}
-#pStation.shop{margin-bottom:4px;width:min(1216px,calc(100% - 40px));max-height:60cqh}
+#pStation.shop{margin-bottom:calc(4px + 3.6cqh);width:min(1216px,calc(100% - 40px));max-height:60cqh}
 #pStation:not(.shop,.pile){--side:right;position:absolute;right:20px;top:54%;transform:translateY(-50%);width:360px;max-height:calc(100% - 40px)}
 #pStation.pile{--side:flank;position:absolute;inset:0;width:100%;pointer-events:none}.pile .tBox{display:contents}.pile :is(.tSum,.tList,.tAct){position:absolute;pointer-events:auto}
 .pile :is(.tSum,.tList){top:76px;width:336px}.pile .tSum{left:20px}.pile .tList{right:20px;max-height:calc(100% - 200px);overflow:hidden auto}.pile .tList:not(:has(li)){display:none}
@@ -162,7 +163,7 @@ linear-gradient(#220812 0 0) 3px calc(var(--ht) + 12px)/calc(100% - 6px) calc(10
 @container (min-width:1200px) and (min-height:660px) and (orientation:landscape){
 #gui > #gItem > #pAVal,#view:not(.port) #gItem>.gOpts,.pile :is(.tSum,.tList){top:130px;width:400px}#gItem>.gHead{top:160px;width:360px}
 :is(#pAVal .val,.pile .ptot b){font-size:64px}#pStation:not(.shop,.pile){width:480px}
-#gCons .slots:not(:has(>:nth-child(4))){grid-auto-columns:80px;gap:12px}#gCons .slots:not(:has(>:nth-child(4))) .slot{width:80px;height:80px}#gCons .slots:not(:has(>:nth-child(4))) .slot:has(img){background:#0a0204 url(art/sun.png) 50%/72px 72px no-repeat;image-rendering:pixelated}
+#gCons .slots:not(:has(>:nth-child(4))){grid-auto-columns:80px;gap:12px}#gCons .slots:not(:has(>:nth-child(4))) .slot{width:80px;height:80px}
 #pModal h2.logo{font-size:80px}
 }
 @media(prefers-reduced-motion:reduce){#pModal.bare .card:is(:hover,:focus-visible){filter:none}}

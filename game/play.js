@@ -418,17 +418,44 @@ newGame();
 
 // ---------- title: the eclipse stands still in the middle, four layers scroll past it at their own speed (art pixels a second). Layers: art/title/layers.py
 {
-  const cv = $('sky'), c = cv.getContext('2d'), SPEED = {sky: 0, far: 1.5, mid: 4, near: 8, front: 16}, art = {}, calm = matchMedia('(prefers-reduced-motion: reduce)').matches; let t0;   // opens with the castle in front of the eclipse
+  const cv = $('sky'), c = cv.getContext('2d'), SPEED = {heat: 0, far: 1.5, mid: 4, near: 8, front: 16}, art = {}, calm = matchMedia('(prefers-reduced-motion: reduce)').matches; let t0;   // opens with the castle in front of the eclipse
   for (const p of ['pc', 'ph']) for (const l in SPEED) { const i = art[p + l] = new Image(); i.src = `art/title/${p}_${l}.png`; }
+  // The light leaking past the eclipse: rays that turn against each other, and brightness that runs outward along them. Drawn pixel by pixel
+  // at art size, 12 times a second. LUT = colour by brightness (0-255) and place in the 4x4 dither pattern, so the light moves in hard pixel steps
+  const RAMP = [[10, 3, 8], [38, 5, 16], [92, 8, 26], [164, 18, 34], [226, 70, 44], [255, 190, 120]], B4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  const LUT = Uint32Array.from({length: 4096}, (_, k) => {
+    const q = Math.min((k >> 4) / 255, .9999) * 5, a = q | 0, v = n => Math.min(255, Math.max(0, Math.round((RAMP[a][n] + (RAMP[a + 1][n] - RAMP[a][n]) * (q - a)) / 16 + B4[k & 15] / 16 - .47) * 16));
+    return (255 << 24 | v(2) << 16 | v(1) << 8 | v(0)) >>> 0;
+  });
+  const ring = (n, k) => { const a = Array.from({length: n}, (_, i) => Math.abs(Math.sin((i + 1) * k) * 9973 % 1)); return Float32Array.from({length: 720}, (_, i) => { const x = i * n / 720, j = x | 0, f = (x - j) ** 2 * (3 - 2 * (x - j)); return a[j] * (1 - f) + a[(j + 1) % n] * f; }); };
+  const wide = ring(51, 12.9), thin = ring(180, 78.2), phase = ring(40, 37.7), EYE = {pc: [240, 56, 40], ph: [106, 62, 31]}, skies = {};   // centre and radius, as in layers.py
+  const light = (p, t) => {
+    let s = skies[p];
+    if (!s) {
+      const i = art[p + 'heat'], w = i.naturalWidth, h = i.naturalHeight, cv = Object.assign(document.createElement('canvas'), {width: w, height: h}), c = cv.getContext('2d'), [cx, cy, r] = EYE[p]; c.drawImage(i, 0, 0);
+      const heat = c.getImageData(0, 0, w, h).data, img = c.createImageData(w, h), at = (f, T) => T.from({length: w * h}, (_, k) => { const x = k % w - cx, y = (k / w | 0) - cy; return f(Math.hypot(x, y), x, y, k); });
+      s = skies[p] = {cv, c, img, px: new Uint32Array(img.data.buffer), last: -1, r, d: at(d => d, Float32Array), base: at((d, x, y, k) => heat[k * 4] / 204, Float32Array),
+        ang: at((d, x, y) => (Math.atan2(y, x) / Math.PI + 1) * 359.9, Uint16Array), glow: at(d => .62 * Math.exp(-(d - r) / (r * 1.15)), Float32Array), rim: at(d => .42 * Math.exp(-Math.abs(d - r) / 2.6), Float32Array), dot: at((d, x, y, k) => (k / w & 3) * 4 + (k % w & 3), Uint8Array)};
+    }
+    if (s.last >= 0 && t - s.last < 1 / 12) return s.cv;
+    s.last = t; const {px, r, d, base, ang, glow, rim, dot} = s, a = t * 5 | 0, b = 720 - (t * 8 | 0) % 720;
+    for (let k = 0; k < px.length; k++) {
+      const g = ang[k], ray = .6 * wide[(g + a) % 720] + .4 * thin[(g + b) % 720];
+      if (d[k] < r) { px[k] = d[k] > r - 1.2 && ray > .45 ? 0xff1c0e78 : 0xff050205; continue; }
+      const run = 1 + .3 * Math.sin(d[k] / r * 5 - t * 2.4 + 6 * phase[(g + a) % 720]);
+      px[k] = LUT[Math.min(255, Math.max(0, (base[k] + glow[k] * (.62 + .6 * ray) * run + rim[k] * (.7 + .6 * ray)) * 255)) << 4 | dot[k]];
+    }
+    s.c.putImageData(s.img, 0, 0); return s.cv;
+  };
   const draw = now => {
     if (!intro) return cv.remove();   // the title never comes back
     requestAnimationFrame(draw);
-    const w = cv.clientWidth, h = cv.clientHeight, p = view.classList.contains('port') ? 'ph' : 'pc', sky = art[p + 'sky'], t = calm ? 0 : (now - (t0 ??= now)) / 1000;
+    const w = cv.clientWidth, h = cv.clientHeight, p = view.classList.contains('port') ? 'ph' : 'pc', sky = art[p + 'heat'], t = calm ? 0 : (now - (t0 ??= now)) / 1000;
     if (!h || Object.keys(SPEED).some(l => !art[p + l].naturalWidth)) return t0 = undefined;
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     const u = h / sky.naturalHeight, left = (w - sky.naturalWidth * u) / 2; c.imageSmoothingEnabled = false; c.clearRect(0, 0, w, h);
     for (const l in SPEED) {
-      const i = art[p + l], W = i.naturalWidth * u;
+      const i = SPEED[l] ? art[p + l] : light(p, t), W = art[p + l].naturalWidth * u;
       let x = Math.round(left - SPEED[l] * u * t % W); if (SPEED[l] && x > 0) x -= W;
       do { c.drawImage(i, x, 0, W, h); x += W; } while (SPEED[l] && x < w);
     }

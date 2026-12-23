@@ -1,12 +1,10 @@
-"""Title screen layers -> game/art/title/<pc|ph>_<sky|far|mid|near|front>.png. The sky with the eclipse is one still picture;
+"""Title screen layers -> game/art/title/<pc|ph>_<heat|far|mid|near|front>.png. heat is the sky's brightness, which the game lights and colours;
 the other layers repeat sideways without a seam (game/play.js scrolls them). One image pixel = one art pixel. Run: python3 art/title/layers.py"""
 import math, os
 import numpy as np
 from PIL import Image, ImageDraw
 R = np.random.RandomState
 OUT = os.path.join(os.path.dirname(__file__), '../../game/art/title')
-B4 = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16 - .47
-SKY = [(10, 3, 8), (38, 5, 16), (92, 8, 26), (164, 18, 34), (226, 70, 44), (255, 190, 120)]
 
 def noise(h, w, s, seed, wrap=False):
     n = max(1, round(w / s)) if wrap else 0
@@ -17,24 +15,16 @@ def noise(h, w, s, seed, wrap=False):
     fy, fx = fy * fy * (3 - 2 * fy), fx * fx * (3 - 2 * fx)
     return (g[y0, x0] * (1 - fx) + g[y0, x0 + 1] * fx) * (1 - fy) + (g[y0 + 1, x0] * (1 - fx) + g[y0 + 1, x0 + 1] * fx) * fy
 
-def dither(a, s=16):
-    h, w = a.shape[:2]; b = np.tile(B4, (h // 4 + 1, w // 4 + 1))[:h, :w]
-    return np.round((a + b[..., None] * s) / s) * s
-
 def save(a, name, mask=None):
     a = np.clip(a, 0, 255)
     if mask is not None: a = np.dstack([a, mask * 255])
     im = Image.fromarray(a.astype('uint8')); im.save(f'{OUT}/{name}.png', optimize=True)
 
-def sky(h, w, cx, cy, r, seed, name):
-    y, x = np.mgrid[0:h, 0:w].astype(float); d = np.hypot(x - cx, y - cy); th = np.arctan2(y - cy, x - cx)
-    ray = noise(1, 720, 14, seed)[0] * .6 + noise(1, 720, 4, seed + 1)[0] * .4; ry = ray[((th + np.pi) / (2 * np.pi) * 719).astype(int)]
+def heat(h, w, cx, cy, r, seed, name):   # the sky without its rays, one brightness per pixel (255 = 1.25): game/play.js adds the moving light and the colours
+    y, x = np.mgrid[0:h, 0:w].astype(float); d = np.hypot(x - cx, y - cy)
     cl = noise(h, w * 4, 26, seed + 2)[:, ::4] * .6 + noise(h * 3, w, 9, seed + 4)[::3] * .4
-    t = .13 + .62 * np.exp(-(d - r) / (r * 1.15)) * (.62 + .6 * ry) + .42 * np.exp(-np.abs(d - r) / 2.6) + .20 * (cl - .45) * np.clip(d / r, 0, 2)
-    t = np.clip(t, 0, .9999) * (len(SKY) - 1); i = t.astype(int); f = (t - i)[..., None]; C = np.array(SKY, float)
-    a = dither(C[i] * (1 - f) + C[np.minimum(i + 1, len(SKY) - 1)] * f)
-    a[d < r] = (5, 2, 5); a[(d < r) & (d > r - 1.2) & (ry > .45)] = (120, 14, 28)
-    save(a, name)
+    t = .13 + .20 * (cl - .45) * np.clip(d / r, 0, 2)
+    Image.fromarray(np.clip(t * 204, 0, 255).round().astype('uint8')).save(f'{OUT}/{name}.png', optimize=True)
 
 class Wrap:   # a mask whose right edge continues at its left edge
     def __init__(s, h, w): s.h, s.w = h, w; s.im = Image.new('L', (w, h)); s.d = ImageDraw.Draw(s.im)
@@ -69,7 +59,7 @@ def castles(name, h, m, base, body, fog, rim, seed, extra=None):
     save(a, name, m)
 
 def make(p, h, wsky, cx, cy, r, base, k, W, seed):
-    sky(h, wsky, cx, cy, r, seed, p + '_sky')
+    heat(h, wsky, cx, cy, r, seed, p + '_heat')
     # far: thin pale spires in the red haze
     w = W[0]; c = Wrap(h, w); rr = R(seed + 20); c.clusters(rr, [(w * q, m) for q, m in ((.12, .8), (.42, 1), (.63, .7), (.88, .95))], int(9 * k + 2), w * .07, 58 * k, k * .8, base - 6)
     c.hill(base - 9 + 12 * noise(1, w, 34, seed + 22, True)[0]); castles(p + '_far', h, c.mask(), base - 6, (58, 9, 22), (66, 10, 22), (84, 14, 30), seed + 21)

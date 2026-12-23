@@ -1,17 +1,17 @@
 # Graph Report - enchant-tribute  (2026-12-23)
 
 ## Corpus Check
-- 51 files · ~86,314 words
+- 51 files · ~86,763 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 5 file(s) not represented in the graph (top: (none) 3, .orig 1, .wasm 1)
 
 ## Summary
-- 624 nodes · 1260 edges · 33 communities (26 shown, 7 thin omitted)
+- 623 nodes · 1256 edges · 39 communities (29 shown, 10 thin omitted)
 - Extraction: 92% EXTRACTED · 7% INFERRED · 1% AMBIGUOUS · INFERRED: 88 edges (avg confidence: 0.86)
 - Token cost: 277,964 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `35be83e5`
+- Built from commit: `9c6a1164`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -46,6 +46,11 @@
 - build.sh
 - rules
 - make
+- host.rs
+- data.rs
+- Special
+- Ench
+- round2
 
 ## God Nodes (most connected - your core abstractions)
 1. `Game` - 74 edges
@@ -82,7 +87,7 @@
 - **관문 전용 '강' 등급 디버프** — docs_hard_mode_debuffs_관문_스테이지, docs_hard_mode_debuffs_연쇄_붕괴, docs_hard_mode_debuffs_정해진_손길, docs_hard_mode_debuffs_잠든_유물 [EXTRACTED 1.00]
 - **곱연산 가격 배수 묶음** — docs_relics_consumables_가산_곱연산_구분, docs_relics_consumables_유니크_옵션, docs_relics_consumables_세트_옵션, docs_relics_consumables_원소_숭배, docs_revelations_순수, docs_relics_consumables_순수의_결정, docs_relics_consumables_성장_유물, docs_revelations_증폭 [EXTRACTED 1.00]
 
-## Communities (33 total, 7 thin omitted)
+## Communities (39 total, 10 thin omitted)
 
 ### Community 0 - "하드 모드 디버프"
 Cohesion: 0.10
@@ -93,8 +98,8 @@ Cohesion: 0.09
 Nodes (29): apply_revelation(), calibrate(), rate(), compare(), enchant_item(), item_mult(), jail_price(), jailer() (+21 more)
 
 ### Community 2 - "Game"
-Cohesion: 0.07
-Nodes (22): at(), Game, Good, Equip, Name, iga(), Item, Opt (+14 more)
+Cohesion: 0.08
+Nodes (16): at(), Game, Good, Equip, Name, iga(), Item, Opt (+8 more)
 
 ### Community 3 - "frame() render loop"
 Cohesion: 0.14
@@ -157,8 +162,8 @@ Cohesion: 0.33
 Nodes (8): ambience(), buildAmb(), chuck(), music(), noise(), opt(), tone(), wake()
 
 ### Community 22 - "game.rs"
-Cohesion: 0.05
-Nodes (34): CONS, RELICS, REV, TARGETS, Counts, ELEM_UP, Ench, GHOST_REROLL_PCT (+26 more)
+Cohesion: 0.07
+Nodes (24): Counts, ELEM_UP, GHOST_REROLL_PCT, GHOST_REROLLS, GROW, GROW_W, is_mult_relic(), ITEM_BASE (+16 more)
 
 ### Community 23 - "moveHero() WASD / path movement"
 Cohesion: 0.18
@@ -186,7 +191,19 @@ Nodes (3): Enchant FX levels (1 halo .. 5 light pillar), FXT fx texture set, mak
 
 ### Community 32 - "make"
 Cohesion: 0.18
-Nodes (8): castles(), dither(), make(), branch(), noise(), save(), sky(), Wrap
+Nodes (7): castles(), heat(), make(), branch(), noise(), save(), Wrap
+
+### Community 33 - "host.rs"
+Cohesion: 0.38
+Nodes (6): pick(), r_uni(), r_wpick(), rand(), uni(), wpick()
+
+### Community 34 - "data.rs"
+Cohesion: 0.40
+Nodes (4): CONS, RELICS, REV, TARGETS
+
+### Community 35 - "Special"
+Cohesion: 0.67
+Nodes (3): Special, Set, Unique
 
 ## Ambiguous Edges - Review These
 - `잡음` → `정화의 촛불`  [AMBIGUOUS]
@@ -211,18 +228,18 @@ Nodes (8): castles(), dither(), make(), branch(), noise(), save(), sky(), Wrap
   game/index.html · relation: conceptually_related_to
 
 ## Knowledge Gaps
-- **27 isolated node(s):** `rules`, `Set`, `pb_import 아이콘 가져오기`, `CloverPit`, `Forge Tax` (+22 more)
+- **27 isolated node(s):** `Set`, `rules`, `pb_import 아이콘 가져오기`, `CloverPit`, `Forge Tax` (+22 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 172 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **7 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **10 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Game` connect `Game` to `game.rs`?**
+- **Why does `Game` connect `Game` to `Ench`, `game.rs`?**
   _High betweenness centrality (0.054) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `유물 목록` (e.g. with `잠든 유물` and `상인 가격 규칙`) actually correct?**
   _`유물 목록` has 2 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `rules`, `Set`, `pb_import 아이콘 가져오기` to the rest of the system?**
+- **What connects `Set`, `rules`, `pb_import 아이콘 가져오기` to the rest of the system?**
   _27 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `하드 모드 디버프` be split into smaller, more focused modules?**
   _Cohesion score 0.1032258064516129 - nodes in this community are weakly interconnected._

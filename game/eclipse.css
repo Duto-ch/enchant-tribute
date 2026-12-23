@@ -113,13 +113,22 @@ linear-gradient(#220812 0 0) 3px calc(var(--ht) + 12px)/calc(100% - 6px) calc(10
 .aName,.aGoal{display:none}#view.port .aGoal{display:block}
 @container (max-width:360px){#view.port #pRate{top:48px}#view.port.close:has(#pRate:not([hidden])) #pGuide{top:84px}#view.port #gItem .gOpts li:has(>button){padding:0}}
 /* a phone on its side: windows stand at the right, full height, the station left of them; the stage panel drops its target line */
-@container (max-height:499px) and (min-width:600px){
+@container (max-height:499px) and (min-width:480px){
 #hMain>:is(.gGoal,#gTarget){display:none}#pLog{font-size:18px}
 #act.back{left:12px!important;top:8px!important;bottom:auto!important;transform:none}
 #view.close #gBar{inset:0}#pStation{--side:right;position:absolute;right:12px;top:0;bottom:8px;width:min(46%,400px);max-height:none;height:max-content;margin:auto 0;max-height:calc(100% - 12px)}
-#pStation.shop{width:min(50%,440px)}#pStation.shop .irow{grid-column:1/-1}
+#pStation.shop{width:min(50%,440px);max-height:calc(100% - 12px)}#pStation.shop .irow{grid-column:1/-1}#pStation.shop h3:has(.hBtn){flex-wrap:wrap}#pStation h3>.hBtn{flex:1 1 100%;margin:0}
 #pStation.pile{overflow:hidden auto}#pStation.pile .tBox{--ht:14px}
 #view.close:has(#pStation:not([hidden])) #pGuide{top:auto;bottom:8px;width:min(46%,340px)}
+}
+/* slim rows for empty slots too, so the item stays in sight above them */
+@container (max-height:420px){#gui > #gItem .gOpts li:not(:has(>button)){min-height:20px;padding:0 6px;line-height:18px}}
+/* the smallest screen, 496 x 279: a computer window too small for the room at 2x */
+@container (max-height:420px) and (max-width:599px){
+#view.play:not(.port) #hMain{--ht:0px;--sun:none;flex-basis:270px;row-gap:2px;border-width:10px 12px 8px}#view.play:not(.port) #gSeals i{width:9px;height:9px}#hMain>#gG{font-size:16px}
+#pRate{top:8px;left:auto;right:12px;transform:none;width:calc(100% - 156px)}#pLog{font-size:14px}
+#view:not(.port) #pStation{width:min(56%,300px);font-size:13px}#view:not(.port) #pStation.shop{width:min(60%,300px)}#pStation h3{font-size:18px}#pStation [data-a=confirm]{min-height:36px;font-size:14px}
+#view:not(.port).intro #pModal{font-size:13px;--ht:0px;--sun:none}#view:not(.port) #pModal h2.logo{font-size:30px;margin:0 0 4px}#view.intro #pModal p{margin:0 0 4px}#view:not(.port).intro #pModal .mAct button{flex:1 1 0;min-height:34px;font-size:15px}
 }
 @container (min-width:900px) and (min-height:500px) and (orientation:landscape){
 #act.back{left:20px!important;top:16px!important;bottom:auto;transform:none}

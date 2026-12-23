@@ -440,17 +440,9 @@ for (const x of [-W / 2 + .2, W / 2 - .2]) for (const z of [-D / 2 + .2]) box(.4
 // soft fill high up along the back and side walls, so their upper half is not lost in the dark (the candles sit low)
 const dimL = [];   // the room's faint fill lights; a 대성공 borrows them (updateCrit)
 for (const [x, z] of [[-3, -D / 2 + 2], [3, -D / 2 + 2], [-W / 2 + 2, -.5], [W / 2 - 2, -.5]]) { const l = new THREE.PointLight(0xa86a70, 1.8, 8, 2); l.position.set(x, 5.6, z); room.add(l); dimL.push(l); }
-// the eclipse over the sealed door: a black disc in a ring of fire, drawn in square dots. It hangs there in the plain room view and closes up in close-ups and behind windows (eclK); its red light stays
-const eclL = new THREE.PointLight(0xff6034, 62, 16, 1.7); eclL.position.set(0, 3.6, -3.3); room.add(eclL);
-const ecl = new THREE.Group(); ecl.position.set(0, 3.55, -4.35); room.add(ecl); let eclK = 1;
-ecl.add(new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.ShaderMaterial({transparent: true, depthWrite: false, depthTest: false, fog: false, toneMapped: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-  vertexShader: 'varying vec2 v;void main(){v=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader: `varying vec2 v;float h(float n){return fract(sin(n+3.75)*43758.5);}float n1(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(h(i),h(i+1.),f);}
-  void main(){vec2 p=floor(v/.045+.5)*.045;float d=length(p),a=atan(p.y,p.x)+3.1416,ray=n1(a*9.)*.6+n1(a*23.+4.)*.4,t=max(d-1.,0.);
-  float k=exp(-t*(6.5-4.2*ray))*step(.98,d)*smoothstep(3.,1.6,d);k=floor(k*9.+.35)/9.;vec3 c=mix(vec3(.30,.01,.02),vec3(1.,.28,.08),smoothstep(.15,.6,k));c=mix(c,vec3(1.,.86,.6),smoothstep(.6,.95,k));gl_FragColor=vec4(c*k,0.);}`})),
-  Object.assign(new THREE.Mesh(new THREE.CircleGeometry(1, 48), new THREE.MeshBasicMaterial({color: 0, transparent: true, depthWrite: false, depthTest: false, fog: false, toneMapped: false})), {name: 'eclDisc'}));
-ecl.children[1].position.z = .02; ecl.children.forEach((m, i) => { m.renderOrder = i - 9; });   // drawn over the hanging spikes (they cut the ring open) but under every sprite
-const updateEcl = dt => { const on = !state.close && !view.classList.contains('modal') && !dead ? 1 : 0; eclK += Math.sign(on - eclK) * Math.min(Math.abs(on - eclK), dt * 3); ecl.visible = eclK > .02; ecl.scale.setScalar(.9 * eclK * (2 - eclK) || .001); eclL.intensity = 34 + 28 * eclK; };
+// a red light over the sealed door; dimmer in close-ups and behind windows (redK)
+const redL = new THREE.PointLight(0xff6034, 62, 16, 1.7); redL.position.set(0, 3.6, -3.3); room.add(redL); let redK = 1;
+const updateRed = dt => { const on = !state.close && !view.classList.contains('modal') && !dead ? 1 : 0; redK += Math.sign(on - redK) * Math.min(Math.abs(on - redK), dt * 3); redL.intensity = 34 + 28 * redK; };
 
 // candles & flames
 const flames = [];
@@ -468,6 +460,35 @@ const stoneM = mat(stoneTex([2, 2]));
 const altarM = [box(1.7, .9, 1.2, stoneM, [0, .45, .4]), box(1.9, .12, 1.4, stoneM, [0, .96, .4])];
 const runeM = new THREE.MeshBasicMaterial({map: runeTex, transparent: true, color: 0x58ff8a, depthWrite: false, toneMapped: false});
 const rune = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), runeM); rune.rotation.x = -Math.PI / 2; rune.position.set(0, 1.03, .4); room.add(rune);
+// each 부여 lights the circle: its star flares, a ring runs out over the slab, light and sparks rise off its rim. All in the circle's own colour (the break chance)
+const runeFx = (() => {
+  const g = new THREE.Group(); g.position.set(0, 1.035, .4); g.visible = false; room.add(g);
+  const clamp = t => { t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t; };
+  const M = map => new THREE.MeshBasicMaterial({map, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false});
+  const flat = (tex, y) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), M(tex)); m.rotation.x = -Math.PI / 2; m.position.y = y; g.add(m); return m; };
+  const star = flat(clamp(ctex(32, 32, c => {
+    c.fillStyle = '#fff'; const P = k => [15.5 + Math.sin(k / 6 * 6.2832) * 12, 15.5 - Math.cos(k / 6 * 6.2832) * 12];
+    for (let k = 0; k < 6; k++) { const [x, y] = P(k), [u, v] = P(k + 2); for (let i = 0; i <= 40; i++) c.fillRect(Math.round(x + (u - x) * i / 40), Math.round(y + (v - y) * i / 40), 1, 1); }
+  })), .004);
+  const ring = flat(clamp(ctex(32, 32, c => { for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) { const d = Math.hypot(x - 15.5, y - 15.5); if (d < 15.6 && d > 11) { c.fillStyle = `rgba(255,255,255,${d > 14 ? 1 : d > 12.5 ? .5 : .2})`; c.fillRect(x, y, 1, 1); } } })), .008);
+  const wall = new THREE.Mesh(new THREE.CylinderGeometry(.46, .46, .62, 32, 1, true), M(clamp(ctex(64, 16, c => {
+    for (let x = 0; x < 64; x++) { const h = 5 + (x * 7 % 11) * (x % 3 ? .5 : 1) | 0; for (let y = 0; y < h; y++) { c.fillStyle = `rgba(255,255,255,${[.7, .45, .25, .12][y * 4 / h | 0]})`; c.fillRect(x, 15 - y, 1, 1); } }
+  })))); wall.position.y = .31; g.add(wall);
+  const dots = Array.from({length: 10}, (_, i) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false})); s.scale.setScalar(.035); s.userData.a = i / 10 * 6.2832; g.add(s); return s; });
+  let t = -1; const step = v => Math.ceil(v * 5) / 5, c = new THREE.Color();   // opacity in 5 steps, like the other pixel effects
+  return {go() { t = 0; g.rotation.y += .5; dots.forEach(s => { s.userData.v = .5 + Math.random() * .7; s.userData.r = .3 + Math.random() * .2; }); },
+    upd(dt) {
+      c.copy(riskColor(state.risk / 80)); runeM.color.copy(c); if (t < 0) return;
+      t += dt; const k = Math.min(1, t / .8), f = Math.min(1, t / .05) * (1 - k) ** 1.6; g.visible = k < 1;
+      runeM.color.multiplyScalar(1 + .6 * f); altarL.intensity += f * 3;   // more light bleached the slab and hid the star
+      for (const o of [star, ring, wall, ...dots]) o.material.color.copy(c);
+      star.material.opacity = step(f);
+      const w = Math.min(1, t / .4); ring.scale.setScalar(.35 + .9 * (1 - (1 - w) ** 2)); ring.material.opacity = step(1 - w) * .5;
+      wall.scale.y = .35 + .65 * Math.min(1, t / .12); wall.position.y = .31 * wall.scale.y; wall.material.opacity = step(f) * .75;
+      for (const s of dots) { const u = s.userData; s.position.set(Math.cos(u.a) * u.r, .05 + u.v * (1 - (1 - k) ** 2), Math.sin(u.a) * u.r); s.material.opacity = step(1 - k); }
+      if (k >= 1) t = -1;
+    }};
+})();
 const item = sprite(...SP.sword, .075, {tint: 0xbdbdbd}); item.position.set(0, 1.15, .4); room.add(item); loadIcon('melee', im => eqTex(item, im, 1));
 const altarL = new THREE.PointLight(0x58ff8a, 12, 7, 2); altarL.position.set(0, 1.9, .9); altarL.castShadow = true; altarL.shadow.mapSize.set(512, 512); room.add(altarL);
 candle(-.8, 1.02, .9, 3); candle(.8, 1.02, .9, 3);
@@ -648,7 +669,7 @@ function snapFlames() {
   }
 }
 function moveHero(dt) {
-  updateDust(dt); updateEcl(dt);
+  updateDust(dt); updateRed(dt);
   if (hero.visible) lightHero();
   if (!rtd.c || !hero.visible || state.close) return;
   let dx = (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0), dz = (keys.has('KeyS') ? 1 : 0) - (keys.has('KeyW') ? 1 : 0), left = Infinity;
@@ -1402,7 +1423,7 @@ function riskColor(p) { const a = new THREE.Color(0x58ff8a), b = new THREE.Color
 function apply() {
   const s = state.stage, merchant = s % 3 === 0 && s < 20;
   seals.forEach((m, i) => { const open = i < s - 1; m.emissive.set(open ? 0xffcf6a : 0xff2a2a); m.emissiveIntensity = open ? .35 : 2.2; m.color.set(open ? 0x3a2a10 : 0x400808); });
-  ghost.visible = merchant; ghostL.intensity = merchant ? 2.5 : 0;   // not brighter: the glass's bloom washed the merchant standing before it out to white
+  ghost.visible = merchant;
   const col = riskColor(state.risk / 80); runeM.color.copy(col); altarL.color.copy(col);
   const tr = state.trib ?? .35, tm = Math.min(1, tr); gauge.scale.x = Math.max(.001, tm); gauge.position.x = -.5 + tm / 2;
   $('gProg').textContent = Math.round(tr * 100); $('gProgM').style.width = tm * 100 + '%';
@@ -1691,6 +1712,7 @@ function frame(t) {
   } else cy += (target - cy) * .08;
   ceil.position.y = cy;
   if (state.mode === 'dio') hero.visible = !!rtd.c && cuE < .35 && !dead;
+  ghost.material.visible = cuE < .35 || cuSt === CU.ghost; ghostL.intensity = ghost.visible && ghost.material.visible ? 2.5 : 0;   // out of sight in the other close-ups, like the character; ghost.visible = she is in the room this stage. Not brighter: the glass's bloom washed the merchant standing before it out to white
   if (rtd.c && hero.visible) drawHero(reduce ? rtd.c.idle[0] : heroFrame(t));
   if (!reduce) {
     flames.forEach(o => { const n = .82 + .18 * Math.sin(s * 11 + o.ph) * Math.sin(s * 7.3 + o.ph * 2); o.l.intensity = o.base * n; o.h = 6 * n + .714; });
@@ -1954,6 +1976,7 @@ const setAltarFx = f => setItemFx(item, f, .5);
 // placing on the altar: the item arcs from the character's hands onto the altar, then the runes flare and dust puffs off the slab
 let placeA = null, placeFlash = 0, enchT = -1, stT = -1, stMap = null; const stBase = new THREE.Vector2();   // stT: seconds into the enchant stretch, -1 = none   // enchT: seconds into the enchant swell, -1 = none
 function updatePlace(dt) {
+  runeFx.upd(dt);
   if (placeA) {
     placeA.k = Math.min(1, placeA.k + dt / .28); const k = placeA.k, f = placeA.from;
     item.position.set(f.x * (1 - k), f.y + (1.15 - f.y) * k + 1.3 * k * (1 - k), f.z + (.4 - f.z) * k);
@@ -2114,7 +2137,7 @@ function updateCrit(dt) {
   if (critT < 0) { if (crit3Warm++) crit3.visible = false; return; }
   if (item.material.map !== critMap) { critMap = item.material.map; critBase.set(item.scale.x, item.scale.y); }   // a new picture brings its own size
   critT += dt;
-  if (performance.now() >= critEnd && critT > 1.1) { critT = -1; bncT = -1; critU.uCrit.value = 0; critG.visible = crit3.visible = false; critLights(0); altarL.color.copy(runeM.color); item.material.rotation = 0; view.classList.remove('critgo'); item.material.color.copy(ITEM_TINT); item.scale.set(critBase.x, critBase.y, 1); return; }
+  if (performance.now() >= critEnd && critT > 1.1) { critT = -1; bncT = -1; critU.uCrit.value = 0; critG.visible = crit3.visible = false; critLights(0); altarL.color.copy(riskColor(state.risk / 80)); item.material.rotation = 0; view.classList.remove('critgo'); item.material.color.copy(ITEM_TINT); item.scale.set(critBase.x, critBase.y, 1); return; }
   critU.uT.value = critT; critU.uCrit.value = Math.max(0, Math.min(1, critT / .25, (critEnd - performance.now()) / 300));
   let sx = 1, sy = 1;   // two hops (.5 s, .4 s): squashed at each push-off, stretched in the air, a last squash on landing
   for (const [t0, d, h] of [[0, .5, .45], [.5, .4, .2]]) {
@@ -2185,7 +2208,7 @@ const ghostOl = (() => { const m = new THREE.SpriteMaterial({map: new THREE.Text
   return [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]].map(o => { const s = new THREE.Sprite(m); s.userData.o = o; s.visible = false; room.add(s); return s; }); })();
 const _gr = new THREE.Vector3(), _gu = new THREE.Vector3();
 function putGhostOl(on) {
-  on = on && ghost.visible && !!ghost.material.map;
+  on = on && ghost.visible && ghost.material.visible && !!ghost.material.map;
   for (const s of ghostOl) s.visible = on;
   if (!on) return;
   ghost.material.opacity = 1;   // solid while outlined, so the green behind her does not tint her
@@ -2268,7 +2291,7 @@ function setShelf(list) {   // list: [{icon, set}] in storage order; same-set ne
 const setRelics = ids => relics.forEach((s, i) => { const id = ids[i]; s.visible = !!id; if (id && id !== s.userData.id) { s.userData.id = id; loadIcon(id, im => s.userData.id === id && setTex(s, im, .3)); } });   // ids: art/icons names of the owned relics
 const setBench = kinds => benchItems.forEach((o, i) => { o.potion.visible = kinds[i] === 'potion'; o.scroll.visible = kinds[i] === 'scroll'; });
 window.room = {state, apply, leave: () => closeUp(null), open: closeUp, showOnAltar, setAltarFx, setFloor, setShelf, setRelics, setBench, dropFromAltar: id => dropIds.add(id), kr, icon, codeIcon, SP, loadIcon, CODE_SP, hold, held: () => carried, pos: hero.position, setGuide: id => { guide = id; },
-  swing() { pressAt = performance.now(); if (rtd.c) { rtd.anim = 'atk'; rtd.t0 = performance.now(); } },
+  swing() { pressAt = performance.now(); if (!reduce) runeFx.go(); if (rtd.c) { rtd.anim = 'atk'; rtd.t0 = performance.now(); } },
   fall: startFall, revive,
   enchantFx() { if (!reduce) { enchT = 0; if (critT >= 0) { bncT = 0; zpT = 0; fireU.uHit.value = 1; critBurst(30); } else { if (stT < 0 || item.material.map !== stMap) { stMap = item.material.map; stBase.set(item.scale.x, item.scale.y); } stT = 0; } } }, critFx, shatterFx};
 dispatchEvent(new Event('room-ready'));

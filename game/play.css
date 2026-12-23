@@ -46,6 +46,7 @@
 .irow{display:grid;grid-template-columns:36px 1fr auto;gap:8px;align-items:center;width:100%;text-align:left;margin-bottom:6px;padding:4px 8px;min-height:48px}
 .irow img,.ahead img,.card b img{width:32px;height:32px;image-rendering:pixelated;object-fit:contain}
 .irow small{display:block;color:var(--dim);line-height:1.25}
+.irow i,.plist i,#pAVal .val,.ptot b{white-space:nowrap}   /* a long amount never breaks; the big ones shrink by their length (--n, eclipse.css) */
 .irow i{font-style:normal;color:var(--gold)}
 .irow,.card{background:var(--plate);box-shadow:inset 2px 2px 0 var(--line),inset -2px -2px 0 #14030a,var(--ab,0 0 #0000)}
 :is(.irow,.card):hover:not(:disabled){background:var(--wine)}

@@ -127,7 +127,7 @@ function render() {
     for (let i = opts.length; i < it.slots; i++) opts.push('<li class="empty">빈 칸</li>');
     const mustNote = (it.mustEnchant ? '<p class="warn">보관함에서 꺼낸 아이템: 한 번 부여해야 상납할 수 있습니다.</p>' : '');
     $('pAltar').innerHTML = `
-      <div class="ahead">${img(it)}<div><h3>${nameOf(it)} <small>${TYPE_NAME[it.type]}</small> ${tag(it)}</h3><div class="dim">값 <b class="val">${G(g.value(it))}</b> · 품질 ${pct(it.q)}</div></div></div>
+      <div class="ahead">${img(it)}<div><h3>${nameOf(it)} <small>${TYPE_NAME[it.type]}</small> ${tag(it)}</h3><div class="dim">값 <b class="val" style="--n:${G(g.value(it)).length}">${G(g.value(it))}</b> · 품질 ${pct(it.q)}</div></div></div>
       <ul class="aopts">${opts.join('')}</ul>
       <div class="astat"><span>성공률 <b>${pct(sr)}</b>${it.blessed ? ' (축복)' : ''}</span><span>파괴 확률 <b style="color:${riskCol(it.p)}">${safe ? '0% (마법서)' : pct(it.p)}</b></span><span>부여 ${it.n}회</span><span>티어 상한 T${cap}</span></div>
       ${mustNote}
@@ -137,7 +137,7 @@ function render() {
   const pileOn = play || g.phase === 'over', total = pileOn ? g.total() : 0, target = play ? g.target : g.baseTarget * g.tmult, ok = total >= target;
   const groups = pileOn ? g.groups() : [];
   const pileHtml = `<div class="tBox"><div class="tSum"><h3>상납함 <small>${g.pile?.length || 0}개</small></h3>
-    <div class="ptot"><b class="${ok ? 'ok' : ''}">${G(total)}</b> / ${G(target)}</div>
+    <div class="ptot"><b class="${ok ? 'ok' : ''}" style="--n:${G(total).length}">${G(total)}</b> / ${G(target)}</div>
     <div class="gMeter"><i style="width:${Math.min(100, total / target * 100)}%"></i></div>
     ${play ? `<small class="aPct">${pct(total / target)}</small>` : ''}</div>
     <div class="tList"><ul class="plist">${groups.map(gr => `<li>${gr.length > 1 ? `<small>세트 ${SET_NAME[gr[0].special[1]]} ×${g.setMult(gr).toFixed(1)}</small>` : ''}${gr.map(x => `<button data-a="untribute" data-id="${x.id}" ${play && held == null ? '' : 'disabled'} title="회수">${img(x)}<span>${nameOf(x)}</span> <i>${G(g.value(x))}</i></button>`).join('')}</li>`).join('')}</ul>
@@ -170,7 +170,7 @@ function render() {
     if (!$('pAVal')) { gi.insertAdjacentHTML('afterbegin', '<div id="pAVal"></div>'); gi.querySelector('.gAct').insertAdjacentHTML('afterend', '<div id="pANote"></div>'); gui.insertAdjacentHTML('beforeend', '<div id="pRate" hidden></div>'); }
     gi.querySelector('.gHead h3').innerHTML = it ? `${nameOf(it)} <small>${TYPE_NAME[it.type]}</small> ${tag(it)}` : '부여 제단';
     $('gItemI').innerHTML = it ? img(it) : '';
-    $('pAVal').innerHTML = it ? `<span class="aName">${nameOf(it)} ${tag(it)}</span><b class="val">${G(g.value(it))}</b><div class="aGoal"><div class="gMeter"><i style="width:${Math.min(100, g.value(it) / target * 100)}%"></i></div><small>목표 ${G(target)}</small><small class="aPct"><span>목표의 </span>${pct(g.value(it) / target)}</small></div>` : '';
+    $('pAVal').innerHTML = it ? `<span class="aName">${nameOf(it)} ${tag(it)}</span><b class="val" style="--n:${G(g.value(it)).length}">${G(g.value(it))}</b><div class="aGoal"><div class="gMeter"><i style="width:${Math.min(100, g.value(it) / target * 100)}%"></i></div><small>목표 ${G(target)}</small><small class="aPct"><span>목표의 </span>${pct(g.value(it) / target)}</small></div>` : '';
     // the next enchant's odds in one bar at the top: destruction is rolled first, then success
     const rb = $('pRate'); rb.hidden = !(it && called);
     if (it) { const d = !it.n || g.crit() || g.relics.has('견습생의 마법서') && it.n < 3 ? 0 : Math.min(1, it.p), sr = g.successRate(it), on = g.crit(), cp = on ? 1 : it.n ? g.critP : 0, seg = [['crit', on ? critLabel() : '대성공', (1 - d) * (on ? 1 : sr) * cp], ['ok', '성공', (1 - d) * sr * (1 - cp)], ['bad', '실패', (1 - d) * (on ? 0 : 1 - sr)], ['die', '파괴', d]];
@@ -269,7 +269,7 @@ function modal() {
   if (intro) { const b = ['<button data-a="tut">튜토리얼</button>', '<button data-a="begin">시&nbsp; 작</button>']; if (tutSeen()) b.reverse();   // the first button is focused: a returning player's Enter starts at once
     h = `<h2 class="logo">Enchant Prisoner</h2>
     <p>나는 끊임없이 사망회귀한다.</p><div class="mAct">${b.join('')}</div>`; }
-  else if (g.phase === 'rev') h = `<h2>계시 <small>스테이지 ${g.stage} · 상납 창구가 셋 중 하나를 내린다</small></h2>
+  else if (g.phase === 'rev') h = `<h2>계시 <small>스테이지 ${g.stage}</small></h2>
     <div class="cards">${g.offers.map(n => `<button class="card ${GRADE[REV[n][0]]}" data-a="rev" data-n="${esc(n)}"><span class="cH"><b>${esc(revName(n))}</b><small class="gw ${GRADE[REV[n][0]]}">${REV[n][0]}</small></span>${revNum(n)}<span>${esc(REV[n][3])}</span><small>보유 ${g.rev[n] || 0}${REV[n][2] < 99 ? ' / ' + REV[n][2] : ''}</small></button>`).join('')}</div>
     <div class="mAct"><button data-a="reroll" ${g.rerolls && g.G >= .05 * g.baseTarget * g.tmult ? '' : 'disabled'}><span>다시 굴리기 (−${G(.05 * g.baseTarget * g.tmult)})&nbsp; <small>${g.rerolls} 회 남음</small></span></button><button data-a="skip">건너뛰기 (+${G(.05 * g.baseTarget * g.tmult)})</button></div>`;
   else if (g.phase === 'over' && overAt && performance.now() >= overAt) h = `<div class="score"><p>스테이지 <b>${g.stage}</b> / 20</p><p>바친 합계 <b>${G(g.total())}</b> / 목표 ${G(g.target)}</p><p>풀린 봉인 <b>${g.stage - 1}</b> / 20</p></div><div class="mAct"><button data-a="again">다시 하기</button></div>`;
@@ -385,7 +385,7 @@ addEventListener('pointermove', e => {
   tip.style.left = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 4) + 'px'; tip.style.top = Math.min(e.clientY + 16, innerHeight - tip.offsetHeight - 4) + 'px';
 });
 // numbers: when one changes it counts up (or down) to its new value, stretched tall while counting, then squashes as it lands (steps, like the panels)
-const NUM_SEL = '.hs>b,#pAVal b,.ptot>b,#gRisk,.astat b,.irow>i,#pModal .score b,#pModal h2 small', NUM = {}, NUM_MS = 800, NUM_RX = /(\d[\d,]*(?:\.\d+)?)([만억조경]?)/, NUM_U = {만: 1e4, 억: 1e8, 조: 1e12, 경: 1e16};
+const NUM_SEL = '.hs>b,#pAVal b,.ptot>b,#gRisk,.astat b,.irow>i,#pModal .score b,#pModal h2 small', NUM = {}, NUM_MS = 800, NUM_RX = /\d[\d,]*(?:\.\d+)?/;
 const numNode = el => { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); for (let n; (n = w.nextNode());) if (/\d/.test(n.data)) return n; };
 const SQ = [[0, 1, 1], [.15, .9, 1.14], [.55, .92, 1.12], [.68, 1.28, .76], [.82, .94, 1.08], [.92, 1.03, .97], [1, 1, 1]];
 const sq = t => { let i = 1; while (i < SQ.length - 1 && SQ[i][0] < t) i++; const [a, ax, ay] = SQ[i - 1], [b, bx, by] = SQ[i], k = Math.min(1, (t - a) / (b - a || 1)); return [ax + (bx - ax) * k, ay + (by - ay) * k]; };
@@ -398,9 +398,9 @@ function numLoop(now) {
     const s = NUM[key];
     if (!s || node.data !== s.out) {
       const m = node.data.match(NUM_RX); if (!m) continue;
-      const v = +m[1].replace(/,/g, '') * (NUM_U[m[2]] || 1);   // the real amount: 9,870 → 1.02만 counts 9,870 to 10,200, not 9,870 to 1.02 with 만 behind it
+      const v = +m[0].replace(/,/g, '');
       if (!s || calm) { NUM[key] = {to: v, now: v, out: node.data, t0: null}; el.style.scale = ''; continue; }
-      Object.assign(s, {pre: node.data.slice(0, m.index), post: node.data.slice(m.index + m[0].length), unit: m[2], dec: m[2] ? 0 : (m[1].split('.')[1] || '').length, comma: !!m[2] || m[1].includes(','), fin: node.data});
+      Object.assign(s, {pre: node.data.slice(0, m.index), post: node.data.slice(m.index + m[0].length), dec: (m[0].split('.')[1] || '').length, fin: node.data});
       if (v !== s.to) { s.from = s.now; s.to = v; s.t0 = now; }
       else if (s.t0 == null) { s.out = node.data; continue; }
     }
@@ -410,7 +410,7 @@ function numLoop(now) {
     if (t >= 1) { s.now = s.to; s.t0 = null; node.data = s.out = s.fin; el.style.scale = ''; continue; }
     s.now = s.from + (s.to - s.from) * (1 - (1 - c) ** 3);
     if (q < .6 && q !== s.q) { s.q = q; sfx('tick'); }   // each count tick clicks (sfx.js lets one through per 40 ms)
-    node.data = s.out = s.pre + (s.now >= 1e4 && (s.unit || s.from >= 1e4) ? room.kr(Math.round(s.now)) : s.now.toLocaleString('ko-KR', {minimumFractionDigits: s.dec, maximumFractionDigits: s.dec, useGrouping: s.comma})) + s.post;
+    node.data = s.out = s.pre + s.now.toLocaleString('ko-KR', {minimumFractionDigits: s.dec, maximumFractionDigits: s.dec}) + s.post;
     const [x, y] = sq(q), b = q < .6 ? 1 + .35 * (1 - (t * 12 % 1)) : 1; el.style.scale = `${x * b} ${y * b}`;   // each count tick: the number pops bigger and shrinks back
   }
 }

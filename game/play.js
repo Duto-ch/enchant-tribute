@@ -156,7 +156,7 @@ function render() {
       <div class="inv belt" data-z="belt">${Array.from({length: cap}, (_, i) => cell(g.belt[i], 'belt', i)).join('')}</div>
       <h3>서랍 <small>${drawer.length}종</small></h3>
       <div class="inv" data-z="drawer">${Array.from({length: Math.max(10, Math.ceil(drawer.length / 5) * 5)}, (_, i) => cell(drawer[i], 'drawer', i)).join('')}</div>
-      <p class="dim">끌어서 옮깁니다 · 슬롯에 넣은 것만 쓰이고 발동합니다</p>`; }
+      <p class="dim">끌어서 슬롯에 넣어야 쓰입니다</p>`; }
     else if (at === 'statue') st.innerHTML = hand('tribute', g.canTribute(held), '한 번 부여해야 상납할 수 있다') + pileHtml;
     else if (at === 'door') { const p = g.jailCost(); st.innerHTML = `<h3>간수 <small>문 너머 · 보유 ${G(g.G)}</small><button class="hBtn" data-a="jreroll" ${g.jailRerolls && g.G >= g.jailRerollCost() ? '' : 'disabled'}>다른 물건 보여 줘 (−${G(g.jailRerollCost())}, 남은 ${g.jailRerolls}회)</button></h3>${g.jail.map((c, i) => ware(c, 'jbuy', i, p)).join('')}<p class="dim">문 너머 보이지 않는 곳에서 간수가 몰래 들여온 소모품. 스테이지마다 바뀝니다.</p>`; }
     else if (at === 'ghost') st.innerHTML = g.slots ? `<h3>유령 상인 <small>보유 ${G(g.G)}${g.freeRelic ? ` · 유물 무료 ${g.freeRelic}회` : ''}</small><button class="hBtn" data-a="greroll" ${g.ghostRerolls && g.G >= g.ghostRerollCost() ? '' : 'disabled'}>${g.ghostRerolls ? `다른 물건 보여 줘 (−${G(g.ghostRerollCost())}, 남은 ${g.ghostRerolls}회)` : '다른 물건 보여 줘 (남은 0회)'}</button></h3>${g.slots.map((c, i) => ware(c, 'buy', i, g.price(c))).join('')}<p class="dim">이번 스테이지 동안만 머뭅니다. 장비는 사면 바로 바닥에 놓입니다.</p>`
@@ -181,7 +181,7 @@ function render() {
     if (optFx) { const b = [...gi.querySelectorAll('.gOpts button')].find(x => x.dataset.o === optFx.o); b?.classList.add(optFx.cls); if (b && optFx.t >= 4 && optFx.cls !== 'smash') tierFx(b, optFx.t);
       if (b && optFx.cls === 'smash') { const ul = gi.querySelector('.gOpts'); ul.classList.remove('jolt'); void ul.offsetWidth; ul.classList.add('jolt'); setTimeout(() => ul.classList.remove('jolt'), 400); }   // 대성공: the list jolts as the slot lands
       optFx = null; }
-    $('pANote').innerHTML = it?.mustEnchant ? '<p class="warn">보관함에서 꺼낸 아이템: 한 번 부여해야 상납할 수 있습니다</p>' : it ? '<p class="dim">다 되면 F로 들어 상납 창구나 보관 선반으로 가져가세요</p>' : '';
+    $('pANote').innerHTML = it?.mustEnchant ? '<p class="warn">보관함에서 꺼낸 아이템: 한 번 부여해야 상납할 수 있습니다</p>' : it ? `<p class="dim">다 되면 ${view.classList.contains('touch') ? '' : 'F로 '}들어 상납 창구나 보관 선반으로</p>` : '';
     const act = gi.querySelector('.gAct'), ah = `<button data-a="enchant" ${it && g.canEnchant() && called ? '' : 'disabled'}>${it && g.maxed(it) ? '더 오를 수 없음' : '부여'}</button>`;
     if (act.was !== ah) act.innerHTML = act.was = ah;   // kept while it stays the same: a new button under a finger would lose the tap
     if (called && !wasCalled) pop(gi); wasCalled = called;
@@ -197,7 +197,7 @@ function render() {
     : `<button class="chip" data-a="use" data-c="${esc(c)}" ${g.canUse(c) ? '' : 'disabled'}>${esc(c)} ×${n}<small>${esc(CONS[c][1])}${CONS[c][0] === 'opt' ? ' · 옵션을 먼저 고르세요' : ''}</small></button>`).join('') || '<p class="dim">없음</p>';
   void [...g.relics].map(r => `<div class="chip ${GRADE[RELICS[r][0]]}">${esc(r)}<small>${esc(RELICS[r][1])}${r === '탐식의 석상' || r === '파멸의 성배' ? ` (${g.grow[r] || 0})` : ''}</small></div>`).join('') || '<p class="dim">없음 · 3스테이지마다 유령 상인</p>';
   void Object.entries(g.rev).filter(([, n]) => n).map(([r, n]) => `<div class="chip ${GRADE[REV[r][0]]}">${esc(revName(r))} ×${n}<small>${esc(REV[r][3])}</small></div>`).join('') || '<p class="dim">없음 · 2스테이지부터</p>';
-  { const sl = [...g.log].reverse().find(l => l.startsWith(`스테이지 ${g.stage}:`)); $('pLog').innerHTML = sl ? `<p>${esc(sl)}</p>` : ''; }   // only the stage line
+  { const sl = [...g.log].reverse().find(l => l.startsWith(`스테이지 ${g.stage}:`)); $('pLog').innerHTML = sl ? `<p>${esc(sl.replace(/(\d+)G/, (_, n) => G(+n)))}</p>` : ''; }   // only the stage line
   stageLog();
   modal(); guide();
   // the room follows the game

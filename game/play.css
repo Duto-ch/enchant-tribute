@@ -1,4 +1,5 @@
 /* playable build: game panels over the room (play.js). The prototype's demo panels give way to them. */
+#gui{word-break:keep-all;overflow-wrap:anywhere}   /* Korean breaks between words */
 #view.play #info,#view.play #hint,#view.play #gState{display:none!important}
 #play{position:absolute;left:12px;right:12px;top:calc(var(--top,64px) + 22px);bottom:12px;display:grid;grid-template-columns:minmax(0,270px) minmax(0,1fr) minmax(0,290px);gap:10px;pointer-events:none}
 .pcol{display:flex;flex-direction:column;gap:10px;min-height:0}
@@ -21,7 +22,7 @@
 #pLog::after{display:none}
 #pLog{z-index:3;top:calc(100cqh / 3 - 28px);bottom:auto;transform:translate(-50%,-100%)}   /* just above the ghost merchant's notice */
 @container (max-width:560px){#pLog{font-size:18px}}
-#pLog.gone,#pGhost.gone{visibility:hidden}
+#pLog.gone,#pGhost.gone,#view.close :is(#pLog,#pGhost){visibility:hidden}
 #pLog.dis,#pGhost.dis{-webkit-mask:var(--dm) -4px -4px/var(--dw) var(--dh) no-repeat;mask:var(--dm) -4px -4px/var(--dw) var(--dh) no-repeat;mask-clip:no-clip}
 #pLog p:last-child{color:var(--ink)}
 #pAltar{position:absolute;z-index:3;left:50%;bottom:72px;transform:translateX(-50%);width:min(460px,calc(100% - 24px));max-height:calc(100% - var(--top,64px) - 110px);overflow:hidden auto}
@@ -32,15 +33,22 @@
 #view.play #top #hud{display:flex;justify-content:center}
 #view.play #top #hud>#hMain{flex:0 1 360px;grid-column:auto}
 #hMain{display:grid;grid-template-columns:auto auto 1fr;align-items:baseline;column-gap:12px}
-#hMain>#gG{justify-self:end;margin-bottom:0}
+#hMain>#gG{justify-self:end;margin-bottom:0;color:var(--gold)}
+#gSeals i:not(.open):first-child,#gSeals i.open + i:not(.open){background:var(--gold);box-shadow:inset -2px -2px 0 #a86a14,inset 2px 2px 0 #fff3c4}   /* the seal of this stage */
 #hMain>#gSeals{grid-column:1/-1}
 #gItemI img{width:72%;height:auto;aspect-ratio:1;image-rendering:pixelated;object-fit:contain}
 #gItem .gOpts li:has(>button){padding:0;background:none;border:0;box-shadow:none}
-#gItem .gOpts li>button{width:100%;min-height:36px;padding:2px 6px}
+#gItem .gOpts li>button{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;width:100%;min-height:36px;padding:2px 8px;background:var(--plate);box-shadow:inset 2px 2px 0 var(--line),inset -2px -2px 0 #14030a,var(--ab,0 0 #0000)}
+#gItem .gOpts li>button:hover{background:#4a0e1c}
+#gItem .gOpts li>button[aria-pressed=true]{background:#4a0e1c;color:var(--ink);box-shadow:inset 0 0 0 2px var(--hi)}
+#gItem .gOpts li>button>b{order:-1;min-width:30px;text-align:center;font-weight:inherit;line-height:18px;box-shadow:inset 0 0 0 1px currentColor}
+#gItem .gOpts li>button>span{margin-right:auto}
 .irow{display:grid;grid-template-columns:36px 1fr auto;gap:8px;align-items:center;width:100%;text-align:left;margin-bottom:6px;padding:4px 8px;min-height:48px}
 .irow img,.ahead img,.card b img{width:32px;height:32px;image-rendering:pixelated;object-fit:contain}
 .irow small{display:block;color:var(--dim);line-height:1.25}
-.irow i{font-style:normal;color:var(--hi)}
+.irow i{font-style:normal;color:var(--gold)}
+.irow,.card{background:var(--plate);box-shadow:inset 2px 2px 0 var(--line),inset -2px -2px 0 #14030a,var(--ab,0 0 #0000)}
+:is(.irow,.card):hover:not(:disabled){background:var(--wine)}
 .irow:disabled,button:disabled{opacity:.5;cursor:default}
 em{font-style:normal;padding:0 4px;border:1px solid}
 em.st{color:#8ae0ff}
@@ -48,7 +56,7 @@ em.uq{color:#ffc04a}
 .ahead{display:flex;gap:10px;align-items:center;margin-bottom:8px}
 .ahead img{width:56px;height:56px}
 .ahead h3{border:0;padding:0;margin:0 0 2px}
-.val{color:var(--hi)}
+.val{color:var(--gold)}
 .aopts{list-style:none;margin:0 0 8px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:4px}
 .aopts button{width:100%;min-height:36px;padding:2px 6px;text-align:left}
 .aopts li.empty{color:var(--dim);background:#12030a;border:2px dashed var(--line);padding:6px;text-align:center}
@@ -63,12 +71,13 @@ em.uq{color:#ffc04a}
 .plist button{all:unset;cursor:pointer;color:inherit}.plist button:hover:not(:disabled),.plist button:focus-visible{color:#fff;text-decoration:underline}.plist button:disabled{cursor:default}
 #pStation{width:340px;padding:10px 12px;max-height:min(100%,46cqh);overflow:hidden auto;scrollbar-width:thin}
 #pStation[hidden]{display:none}
+#pStation>h3:first-child{font-size:20px;color:var(--ink)}#pStation>h3 small{font-size:14px}
 #pStation.shop{width:min(960px,100%);max-height:46cqh;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:8px;align-content:start}   /* the jailer's and the merchant's wares side by side: a low panel under the station, which stays centred above it */
 #pStation.shop>:not(.irow){grid-column:1/-1}
-#pStation h3:has(.hBtn){display:flex;align-items:center;gap:8px}#pStation h3>.hBtn{margin-left:auto;font-size:12px;padding:3px 10px}   /* the merchant's and the jailer's rerolls sit in the title line: the low panel has no room for another row */
+#pStation h3:has(.hBtn){display:flex;align-items:center;gap:8px}#pStation h3>.hBtn{margin-left:auto;font-size:14px;padding:3px 10px;min-height:36px}   /* the merchant's and the jailer's rerolls sit in the title line: the low panel has no room for another row */
 @container (max-width:900px){#pStation.shop{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@container (max-width:560px){#pStation.shop{grid-template-columns:minmax(0,1fr)}}
-#pStation>button{width:100%;margin-top:6px}
+@container (max-width:560px){#pStation.shop{grid-template-columns:minmax(0,1fr)}#pStation h3:has(.hBtn){flex-wrap:wrap}#pStation h3>.hBtn{flex:1 1 100%}}   /* the reroll takes its own line, so the name never breaks into a column */
+#pStation>button{width:100%}#pStation>button:not(.irow){margin-top:6px}
 .plist{max-height:150px;overflow:hidden auto;scrollbar-width:thin}
 #pStation>button.short{background:#5a0a10}
 .chip{display:block;width:100%;text-align:left;margin-bottom:6px;padding:4px 8px;min-height:0;background:#12030a;border:1px solid var(--line);box-shadow:none}
@@ -88,14 +97,19 @@ button.chip{background:var(--wine);border:2px solid #000;box-shadow:inset 2px 2p
 .card span{color:var(--ink);flex:1}
 .card small{color:var(--dim)}
 .mAct{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+/* the one main action of a panel */
+:is(.gAct [data-a=enchant],#pStation>[data-a=confirm]:not(.short),#view.intro .mAct button:first-child,[data-a=again]):not(:disabled){background:linear-gradient(#c22c4c 50%,#a31e3b 0);box-shadow:inset 2px 2px 0 #ff8aa0,inset -2px -2px 0 #5a0c1e,var(--ab,0 0 #0000);text-shadow:1px 1px 0 #3a0612}
+:is(.gAct [data-a=enchant],#pStation>[data-a=confirm]:not(.short),#view.intro .mAct button:first-child,[data-a=again]):hover:not(:disabled){background:linear-gradient(#d8385a 50%,#b82745 0)}
+:is(.gAct [data-a=enchant],#pStation>[data-a=confirm]:not(.short),#view.intro .mAct button:first-child,[data-a=again]):active:not(:disabled){background:#8a1830;box-shadow:inset 2px 2px 0 #5a0c1e,inset -2px -2px 0 #ff8aa0}
 /* revelation choice: no panel, the three cards and the buttons sit straight on the room */
 #pModal.bare{background:none;border:0;box-shadow:none;padding:0}
 #pModal.bare::after{display:none}
 #pModal.bare h2{text-align:center}
 #pModal.bare .cards{gap:12px}
-#pModal.bare .card{box-shadow:inset 2px 2px 0 var(--wineH),inset -2px -2px 0 var(--wineD),4px 4px 0 rgba(0,0,0,.6),var(--ab,0 0 #0000)}
+#pModal.bare .card{padding-top:16px;box-shadow:inset 0 6px 0 var(--gc,#8a7a70),inset 2px 2px 0 var(--line),inset -2px -2px 0 #14030a,4px 4px 0 rgba(0,0,0,.6),var(--ab,0 0 #0000)}   /* the top band is the grade's colour */
+.card.g2{--gc:#3f7fc0}.card.g3{--gc:#d09a2c}.card.g4{--gc:#3aa85c}.card.g5{--gc:#c23a3a}
 #pModal.bare .card>small,#pModal.bare .card>b{align-self:center;text-align:center}
-#pModal.bare .card>span{align-self:stretch}
+#pModal.bare .card>span{align-self:stretch;text-align:center;text-wrap:balance}
 #pModal.bare .mAct{flex-direction:column;align-items:center}
 /* revelation cards: flip in one by one; the picked one flies off the top of the screen, the others sink away */
 #pModal.bare h2{animation:revFade .4s steps(4) backwards}
@@ -198,10 +212,13 @@ button.chip{background:var(--wine);border:2px solid #000;box-shadow:inset 2px 2p
 #gCons button.slot:hover:not(:disabled){box-shadow:inset 0 0 0 2px var(--hi),3px 3px 0 rgba(0,0,0,.6)}
 #gCons .slot img{width:44px;height:44px;image-rendering:pixelated}
 #gCons .slot b{position:absolute;right:4px;bottom:2px;line-height:1;color:var(--ink)}
+:is(#gCons .slot,#pStation .cell) b{text-shadow:1px 0 #000,-1px 0 #000,0 1px #000,0 -1px #000,1px 1px #000}
+#gCons button.slot:disabled{opacity:1}#gCons button.slot:disabled>*{opacity:.4}
 /* altar close-up: the consumable slots sit in the floating panel, on one row with the 부여 button, instead of under the panel at the bottom */
-#gui > #gItem{flex-flow:row wrap;column-gap:8px}
+#gui > #gItem{flex-flow:row wrap;column-gap:8px;justify-content:center}
+#view.port #gui > #gItem{row-gap:6px}
 #gui > #gItem > *{flex:1 1 100%}
-#gui > #gItem > .gAct{flex:1 1 0}
+#gui > #gItem > .gAct{flex:1 1 130px}   /* with no room left beside the slots (five on a phone) it takes a full line of its own */
 #gui > #gItem > #gCons{flex:none}
 /* short game screens (a window under ~1000px wide shows the room at 1x, 279px tall; a phone on its side): the altar panel drops its hint line, widens and slims its rows so it fits without scrolling */
 @container (max-height:420px){
@@ -210,6 +227,7 @@ button.chip{background:var(--wine);border:2px solid #000;box-shadow:inset 2px 2p
 #gui > #gItem .gOpts{gap:2px;margin-bottom:4px}
 #gui > #gItem .gOpts li{padding:1px 6px}
 #gui > #gItem .gOpts li>button{min-height:20px;padding:0 6px}
+#gui > #gItem .gOpts li>button>b{line-height:14px}
 #gItem .gOpts li:not(:has(>button)){min-height:20px}
 #pAVal .val{font-size:20px;line-height:1}
 #gui > #gItem > #pAVal{margin-bottom:2px}
@@ -223,13 +241,13 @@ button.chip{background:var(--wine);border:2px solid #000;box-shadow:inset 2px 2p
 #view.close #act.back{min-height:30px;padding:3px 10px;bottom:8px}
 }
 /* option rolls: top of the tier band gold, bottom dim (Diablo-style) */
-.rHi{color:#ffd86a}
+.rHi{color:var(--gold)}
 .rLo{color:var(--dim)}
 #gItem .gOpts li>button{text-align:left;line-height:1.3}
 /* altar panel: the item's price big over its option slots; empty slots as tall as filled ones, so the panel (and the camera framing it) keeps its size as options land */
 #gui > #gItem > #pAVal{order:-2;text-align:center;margin-bottom:4px}
 #gui > #gItem{padding-top:26px;margin-top:-26px}   /* headroom inside the panel's clip for the price as it stretches tall while counting; the negative margin keeps the panel where it was */
-#pAVal .val{font-size:30px;line-height:1.1;color:#ffd86a;text-shadow:2px 2px 0 #000}
+#pAVal .val{font-size:30px;line-height:1.1;color:var(--gold);text-shadow:2px 2px 0 #000}
 #gItem .gOpts li:not(:has(>button)){min-height:36px;display:flex;align-items:center;justify-content:center;box-sizing:border-box}
 #view.play .gRiskS{display:none}   /* the odds bar at the top shows it */
 #gui > #gItem > #pANote{order:9}   /* under the 부여 button and the consumable slots beside it */
@@ -325,6 +343,8 @@ img.fx6{filter:drop-shadow(0 0 7px var(--fxc)) drop-shadow(0 0 3px #fff) drop-sh
 #view.port #pModal.bare .cards{grid-template-columns:minmax(0,1fr);width:min(420px,100%);margin:0 auto 12px}
 #view.port #pModal.bare .card{min-height:0}
 #view.port #pModal h2{font-size:24px}
+#view.port #gItem .gOpts li>button{font-size:14px;gap:0 6px}   /* a long option with its range still fits one line */
+#view.port #pModal.bare h2 small{display:block;margin:6px 0 0;font-size:16px}
 
 /* option tier 20: the text cycles the rainbow (play.js TIER_COL holds T1-19) */
 .t20{animation:t20 1.2s steps(6) infinite;text-shadow:0 0 6px currentColor}

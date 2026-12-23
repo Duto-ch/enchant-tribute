@@ -8,7 +8,7 @@
 <style>
 @font-face{font-family:VHS;src:url(https://cdn.jsdelivr.net/npm/@kfonts/neodgm@0.5.0/neodgm.woff2) format("woff2");font-display:swap}
 @font-face{font-family:VHS;src:url(https://cdn.jsdelivr.net/npm/@fontsource/vt323@5.2.7/files/vt323-latin-400-normal.woff2) format("woff2");unicode-range:U+0020-007E,U+00B7,U+00D7;size-adjust:125%;font-display:swap}
-:root{color-scheme:dark;--bg:#12060a;--panel:#22080f;--win:rgba(30,6,13,.9);--wine:#6e1226;--wineH:#a3213d;--wineD:#2e0610;--line:#5a1628;--ink:#f6e6dc;--dim:#cf9ea9;--hi:#ff6f8c;--red:#ff3b3b;--f:VHS,monospace}
+:root{color-scheme:dark;--bg:#12060a;--panel:#22080f;--win:rgba(30,6,13,.9);--wine:#6e1226;--wineH:#a3213d;--wineD:#2e0610;--line:#5a1628;--ink:#f6e6dc;--dim:#cf9ea9;--hi:#ff6f8c;--gold:#ffd86a;--plate:#260812;--red:#ff3b3b;--f:VHS,monospace}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 b,h1,h2,h3{font-weight:400}
@@ -121,7 +121,7 @@ nav h2{margin:0;font-size:20px;color:var(--hi)}nav h2 small{font-size:14px;color
 .grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .grp>span{color:var(--dim)}
 button{font:16px/1.2 var(--f);color:var(--ink);background:var(--wine);border:2px solid #000;border-radius:0;box-shadow:inset 2px 2px 0 var(--wineH),inset -2px -2px 0 var(--wineD),var(--ab,0 0 #0000);padding:6px 12px;min-height:44px;cursor:pointer}
-button:hover{background:#86182f}
+button:hover:not(:disabled){background:#86182f}
 button:active{box-shadow:inset 2px 2px 0 var(--wineD),inset -2px -2px 0 var(--wineH)}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px dashed var(--hi);outline-offset:2px}
 button[aria-pressed=true]{background:var(--hi);color:#2a0610;box-shadow:inset 2px 2px 0 #ffc2cf,inset -2px -2px 0 #b8304e}
@@ -1751,7 +1751,10 @@ function frame(t) {
   const hov = hovItem == null && hoverXY && canGo() ? stationAt(hoverXY.x, hoverXY.y) : null;   // the station under the mouse: outlined and named like the one the character stands at
   const olIds = flashT > performance.now() ? [flashId] : [...new Set([hov, !state.close && state.near, !state.close && PICK[guide] && guide].filter(Boolean))];   // the hovered station and the one the character stands at both keep their outline
   const olObj = olIds.filter(i => i !== 'ghost').flatMap(i => PICK[i]); outline.selectedObjects = olObj.length ? olObj : NONE; putGhostOl(olIds.includes('ghost')); renderer.shadowMap.needsUpdate = true;   // the ghost is a sprite: the outline pass would draw her quad, so she gets her own pixel line (putGhostOl)
-  snapHero(); snapFlames(); composer.render(); unsnapHero(); crt.uniforms.on.value = crt.enabled ? 1 : 0; crt.render(renderer, null, composer.readBuffer);
+  const veil = !state.close || state.close === 'altar' ? [] : [item, ...[...floorItems.values()].map(f => f.s)].filter(s => s.visible && s.position.distanceTo(camera.position) < .75 * cuAtS.distanceTo(camera.position));   // equipment standing between the camera and the opened station would fill the screen: left out of this frame only
+  const veilOn = on => { for (const s of veil) { s.visible = on; const x = fxOn.get(s); if (x) x.fx.g.visible = on; } };
+  veilOn(false);
+  snapHero(); snapFlames(); composer.render(); unsnapHero(); veilOn(true); crt.uniforms.on.value = crt.enabled ? 1 : 0; crt.render(renderer, null, composer.readBuffer);
   // interact prompt
   {
     const act = $('act');

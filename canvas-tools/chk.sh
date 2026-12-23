@@ -1,0 +1,1 @@
+cd /tmp/claude-0/s/946049088068/scratchpad/cv; export NODE_PATH=/usr/local/lib/node_modules_global; python3 build.py 2>&1 | grep -v whole | cut -c1-300; timeout 60 node flat.cjs pc & timeout 60 node flat.cjs ph; wait; python3 cmp.py

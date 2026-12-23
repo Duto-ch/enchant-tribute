@@ -7,7 +7,7 @@
   try { Object.assign(set, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(set)); } catch (e) {} };
 
-  let ac = null, out, fxBus, ambBus, noiseBuf, bgm = null;
+  let ac = null, out, fxBus, ambBus, noiseBuf, bgm = null, crashVerb = null;
   const apply = () => {
     if (!ac) return;
     const t = ac.currentTime;
@@ -197,7 +197,15 @@
     pass: () => { shim(392, {dur: 1.4, vol: .3, sw: .3}); shim(587, {dur: 1.4, vol: .25, sw: .3, at: .15}); },
     forgiven: () => { shim(330, {dur: 1, vol: .3, sw: .2}); tone(220, .8, {to: 196, vol: .06}); },
     rumble: () => noise(1.2, {f: 160, vol: .45, atk: .8}),
-    crash: () => { noise(1.6, {f: 600, to: 80, vol: .7}); tone(60, 1.2, {to: 28, vol: .6}); for (let i = 0; i < 6; i++) noise(.05, {f: 1500, type: 'bandpass', vol: .15, at: .1 + Math.random() * .6}); },
+    // the spiked ceiling slams down: a deep hit (42 Hz falling to 20) with stone grit, sent also into a 4 s stone-room reverb so it booms through the room
+    crash: () => {
+      if (!crashVerb) { const cv = ac.createConvolver(), L = ac.sampleRate * 4 | 0, ib = ac.createBuffer(2, L, ac.sampleRate), w = ac.createGain();
+        for (let c = 0; c < 2; c++) { const d = ib.getChannelData(c); for (let i = 0; i < L; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / L) ** 2; }
+        cv.buffer = ib; w.gain.value = .55; crashVerb = ac.createGain(); crashVerb.connect(fxBus); crashVerb.connect(cv); cv.connect(w).connect(fxBus); }   // built once, on the first slam
+      const bus = crashVerb;
+      noise(2.6, {f: 380, to: 45, vol: .75, bus}); tone(42, 2.4, {to: 20, vol: .7, bus}); tone(30, 2.8, {to: 18, vol: .45, atk: .01, bus});
+      for (let i = 0; i < 6; i++) noise(.06, {f: 700, type: 'bandpass', vol: .12, at: .1 + Math.random() * .8, bus});
+    },
     blood: () => noise(2, {f: 300, to: 120, type: 'bandpass', q: 4, vol: .25, atk: .3}),
     card: () => { noise(.5, {f: 4000, type: 'bandpass', q: .7, vol: .05, atk: .25}); shim(659, {dur: .9, vol: .3, sw: .25}); },
     cardPick: () => { shim(880, {dur: .8, vol: .35, sw: .03}); tone(110, .3, {vol: .1}); },
@@ -240,7 +248,7 @@
     drip: () => tone(1500 * jit(), .1, {to: 2800, vol: .07}),   // a clear water plink that bends up, ringing in the room
   };
   // level trims so the new, longer sounds sit about as loud as the old beeps did (measured by peak, then eased for length)
-  const LV = {critBgm: 1.6, open: .6, step: .35, place: .6, swing: .6, up: .6, fail: .45, saved: .5, store: .6, pass: .5, forgiven: .5, card: .5, cardPick: .7, win: .55, toss: .8};
+  const LV = {crash: .66, critBgm: 1.6, open: .6, step: .35, place: .6, swing: .6, up: .6, fail: .45, saved: .5, store: .6, pass: .5, forgiven: .5, card: .5, cardPick: .7, win: .55, toss: .8};
   const last = {}, GAP = {drip: 4000, critBgm: 9000};   // critBgm: a 대성공 inside the 9 s tune does not start a second copy   // hard-mode drops fall every .2-.7 s: only one in several is heard
   window.sfx = (name, a) => {
     if (!ac || ac.state !== 'running' || set.mute || !S[name]) return;

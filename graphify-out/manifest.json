@@ -96,9 +96,9 @@
     "semantic_hash": ""
   },
   "game/index.html": {
-    "mtime": 1798047624.1740139,
-    "seen": 1798047899.9639766,
-    "ast_hash": "7cc2dcdbdfa67a1398464514fccbb878",
+    "mtime": 1798048445.1053772,
+    "seen": 1798048542.9404597,
+    "ast_hash": "59bdc5c4c303a528801f4845daa145a2",
     "semantic_hash": ""
   },
   "tests/e2e/altar_cons.cjs": {
@@ -222,21 +222,21 @@
     "semantic_hash": ""
   },
   "game/sfx.js": {
-    "mtime": 1798047781.710648,
-    "seen": 1798047899.9639282,
-    "ast_hash": "15e1f61ccfa5b8b0c120b070b0215e80",
+    "mtime": 1798048453.6958508,
+    "seen": 1798048542.9404206,
+    "ast_hash": "c22dc499ee4140e287c01d1188fad343",
     "semantic_hash": ""
   },
   "tests/e2e/sound.cjs": {
-    "mtime": 1798045293.6871362,
-    "seen": 1798047899.9639628,
-    "ast_hash": "bbee50eb34750ff05f34e770907cad53",
+    "mtime": 1798048445.10603,
+    "seen": 1798048542.940448,
+    "ast_hash": "2e363503f5beed09f68908b53cca8463",
     "semantic_hash": ""
   },
   "tests/e2e/expect/sound.txt": {
-    "mtime": 1798045293.6871362,
-    "seen": 1798047899.9639933,
-    "ast_hash": "1f7456953fcdf0205cfc3425473bb2e7",
+    "mtime": 1798048453.7176735,
+    "seen": 1798048542.9404762,
+    "ast_hash": "387edb60c082cc854556eb7af175665d",
     "semantic_hash": ""
   },
   "tests/e2e/untribute.cjs": {

@@ -241,6 +241,24 @@
     },
     // the 대성공 window closed: fade the BGM out at once (asked: the window stays 2 s and the tune stops with it), and let the next 대성공 start it again
     critEnd: () => { if (bgm) { bgm.gain.setTargetAtTime(0, ac.currentTime, .04); bgm = null; } last.critBgm = -Infinity; },
+    // death under the spiked ceiling (with crash): dull spikes driving in, bones crushed, blood thrown out, a long low gurgle, drips.
+    // Every other death or so (random) a layered low mush is added under it, so it does not sound the same each time
+    gore: () => {
+      const squelch = (at, dur, lo, hi, vol, rate = 25, Q = 6) => { const t = ac.currentTime + at + .005, s = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain();
+        s.buffer = noiseBuf; s.loop = true; fl.type = 'bandpass'; fl.Q.value = Q; const n = Math.max(2, dur * rate | 0), c = new Float32Array(n); for (let i = 0; i < n; i++) c[i] = lo + Math.random() * (hi - lo);
+        fl.frequency.setValueCurveAtTime(c, t, dur); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * lvl, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+        s.connect(fl).connect(g).connect(fxBus); s.start(t, Math.random()); s.stop(t + dur + .05); };
+      const crack = (at, v = 1) => noise(.004 + Math.random() * .012, {f: 1500 + Math.random() * 5000, type: 'bandpass', q: 2, vol: (.12 + Math.random() * .2) * v, atk: .0005, at});
+      const splat = (at, v = 1) => { noise(.12, {f: 900, to: 200, vol: .35 * v, atk: .002, at}); squelch(at, .25, 300, 1400, .25 * v, 40); };
+      const drip = (at, v = 1) => noise(.03, {f: 500 + Math.random() * 500, type: 'bandpass', q: 4, vol: .15 * v, atk: .002, at});
+      const thunk = (at, f = 110, v = 1) => { tone(f, .15, {to: f * .45, vol: .5 * v, atk: .001, at}); noise(.05, {f: 700, vol: .5 * v, atk: .001, at}); splat(at + .01, .8 * v); };   // a spike driving in: dull, not metallic
+      [0, .08, .18].forEach(at => { thunk(at, 75, 1.1); splat(at + .04, .9); });
+      for (let i = 0; i < 22; i++) crack(.1 + Math.random() * .4, .8);
+      squelch(.35, 2.2, 90, 380, .34, 8, 5);
+      if (Math.random() < .5) { for (let i = 0; i < 6; i++) squelch(.15 + i * .2, .7 + Math.random() * .3, 100, 450, .2, 14 + Math.random() * 10, 7); noise(1.5, {f: 260, type: 'bandpass', q: 3, vol: .12, atk: .1, at: .2}); }
+      for (let i = 0; i < 6; i++) splat(.4 + Math.random() * 1, .5);
+      for (let i = 0; i < 9; i++) drip(.9 + Math.random() * 1.6, .8);
+    },
     win: () => { shim(262, {dur: 2.5, vol: .4, sw: .5}); shim(392, {dur: 2.5, vol: .35, sw: .5, at: .2}); shim(523, {dur: 2.5, vol: .3, sw: .5, at: .4}); tone(55, 2.5, {vol: .2, atk: .5}); },
     // the room's small life
     squeak: () => { tone(2600 * jit(), .07, {to: 3400, vol: .03}); tone(3100 * jit(), .06, {to: 2400, vol: .022, at: .09}); },
@@ -248,7 +266,7 @@
     drip: () => tone(1500 * jit(), .1, {to: 2800, vol: .07}),   // a clear water plink that bends up, ringing in the room
   };
   // level trims so the new, longer sounds sit about as loud as the old beeps did (measured by peak, then eased for length)
-  const LV = {crash: .66, critBgm: 1.6, open: .6, step: .35, place: .6, swing: .6, up: .6, fail: .45, saved: .5, store: .6, pass: .5, forgiven: .5, card: .5, cardPick: .7, win: .55, toss: .8};
+  const LV = {gore: .55, crash: .66, critBgm: 1.6, open: .6, step: .35, place: .6, swing: .6, up: .6, fail: .45, saved: .5, store: .6, pass: .5, forgiven: .5, card: .5, cardPick: .7, win: .55, toss: .8};
   const last = {}, GAP = {drip: 4000, critBgm: 9000};   // critBgm: a 대성공 inside the 9 s tune does not start a second copy   // hard-mode drops fall every .2-.7 s: only one in several is heard
   window.sfx = (name, a) => {
     if (!ac || ac.state !== 'running' || set.mute || !S[name]) return;

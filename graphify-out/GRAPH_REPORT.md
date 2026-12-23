@@ -1,7 +1,7 @@
 # Graph Report - enchant-tribute  (2026-12-23)
 
 ## Corpus Check
-- 50 files · ~82,139 words
+- 50 files · ~84,375 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 5 file(s) not represented in the graph (top: (none) 3, .orig 1, .wasm 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 277,964 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `e425f5ff`
+- Built from commit: `f266ad3d`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -21,7 +21,7 @@
 - Game
 - frame() render loop
 - 플레이 UI
-- apply() sync room + HUD to state
+- window.room API (hooks for play.js)
 - 아이콘 가져오기 도구
 - Pages 배포
 - 석상의 계시
@@ -110,7 +110,7 @@ Nodes (11): CU close-up station config, cuFit() close-up camera fit, drawHero() 
 Cohesion: 0.06
 Nodes (28): start(), dissolveOut(), fxOf(), guide(), modal(), render(), revOut(), stageLog() (+20 more)
 
-### Community 5 - "apply() sync room + HUD to state"
+### Community 5 - "window.room API (hooks for play.js)"
 Cohesion: 0.16
 Nodes (14): apply() sync room + HUD to state, applyVhs(), EffectComposer post-processing chain (bloom, tilt-shift), Enchant Altar (부여 제단), floorT() new-option tier floor, Ghost Mirror / Ghost Merchant (유령 거울), Glitch ShaderPass, Hard Mode (blood drips, red lighting) (+6 more)
 
@@ -248,7 +248,7 @@ _Questions this graph is uniquely positioned to answer:_
   _27 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `하드 모드 디버프` be split into smaller, more focused modules?**
   _Cohesion score 0.1032258064516129 - nodes in this community are weakly interconnected._
-- **Why does `frame() render loop` connect `frame() render loop` to `ST station table`, `index.html (locked room page)`, `doF() pick up / carry / place`, `apply() sync room + HUD to state`?**
+- **Why does `frame() render loop` connect `frame() render loop` to `ST station table`, `index.html (locked room page)`, `doF() pick up / carry / place`, `window.room API (hooks for play.js)`?**
   _High betweenness centrality (0.029) - this node is a cross-community bridge._
 
 ### Low-confidence Hints

@@ -136,17 +136,18 @@ function render() {
   // tribute pile
   const pileOn = play || g.phase === 'over', total = pileOn ? g.total() : 0, target = play ? g.target : g.baseTarget * g.tmult, ok = total >= target;
   const groups = pileOn ? g.groups() : [];
-  const pileHtml = `<h3>상납함 <small>${g.pile?.length || 0}개</small></h3>
+  const pileHtml = `<div class="tBox"><div class="tSum"><h3>상납함 <small>${g.pile?.length || 0}개</small></h3>
     <div class="ptot"><b class="${ok ? 'ok' : ''}">${G(total)}</b> / ${G(target)}</div>
     <div class="gMeter"><i style="width:${Math.min(100, total / target * 100)}%"></i></div>
-    <button data-a="confirm" class="${play && !ok ? 'short' : ''}" ${g.canConfirm() ? '' : 'disabled'}>${!play ? '상납 확정' : !g.canConfirm() ? '바닥과 제단을 비우면 확정' : ok ? '상납 확정' : g.forgive ? '확정 (미달 · 유예 사용)' : '확정 (미달!)'}</button>
-    <ul class="plist">${groups.map(gr => `<li>${gr.length > 1 ? `<small>세트 ${SET_NAME[gr[0].special[1]]} ×${g.setMult(gr).toFixed(1)}</small>` : ''}${gr.map(x => `<button data-a="untribute" data-id="${x.id}" ${play && held == null ? '' : 'disabled'} title="회수">${nameOf(x)} ${G(g.value(x))}</button>`).join('')}</li>`).join('')}</ul>
+    ${play ? `<small class="aPct">${pct(total / target)}</small>` : ''}</div>
+    <div class="tList"><ul class="plist">${groups.map(gr => `<li>${gr.length > 1 ? `<small>세트 ${SET_NAME[gr[0].special[1]]} ×${g.setMult(gr).toFixed(1)}</small>` : ''}${gr.map(x => `<button data-a="untribute" data-id="${x.id}" ${play && held == null ? '' : 'disabled'} title="회수">${img(x)}<span>${nameOf(x)}</span> <i>${G(g.value(x))}</i></button>`).join('')}</li>`).join('')}</ul>
     ${play && g.pile?.length ? `<p class="dim">${held == null ? '확정 전에는 눌러서 다시 꺼낼 수 있습니다' : '손이 비어야 꺼낼 수 있습니다'}</p>` : ''}
-    ${g.pile?.length >= 3 && g.rev['의식'] ? `<p class="dim">의식 +${10 * g.rev['의식']}%</p>` : ''}
+    ${g.pile?.length >= 3 && g.rev['의식'] ? `<p class="dim">의식 +${10 * g.rev['의식']}%</p>` : ''}</div></div>
+    <div class="tAct">${play ? hand('tribute', g.canTribute(held), '한 번 부여해야 상납할 수 있다') : ''}<button data-a="confirm" class="${play && !ok ? 'short' : ''}" ${g.canConfirm() ? '' : 'disabled'}>${!play ? '상납 확정' : !g.canConfirm() ? '바닥과 제단을 비우면 확정' : ok ? '상납 확정' : g.forgive ? '확정 (미달 · 유예 사용)' : '확정 (미달!)'}</button></div>
 `;
   {
     const st = $('pStation'), at = play ? S.close : null;
-    const stWas = st.hidden; st.hidden = !['shelf', 'statue', 'door', 'ghost', 'bench'].includes(at); st.classList.toggle('shop', at === 'door' || at === 'ghost'); st.classList.toggle('bench', at === 'bench');   // shops: two columns, so the panel stays low under the station
+    const stWas = st.hidden; st.hidden = !['shelf', 'statue', 'door', 'ghost', 'bench'].includes(at); st.classList.toggle('shop', at === 'door' || at === 'ghost'); st.classList.toggle('bench', at === 'bench'); st.classList.toggle('pile', at === 'statue');   // shops: two columns, so the panel stays low under the station
     if (at === 'shelf') st.innerHTML = `<h3>보관 선반 <small>${g.storage.length} / ${g.storageCap()}</small></h3>${hand('store', g.canStore(held), '선반이 가득 찼다')}
       ${g.storage.map(x => row(x, 'take')).join('') || '<p class="dim">비었다 · 세트 문장 아이템을 모아 두는 곳</p>'}
       ${g.storage.length ? `<p class="dim">${hi ? '손이 비어야 꺼낼 수 있습니다' : '고르면 손에 들고 나옵니다 · 한 번 부여해야 상납할 수 있습니다'}</p>` : ''}`;
@@ -157,7 +158,7 @@ function render() {
       <h3>서랍 <small>${drawer.length}종</small></h3>
       <div class="inv" data-z="drawer">${Array.from({length: Math.max(10, Math.ceil(drawer.length / 5) * 5)}, (_, i) => cell(drawer[i], 'drawer', i)).join('')}</div>
       <p class="dim">끌어서 슬롯에 넣어야 쓰입니다</p>`; }
-    else if (at === 'statue') st.innerHTML = hand('tribute', g.canTribute(held), '한 번 부여해야 상납할 수 있다') + pileHtml;
+    else if (at === 'statue') st.innerHTML = pileHtml;
     else if (at === 'door') { const p = g.jailCost(); st.innerHTML = `<h3>간수 <small>문 너머 · 보유 ${G(g.G)}</small><button class="hBtn" data-a="jreroll" ${g.jailRerolls && g.G >= g.jailRerollCost() ? '' : 'disabled'}>다른 물건 보여 줘 (−${G(g.jailRerollCost())}, 남은 ${g.jailRerolls}회)</button></h3>${g.jail.map((c, i) => ware(c, 'jbuy', i, p)).join('')}<p class="dim">문 너머 보이지 않는 곳에서 간수가 몰래 들여온 소모품. 스테이지마다 바뀝니다.</p>`; }
     else if (at === 'ghost') st.innerHTML = g.slots ? `<h3>유령 상인 <small>보유 ${G(g.G)}${g.freeRelic ? ` · 유물 무료 ${g.freeRelic}회` : ''}</small><button class="hBtn" data-a="greroll" ${g.ghostRerolls && g.G >= g.ghostRerollCost() ? '' : 'disabled'}>${g.ghostRerolls ? `다른 물건 보여 줘 (−${G(g.ghostRerollCost())}, 남은 ${g.ghostRerolls}회)` : '다른 물건 보여 줘 (남은 0회)'}</button></h3>${g.slots.map((c, i) => ware(c, 'buy', i, g.price(c))).join('')}<p class="dim">이번 스테이지 동안만 머뭅니다. 장비는 사면 바로 바닥에 놓입니다.</p>`
       : '<h3>유령 상인</h3><p class="dim">유령 상인은 3, 6, 9…스테이지에 나타납니다.</p>';
@@ -169,7 +170,7 @@ function render() {
     if (!$('pAVal')) { gi.insertAdjacentHTML('afterbegin', '<div id="pAVal"></div>'); gi.querySelector('.gAct').insertAdjacentHTML('afterend', '<div id="pANote"></div>'); gui.insertAdjacentHTML('beforeend', '<div id="pRate" hidden></div>'); }
     gi.querySelector('.gHead h3').innerHTML = it ? `${nameOf(it)} <small>${TYPE_NAME[it.type]}</small> ${tag(it)}` : '부여 제단';
     $('gItemI').innerHTML = it ? img(it) : '';
-    $('pAVal').innerHTML = it ? `<b class="val">${G(g.value(it))}</b>` : '';
+    $('pAVal').innerHTML = it ? `<span class="aName">${nameOf(it)} ${tag(it)}</span><b class="val">${G(g.value(it))}</b><div class="aGoal"><div class="gMeter"><i style="width:${Math.min(100, g.value(it) / target * 100)}%"></i></div><small>목표 ${G(target)}</small><small class="aPct"><span>목표의 </span>${pct(g.value(it) / target)}</small></div>` : '';
     // the next enchant's odds in one bar at the top: destruction is rolled first, then success
     const rb = $('pRate'); rb.hidden = !(it && called);
     if (it) { const d = !it.n || g.crit() || g.relics.has('견습생의 마법서') && it.n < 3 ? 0 : Math.min(1, it.p), sr = g.successRate(it), on = g.crit(), cp = on ? 1 : it.n ? g.critP : 0, seg = [['crit', on ? critLabel() : '대성공', (1 - d) * (on ? 1 : sr) * cp], ['ok', '성공', (1 - d) * sr * (1 - cp)], ['bad', '실패', (1 - d) * (on ? 0 : 1 - sr)], ['die', '파괴', d]];
@@ -261,13 +262,15 @@ function shatterOld(im, gi) {   // unused: the old full-screen canvas version, k
 const revName = r => r.startsWith('부위:') ? `부위: ${TYPE_NAME[r.slice(3)]}` : r.startsWith('계열:') ? `계열: ${r.slice(3)}` : r;
 const riskCol = p => p < .3 ? '#7dff9a' : p < .6 ? '#ffd23a' : '#ff5050';
 
+// a revelation's own figure, shown big: a signed percentage first, then ×n, a signed count, a plain percentage. A curse gives and takes, so no one figure speaks for it
+const revNum = n => { const t = REV[n][3], m = REV[n][0] !== '저주' && (t.match(/[+−][\d.]+%p?/) || t.match(/×[\d.]+/) || t.match(/[+−][\d.]+칸?/) || t.match(/[\d.]+%/)); return m ? `<strong>${m[0]}</strong>` : ''; };
 function modal() {
   const m = $('pModal'); let h = '';
   if (intro) { const b = ['<button data-a="tut">튜토리얼로 시작</button>', '<button data-a="begin">바로 시작</button>']; if (tutSeen()) b.reverse();   // the first button is focused: a returning player's Enter starts at once
-    h = `<h2>갇힌 방</h2>
+    h = `<h2 class="logo">Enchant Prisoner</h2>
     <p>장비에 마법을 부여해 값을 올리고, 스테이지마다 목표액만큼 상납하세요. 모자라면 가시 천장이 떨어집니다.</p><p>봉인 20개를 모두 풀면 해방입니다.</p><div class="mAct">${b.join('')}</div>`; }
   else if (g.phase === 'rev') h = `<h2>계시 <small>스테이지 ${g.stage} · 상납 창구가 셋 중 하나를 내린다</small></h2>
-    <div class="cards">${g.offers.map(n => `<button class="card ${GRADE[REV[n][0]]}" data-a="rev" data-n="${esc(n)}"><small class="gw ${GRADE[REV[n][0]]}">${REV[n][0]}</small><b>${esc(revName(n))}</b><span>${esc(REV[n][3])}</span><small>보유 ${g.rev[n] || 0}${REV[n][2] < 99 ? ' / ' + REV[n][2] : ''}</small></button>`).join('')}</div>
+    <div class="cards">${g.offers.map(n => `<button class="card ${GRADE[REV[n][0]]}" data-a="rev" data-n="${esc(n)}"><span class="cH"><b>${esc(revName(n))}</b><small class="gw ${GRADE[REV[n][0]]}">${REV[n][0]}</small></span>${revNum(n)}<span>${esc(REV[n][3])}</span><small>보유 ${g.rev[n] || 0}${REV[n][2] < 99 ? ' / ' + REV[n][2] : ''}</small></button>`).join('')}</div>
     <div class="mAct"><button data-a="reroll" ${g.rerolls && g.G >= .05 * g.baseTarget * g.tmult ? '' : 'disabled'}>다시 굴리기 (−${G(.05 * g.baseTarget * g.tmult)}, 남은 ${g.rerolls}회)</button><button data-a="skip">건너뛰기 (+${G(.05 * g.baseTarget * g.tmult)})</button></div>`;
   else if (g.phase === 'over' && overAt && performance.now() >= overAt) h = `<div class="score"><p>스테이지 <b>${g.stage}</b> / 20</p><p>바친 합계 <b>${G(g.total())}</b> / 목표 ${G(g.target)}</p><p>풀린 봉인 <b>${g.stage - 1}</b> / 20</p></div><div class="mAct"><button data-a="again">다시 하기</button></div>`;
   else if (g.phase === 'win') h = `<h2>해방!</h2><p>봉인 20개가 모두 풀렸습니다. 남은 G ${G(g.G)}.</p><div class="mAct"><button data-a="again">다시 하기</button></div>`;
@@ -294,7 +297,7 @@ function tutStep() {   // [lesson, text, what to point at, the flag its 다음 b
     if (id != null || a) tut.moved = true;
     if (Math.hypot(room.pos.x - tut.x, room.pos.z - tut.z) > 1) tut.moved = true;
     if (!tut.moved) return [1, touch ? '화면을 누른 채 <b>드래그</b>하면 걷습니다. 화면 아래쪽 바닥을 <b>터치</b>해도 그곳으로 걸어갑니다.' : '<b>WASD</b>로 걷거나 바닥을 <b>클릭</b>해 걸어가세요.'];
-    if (held?.n) return at === 'statue' ? [3, '맨 위의 <b>상납하기</b>를 눌러 장비를 바치세요. 확정하기 전에는 다시 꺼낼 수 있습니다.'] : [3, `${out}장비를 <b>상납 창구</b>로 가져가 ${key} 여세요.`, 'statue'];
+    if (held?.n) return at === 'statue' ? [3, '<b>상납하기</b>를 눌러 장비를 바치세요. 확정하기 전에는 다시 꺼낼 수 있습니다.'] : [3, `${out}장비를 <b>상납 창구</b>로 가져가 ${key} 여세요.`, 'statue'];
     if (held) return [2, `${out}장비를 든 채 <b>부여 제단</b>으로 가서 ${key} 올리세요. 제단을 바로 눌러도 됩니다.`, 'altar'];
     if (a && !a.n) return at === 'altar' ? [2, '<b>부여</b>를 누르세요. 첫 부여는 반드시 성공하고, 옵션이 붙어 값이 오릅니다.'] : [2, `${out}<b>부여 제단</b>으로 가서 ${key} 여세요.`, 'altar'];
     if (a && !tut.risk) return [2, '맨 위 막대가 <b>다음 부여의 확률</b>입니다. 실패하면 옵션의 티어가 내려가고, 부여할수록 쌓이는 <b>파괴</b>에 걸리면 장비가 사라집니다.', 'altar', 'risk'];

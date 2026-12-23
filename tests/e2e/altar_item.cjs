@@ -17,8 +17,9 @@ const cases = [[1440, 900, 3], [1024, 640, 5], [800, 600, 3], [800, 600, 4], [70
     const r = await p.evaluate(() => {
       const it = __d.item, v = document.getElementById('view').getBoundingClientRect(), g = document.getElementById('gItem').getBoundingClientRect();
       const y = yy => { const q = it.position.clone(); q.y = yy; q.project(__d.camera); return v.top + (1 - q.y) / 2 * v.height; };
+      const x = k => { const q = it.position.clone(); q.x += k * it.scale.x / 2; q.project(__d.camera); return v.left + (q.x + 1) / 2 * v.width; };
       const bot = it.position.y - it.scale.y * it.center.y;   // sprite bottom (world), then its top
-      return {view: Math.round(v.height), itemTop: Math.round(y(bot + it.scale.y)), itemBot: Math.round(y(bot)), panelTop: Math.round(g.top - parseFloat(getComputedStyle(document.getElementById('gItem')).marginTop)),   // skip the empty headroom kept above the panel (negative margin) for the counting price
+      return {view: Math.round(v.height), itemTop: Math.round(y(bot + it.scale.y)), itemBot: Math.round(y(bot)), panelTop: Math.round(Math.min(v.bottom, ...[...document.getElementById('gItem').children].filter(e => { const r = e.getBoundingClientRect(); return e.offsetParent && r.height && r.right > x(-1) && r.left < x(1); }).map(e => e.getBoundingClientRect().top))),   // the highest of the altar's boxes that stand in the item's own columns (wide screens set some left and right of it)
          scroll: document.getElementById('gItem').scrollHeight > document.getElementById('gItem').clientHeight + 1};
     });
     // the bottom third of the item may tuck behind the panel's first row (it stands on the slab, which the panel sits under)

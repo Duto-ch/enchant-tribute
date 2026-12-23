@@ -1,0 +1,159 @@
+/* The eclipse look, over play.css: panels edged in firelight with a small eclipse on top, dark plates with a grade-coloured edge, a cream main button.
+   Wide screens set the altar's and the tribute window's boxes left and right of the station (--side, read by index.html cuFit); phones stack them under it. */
+@font-face{font-family:Fell;src:url(https://cdn.jsdelivr.net/npm/@fontsource/im-fell-english-sc@5.2.6/files/im-fell-english-sc-latin-400-normal.woff2) format("woff2");font-display:swap}
+:root{--win:#220812f2;--wine:#7c1730;--wineH:#b5383f;--wineD:#1c050c;--line:#6a1c30;--ink:#f6e6dc;--dim:#d9a9b2;--hi:#ff9a6a;--plate:#260812;
+--notch:polygon(6px 0px,6px 3px,3px 3px,3px 6px,0px 6px,0px calc(100% - 6px),3px calc(100% - 6px),3px calc(100% - 3px),6px calc(100% - 3px),6px calc(100% - 0px),calc(100% - 6px) calc(100% - 0px),calc(100% - 6px) calc(100% - 3px),calc(100% - 3px) calc(100% - 3px),calc(100% - 3px) calc(100% - 6px),calc(100% - 0px) calc(100% - 6px),calc(100% - 0px) 6px,calc(100% - 3px) 6px,calc(100% - 3px) 3px,calc(100% - 6px) 3px,calc(100% - 6px) 0px);
+--sun:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' shape-rendering='crispEdges'%3E%3Crect x='8' y='0' width='16' height='32' fill='%23ff8a4a'/%3E%3Crect x='4' y='4' width='24' height='24' fill='%23ff8a4a'/%3E%3Crect x='0' y='8' width='32' height='16' fill='%23ff8a4a'/%3E%3Crect x='10' y='2' width='12' height='28' fill='%23ffe9cc'/%3E%3Crect x='6' y='6' width='20' height='20' fill='%23ffe9cc'/%3E%3Crect x='2' y='10' width='28' height='12' fill='%23ffe9cc'/%3E%3Crect x='12' y='4' width='8' height='24' fill='%230a0206'/%3E%3Crect x='8' y='8' width='16' height='16' fill='%230a0206'/%3E%3Crect x='4' y='12' width='24' height='8' fill='%230a0206'/%3E%3C/svg%3E");
+--c1:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' shape-rendering='crispEdges'%3E%3Crect x='8' y='0' width='4' height='4' fill='%23ff9a55'/%3E%3Crect x='4' y='4' width='8' height='4' fill='%23ff9a55'/%3E%3Crect x='0' y='8' width='12' height='4' fill='%23ff9a55'/%3E%3Crect x='11' y='3' width='1' height='4' fill='%23220812'/%3E%3Crect x='7' y='7' width='5' height='4' fill='%23220812'/%3E%3Crect x='3' y='11' width='9' height='1' fill='%23220812'/%3E%3C/svg%3E");--c2:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' shape-rendering='crispEdges'%3E%3Crect x='0' y='0' width='4' height='4' fill='%23ff9a55'/%3E%3Crect x='0' y='4' width='8' height='4' fill='%23ff9a55'/%3E%3Crect x='0' y='8' width='12' height='4' fill='%23ff9a55'/%3E%3Crect x='0' y='3' width='1' height='4' fill='%23220812'/%3E%3Crect x='0' y='7' width='5' height='4' fill='%23220812'/%3E%3Crect x='0' y='11' width='9' height='1' fill='%23220812'/%3E%3C/svg%3E");--c3:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' shape-rendering='crispEdges'%3E%3Crect x='8' y='8' width='4' height='4' fill='%236e1226'/%3E%3Crect x='4' y='4' width='8' height='4' fill='%236e1226'/%3E%3Crect x='0' y='0' width='12' height='4' fill='%236e1226'/%3E%3Crect x='11' y='5' width='1' height='4' fill='%23220812'/%3E%3Crect x='7' y='1' width='5' height='4' fill='%23220812'/%3E%3Crect x='3' y='0' width='9' height='1' fill='%23220812'/%3E%3C/svg%3E");--c4:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' shape-rendering='crispEdges'%3E%3Crect x='0' y='8' width='4' height='4' fill='%236e1226'/%3E%3Crect x='0' y='4' width='8' height='4' fill='%236e1226'/%3E%3Crect x='0' y='0' width='12' height='4' fill='%236e1226'/%3E%3Crect x='0' y='5' width='1' height='4' fill='%23220812'/%3E%3Crect x='0' y='1' width='5' height='4' fill='%23220812'/%3E%3Crect x='0' y='0' width='9' height='1' fill='%23220812'/%3E%3C/svg%3E");
+--rim:linear-gradient(#ff9a55,#b5383f 24%,#6e1226)}
+/* ---- the frame: 14px of headroom for the eclipse, then a 3px rim with stepped corners. All in the background, so a scrolling panel keeps it still and does not clip it */
+:is(#pModal:not(.bare),#pStation:not(.pile),#pStation .tBox,#pGuide,#menu,#view.play #hMain,#pModal.bare .card){--ht:14px;border:solid transparent;border-width:calc(var(--ht) + 16px) 14px 12px;box-shadow:none;background:
+var(--sun) 50% 0/32px 32px no-repeat border-box,
+var(--c1) 0 var(--ht)/12px 12px no-repeat border-box,var(--c2) 100% var(--ht)/12px 12px no-repeat border-box,var(--c3) 0 100%/12px 12px no-repeat border-box,var(--c4) 100% 100%/12px 12px no-repeat border-box,
+linear-gradient(#ff9a55 0 0) 50% var(--ht)/calc(100% - 24px) 3px no-repeat border-box,linear-gradient(#6e1226 0 0) 50% 100%/calc(100% - 24px) 3px no-repeat border-box,
+var(--rim) 0 calc(var(--ht) + 12px)/3px calc(100% - var(--ht) - 24px) no-repeat border-box,var(--rim) 100% calc(var(--ht) + 12px)/3px calc(100% - var(--ht) - 24px) no-repeat border-box,
+linear-gradient(#220812 0 0) 50% calc(var(--ht) + 3px)/calc(100% - 24px) calc(100% - var(--ht) - 6px) no-repeat border-box,
+linear-gradient(#220812 0 0) 3px calc(var(--ht) + 12px)/calc(100% - 6px) calc(100% - var(--ht) - 24px) no-repeat border-box}
+.gp::after{display:none}
+:is(#pModal:not(.bare),#pStation:not(.pile),#pStation .tBox,#pGuide,#menu){padding:0 4px}
+.gp h3,#pStation>h3:first-child,#pStation .tSum h3{color:var(--ink);padding-bottom:8px;border-bottom:2px solid;border-image:linear-gradient(90deg,#ff9a55,#8a2530 40%,#5a162800) 1}
+#pStation h3{font-size:24px}#pStation h3 small{font-size:16px;color:var(--dim)}
+/* ---- buttons */
+:is(.gAct button,.mAct button,.hBtn,#tAct,#menuB,#act:not(:has(span+span)),#act span,#pStation [data-a=confirm],#menu button){border:3px solid transparent;box-shadow:none;clip-path:var(--notch);color:var(--ink);background:linear-gradient(#7c1730 50%,#64102a 0) padding-box,linear-gradient(#d9604a,#8a2530 55%,#57121f) border-box;text-shadow:0 2px 0 #2a0509}
+:is(.gAct button,.mAct button,.hBtn,#tAct,#menuB,#act:not(:has(span+span)),#act span,#pStation [data-a=confirm],#menu button):hover:not(:disabled){background:linear-gradient(#982040 50%,#7c1636 0) padding-box,linear-gradient(#ff8a5a,#b5383f 55%,#6e1226) border-box}
+:is(.gAct button,.mAct button,.hBtn,#tAct,#menuB,#pStation [data-a=confirm],#menu button):active:not(:disabled){background:linear-gradient(#4a0e1c 0 0) padding-box,linear-gradient(#57121f,#d9604a) border-box}
+button:focus-visible{outline:2px dashed #ffe9cc;outline-offset:-6px}
+#menu button[aria-pressed=true]{color:#2a0509;text-shadow:none;background:linear-gradient(#ffb27a 0 0) padding-box,linear-gradient(#fff4e2,#b23c26) border-box}
+#act:has(span+span){background:none}#view #act#act:not(:has(span+span)) span{all:unset}#act kbd{color:var(--gold)}
+/* the one main action: a slab of firelight */
+:is(.gAct [data-a=enchant],#pStation [data-a=confirm]:not(.short),#view.intro .mAct button:first-child,[data-a=again]):not(:disabled){color:#2a0509;text-shadow:none;box-shadow:none;background:linear-gradient(#ffe9cc 36%,#ffd2a0 0 72%,#f6a868 0) padding-box,linear-gradient(#fff4e2,#ffb270 50%,#b23c26) border-box}
+:is(.gAct [data-a=enchant],#pStation [data-a=confirm]:not(.short),#view.intro .mAct button:first-child,[data-a=again]):hover:not(:disabled){background:linear-gradient(#fff6e6 36%,#ffe0ba 0 72%,#ffbc80 0) padding-box,linear-gradient(#fff,#ffb270 50%,#d85a34) border-box}
+:is(.gAct [data-a=enchant],#pStation [data-a=confirm]:not(.short),#view.intro .mAct button:first-child,[data-a=again]):active:not(:disabled){box-shadow:none;background:linear-gradient(#f6a868 0 0) padding-box,linear-gradient(#b23c26,#ffb270) border-box}
+.gAct{filter:drop-shadow(0 0 9px #ff6a2e66)}.gAct button{min-height:52px;font-size:24px}
+#pStation [data-a=confirm]{width:100%;min-height:52px;margin-top:6px;font-size:20px}
+/* ---- plates: wares, stored items, options; the left edge carries the grade or the tier */
+:is(.irow,#gItem .gOpts li>button,.plist li){border:0;background:var(--plate);box-shadow:inset 4px 0 0 var(--gc,#8a2530),inset 0 2px 0 #6a1c30,inset -2px -2px 0 #0e0207,0 0 0 2px #000,var(--ab,0 0 #0000)}
+:is(.irow:hover:not(:disabled),#gItem .gOpts li>button:hover){background:linear-gradient(90deg,#7a1c22,#3a0c18 70%)}
+#gItem .gOpts li>button[aria-pressed=true]{background:linear-gradient(90deg,#7a1c22,#3a0c18 70%);box-shadow:inset 0 0 0 2px var(--hi),0 0 0 2px #000}
+.irow{padding-left:14px;margin-bottom:8px}.irow.g2{--gc:#3f7fc0}.irow.g3{--gc:#d09a2c}.irow.g4{--gc:#3aa85c}.irow.g5{--gc:#c23a3a}
+#gItem .gOpts{gap:6px}#gItem .gOpts li>button{position:relative;padding-left:12px}
+#gItem .gOpts li>button>b::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:currentColor}
+#gItem .gOpts li:not(:has(>button)){color:var(--dim);background:#14030a99;border:0;box-shadow:inset 0 0 0 2px #4a1424,0 0 0 2px #000}
+.plist{gap:6px;max-height:none}.plist li{padding:2px 10px 2px 12px}
+.plist button{display:flex;align-items:center;gap:10px;flex:1 1 100%;min-height:34px}.plist button>span{margin-right:auto}.plist button>i{font-style:normal;color:var(--gold)}.plist img{width:28px;height:28px;image-rendering:pixelated;object-fit:contain}
+.gMeter{height:16px;padding:2px;background:#14030a;box-shadow:inset 0 0 0 2px #5a1628}.gMeter i{background:repeating-linear-gradient(90deg,#ffb270 0 8px,#d8602c 8px 10px)}
+.aPct,.aGoal small{color:var(--dim)}
+/* ---- the stage panel: twenty suns, burnt out, in eclipse now, still to come */
+#view.play #hMain{--ht:14px;flex:0 1 408px;padding:0 4px;row-gap:8px}
+#hMain>#gSeals{display:flex;justify-content:space-between;gap:0;margin:0;padding:2px 0}
+#view.play #gSeals i{position:relative;width:12px;height:12px;background:#6a2832;box-shadow:none;clip-path:polygon(25% 0,75% 0,75% 25%,100% 25%,100% 75%,75% 75%,75% 100%,25% 100%,25% 75%,0 75%,0 25%,25% 25%)}
+#view.play #gSeals i.open{background:#e8743c}
+#view.play #gSeals i:is(:not(.open):first-child,.open + i:not(.open)){background:#ffe0b0;scale:1.5}
+#gSeals i:is(:not(.open):first-child,.open + i:not(.open))::after{content:'';position:absolute;inset:2px;background:#0a0206;clip-path:inherit}
+#hMain>.gGoal{grid-column:1/3;color:var(--dim)}#hMain>#gTarget{margin:0;justify-self:end;font-size:16px;color:var(--ink)}#hMain>#gG{font-size:24px}#hMain>#gStage{font-size:16px;margin:0}
+#view.play:not(.port) #top #hud{justify-content:flex-start}
+#view:not(.port):not(.close):not(.modal) #menuB{top:12px;right:12px;bottom:auto}#menuB{width:44px;height:44px}
+#view{--say:max(calc(100cqh / 3),calc(var(--hmB,0px) + 86px))}#pGhost{top:var(--say)}#pLog{top:calc(var(--say) - 28px)}   /* stage notices: clear of the taller stage panel */
+#view.port:has(#pGuide:not([hidden])){--say:max(calc(100cqh / 3),calc(var(--hmB,0px) + 150px))}
+/* phones: the hint must not reach down to the items on the floor, so it is slim, its buttons share the title's line, and the target line makes room for it */
+#view.port #pGuide{--ht:0px;--sun:none}#view.port #pGuide .mAct{position:absolute;right:0;top:-6px;margin:0}#view.port #pGuide h3{padding-bottom:6px}#view.port #pGuide p{margin-bottom:0}
+#view.port:has(#pGuide:not([hidden])) #hMain>:is(.gGoal,#gTarget){display:none}
+#pGuide{top:calc(var(--hmB,90px) + 8px)}#view.close:not(.port) #pGuide{top:76px}
+/* ---- consumable slots: warm frames, each filled slot in a small ring of fire */
+:is(#gCons .slot,#pStation .inv.belt .cell){border:0;box-shadow:inset 0 0 0 3px #5a1628,0 0 0 2px #000,4px 4px 0 #0009}
+:is(#gCons .slot:has(img),#pStation .inv.belt .cell[data-c]){box-shadow:inset 0 0 0 3px #b5383f,0 0 0 2px #000,4px 4px 0 #0009}
+#gCons button.slot{background:#0a0204}
+#pStation .inv.belt{bottom:calc(100% + 42px)}   /* clear of the panel's rim and its eclipse */
+/* ---- the odds bar, in the colours of the ring */
+#pRate>.ok{background:#ffb27a}#pRate>.bad{background:#7a4058}#pRate>.die{background:#e0303f}#pRate>.crit{background:#ffc02e}#pRate>:is(.ok,.crit){color:#2a0509;text-shadow:none}
+/* ---- revelations: three panels of one size */
+#pModal.bare .cards{gap:20px}
+#pModal.bare .card{padding:0 6px;gap:10px;min-height:0;align-items:stretch;clip-path:none}
+#pModal.bare .card:is(:hover,:focus-visible){filter:brightness(1.35);outline:none}
+#pModal.bare .card>.cH{flex:none;display:flex;align-items:baseline;gap:10px;text-align:left;padding-bottom:8px;border-bottom:2px solid;border-image:linear-gradient(90deg,#ff9a55,#8a2530 40%,#5a162800) 1}
+#pModal.bare .card>.cH b{font-size:24px;line-height:1.1}
+#pModal.bare .card>strong{font-size:48px;line-height:1;font-weight:400;color:#ffe9cc;text-align:left}
+#pModal.bare .card>span:not(.cH){text-align:left;font-size:16px;line-height:1.3}#pModal.bare .card:not(:has(>strong))>span:not(.cH){font-size:20px}
+#pModal.bare .card>small{align-self:flex-start}
+#view:not(.port) #pModal.bare{width:min(1056px,calc(100% - 40px))}#view:not(.port) #pModal.bare .card{min-height:230px}#view:not(.port) #pModal.bare .mAct{flex-direction:row;justify-content:center;gap:16px}
+/* ---- title: the castle under the eclipse */
+#view.intro #gui::before{background:#0a0206 url(art/title.png) 50% 50%/cover no-repeat;image-rendering:pixelated}
+#view.port.intro #gui::before{background-image:url(art/title_port.png)}
+#view.intro #pModal{top:auto;bottom:24px;translate:0 0;transform:translateX(-50%);margin:0;width:min(780px,calc(100% - 24px));text-align:center;text-wrap:balance}
+#pModal h2.logo{font:64px/1 Fell,serif;letter-spacing:-1px;color:#ffe9cc;text-shadow:0 3px 0 #0a0206,0 0 22px #ff6a2e90;white-space:nowrap}
+#view.intro #pModal .mAct{justify-content:center;gap:16px}#view.intro #pModal .mAct button{flex:0 1 240px;min-height:52px;font-size:20px}
+@container (max-height:420px){#pModal h2.logo{font-size:36px;margin-bottom:6px}#view.intro #pModal{bottom:8px}#view.intro #pModal .mAct button{min-height:40px}}
+#view.port.intro #pModal{overflow:visible}
+#view.port #pModal h2.logo{position:absolute;left:-14px;right:-14px;bottom:calc(100cqh - 24px - 104px);font-size:min(48px,12.4cqw);margin:0}
+#view.port.intro #pModal .mAct{flex-direction:column}#view.port.intro #pModal .mAct button{flex:none;width:100%}
+/* ---- close-ups: the way back stands in the top left corner (short screens keep it at the bottom) */
+#pStation.pile{background:none;border:0;box-shadow:none;padding:0;overflow:visible}.pile .tList .plist:empty{display:none}.pile .tSum{position:relative}.pile .tSum .aPct{position:absolute;right:0;top:2px;font-size:20px;color:var(--ink)}
+#view.port #act.back{left:12px!important;top:12px!important;bottom:auto;transform:none}
+#view.port #pRate{top:68px}#view.port #gui > #gItem{width:min(420px,calc(100% - 24px))}
+#view.port.close #gBar{top:68px;bottom:12px;align-content:flex-end;align-items:flex-end}
+#view.port #pStation{width:min(420px,100%);max-height:56cqh}
+#view.port #pStation .tBox{max-height:calc(56cqh - 130px);overflow:hidden auto}
+#view.port.close:has(#pRate:not([hidden])) #pGuide{top:104px}#view.port.close:has(#pStation:not([hidden])) #pGuide{top:64px;bottom:auto}
+#view.port #gui > #gItem .gAct{flex:1 1 100%}
+#view.modal #gCons{visibility:hidden}#view.port #pModal.bare .mAct{flex-direction:row;gap:12px;width:min(420px,100%);margin:0 auto}#view.port #pModal.bare .mAct button{flex:3 1 0;padding:4px 6px;white-space:normal;text-wrap:balance}#view.port #pModal.bare .mAct button:nth-child(2){flex-grow:2}
+#view.port #pModal.bare .cards{gap:8px}#view.port #pModal.bare .card{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:10px 18px}
+#view.port #pModal.bare .card>.cH{grid-area:1/1/2/3}#view.port #pModal.bare .card>small{grid-area:1/1/2/3;justify-self:end;align-self:start}#view.port #pModal.bare .card>strong{min-width:96px;font-size:40px}#view.port #pModal.bare .card:not(:has(>strong))>span:not(.cH){grid-column:1/3}
+#view.port .aName,#view.port .aGoal .gMeter,#view.port .aGoal small:not(.aPct),#view:not(.port) .aPct span{display:none}
+#view.port #pAVal{display:flex;align-items:baseline;justify-content:center;gap:12px}#view.port #pAVal .val{font-size:36px}
+@container (min-height:640px) and (orientation:portrait){
+#view.port #gui > #gItem .gOpts{--ht:14px;border:solid transparent;border-width:calc(var(--ht) + 16px) 14px 12px;box-shadow:none;background:
+var(--sun) 50% 0/32px 32px no-repeat border-box,
+var(--c1) 0 var(--ht)/12px 12px no-repeat border-box,var(--c2) 100% var(--ht)/12px 12px no-repeat border-box,var(--c3) 0 100%/12px 12px no-repeat border-box,var(--c4) 100% 100%/12px 12px no-repeat border-box,
+linear-gradient(#ff9a55 0 0) 50% var(--ht)/calc(100% - 24px) 3px no-repeat border-box,linear-gradient(#6e1226 0 0) 50% 100%/calc(100% - 24px) 3px no-repeat border-box,
+var(--rim) 0 calc(var(--ht) + 12px)/3px calc(100% - var(--ht) - 24px) no-repeat border-box,var(--rim) 100% calc(var(--ht) + 12px)/3px calc(100% - var(--ht) - 24px) no-repeat border-box,
+linear-gradient(#220812 0 0) 50% calc(var(--ht) + 3px)/calc(100% - 24px) calc(100% - var(--ht) - 6px) no-repeat border-box,
+linear-gradient(#220812 0 0) 3px calc(var(--ht) + 12px)/calc(100% - 6px) calc(100% - var(--ht) - 24px) no-repeat border-box;padding:0 2px}
+}
+/* everything but the wide layout: the altar's extra lines stay out */
+.aName,.aGoal{display:none}#view.port .aGoal{display:block}
+@container (max-width:360px){#view.port #pRate{top:48px}#view.port.close:has(#pRate:not([hidden])) #pGuide{top:84px}#view.port #gItem .gOpts li:has(>button){padding:0}}
+/* a phone on its side: windows stand at the right, full height, the station left of them; the stage panel drops its target line */
+@container (max-height:499px) and (min-width:600px){
+#hMain>:is(.gGoal,#gTarget){display:none}#pLog{font-size:18px}
+#act.back{left:12px!important;top:8px!important;bottom:auto!important;transform:none}
+#view.close #gBar{inset:0}#pStation{--side:right;position:absolute;right:12px;top:0;bottom:8px;width:min(46%,400px);max-height:none;height:max-content;margin:auto 0;max-height:calc(100% - 12px)}
+#pStation.shop{width:min(50%,440px)}#pStation.shop .irow{grid-column:1/-1}
+#pStation.pile{overflow:hidden auto}#pStation.pile .tBox{--ht:14px}
+#view.close:has(#pStation:not([hidden])) #pGuide{top:auto;bottom:8px;width:min(46%,340px)}
+}
+@container (min-width:900px) and (min-height:500px) and (orientation:landscape){
+#act.back{left:20px!important;top:16px!important;bottom:auto;transform:none}
+#pRate{top:18px;width:min(580px,calc(100% - 340px))}
+#view.play #gui > #gItem{--side:flank;left:0!important;top:0!important;width:100%;height:100%;max-height:none;transform:none;margin:0;padding:0;display:block;overflow:visible;pointer-events:none}
+#gItem>*{position:absolute;pointer-events:auto}
+#gui > #gItem > #pAVal,#view:not(.port) #gItem>.gOpts{top:76px;width:336px;margin:0;text-align:left}
+#gui > #gItem > #pAVal,#view:not(.port) #gItem>.gOpts,.pile :is(.tSum,.tList){--ht:14px;border:solid transparent;border-width:calc(var(--ht) + 16px) 14px 12px;box-shadow:none;background:
+var(--sun) 50% 0/32px 32px no-repeat border-box,
+var(--c1) 0 var(--ht)/12px 12px no-repeat border-box,var(--c2) 100% var(--ht)/12px 12px no-repeat border-box,var(--c3) 0 100%/12px 12px no-repeat border-box,var(--c4) 100% 100%/12px 12px no-repeat border-box,
+linear-gradient(#ff9a55 0 0) 50% var(--ht)/calc(100% - 24px) 3px no-repeat border-box,linear-gradient(#6e1226 0 0) 50% 100%/calc(100% - 24px) 3px no-repeat border-box,
+var(--rim) 0 calc(var(--ht) + 12px)/3px calc(100% - var(--ht) - 24px) no-repeat border-box,var(--rim) 100% calc(var(--ht) + 12px)/3px calc(100% - var(--ht) - 24px) no-repeat border-box,
+linear-gradient(#220812 0 0) 50% calc(var(--ht) + 3px)/calc(100% - 24px) calc(100% - var(--ht) - 6px) no-repeat border-box,
+linear-gradient(#220812 0 0) 3px calc(var(--ht) + 12px)/calc(100% - 6px) calc(100% - var(--ht) - 24px) no-repeat border-box}
+#gui > #gItem > #pAVal{left:20px}#gItem>.gOpts{right:20px;padding-top:26px}
+.aName,.aGoal{display:block}#pAVal .val{display:block;font-size:48px;margin:6px 0 10px;transform-origin:0 100%}.aGoal small{float:left;margin-top:6px}.aGoal .aPct{float:right;color:var(--ink)}
+#view:not(.port) #gItem>.gOpts{width:364px}#gCons .slots:has(>:nth-child(5)){grid-auto-columns:44px;gap:4px}#gCons .slots:has(>:nth-child(5)) .slot{width:44px;height:44px}#gCons .slots:has(>:nth-child(5)) .slot img{width:36px;height:36px}
+#gItem>.gHead{z-index:1;right:40px;top:106px;width:296px;margin:0;pointer-events:none}#gItem>.gHead>div:last-child{width:100%;text-align:right}
+#gItem>.gAct{left:50%;bottom:46px;width:min(460px,40%);margin-left:calc(min(460px,40%) / -2)}.gAct button{min-height:64px;font-size:32px}
+#gItem>#pANote{left:25%;right:25%;bottom:14px}
+#gui > #gItem > #gCons{right:20px;bottom:24px}
+#pStation{max-height:none}#view.close #gBar{inset:0}
+#pStation.shop{margin-bottom:4px;width:min(1216px,calc(100% - 40px));max-height:60cqh}
+#pStation:not(.shop,.pile){--side:right;position:absolute;right:20px;top:54%;transform:translateY(-50%);width:360px;max-height:calc(100% - 40px)}
+#pStation.pile{--side:flank;position:absolute;inset:0;width:100%;pointer-events:none}.pile .tBox{display:contents}.pile :is(.tSum,.tList,.tAct){position:absolute;pointer-events:auto}
+.pile :is(.tSum,.tList){top:76px;width:336px}.pile .tSum{left:20px}.pile .tList{right:20px;max-height:calc(100% - 200px);overflow:hidden auto}.pile .tList:not(:has(li)){display:none}
+.pile .tSum .aPct{position:static;float:right;margin-top:4px;font-size:16px}
+.pile .tAct{left:50%;bottom:28px;width:min(460px,40%);margin-left:calc(min(460px,40%) / -2)}.pile .tAct>[data-a=confirm]{min-height:64px;font-size:24px}.pile .ptot{font-size:16px}.pile .ptot b{display:block;font-size:48px;line-height:1.1;transform-origin:0 100%}
+#view.close:has(#pRate:not([hidden]),.pile) #pGuide{top:auto;bottom:16px;left:20px;width:clamp(180px,calc(30% - 40px),340px)}
+}
+@container (min-width:1200px) and (min-height:660px) and (orientation:landscape){
+#gui > #gItem > #pAVal,#view:not(.port) #gItem>.gOpts,.pile :is(.tSum,.tList){top:130px;width:400px}#gItem>.gHead{top:160px;width:360px}
+:is(#pAVal .val,.pile .ptot b){font-size:64px}#pStation:not(.shop,.pile){width:480px}
+#gCons .slots:not(:has(>:nth-child(4))){grid-auto-columns:80px;gap:12px}#gCons .slots:not(:has(>:nth-child(4))) .slot{width:80px;height:80px}#gCons .slots:not(:has(>:nth-child(4))) .slot:has(img){background:#0a0204 url(art/sun.png) 50%/72px 72px no-repeat;image-rendering:pixelated}
+#pModal h2.logo{font-size:80px}
+}
+@media(prefers-reduced-motion:reduce){#pModal.bare .card:is(:hover,:focus-visible){filter:none}}

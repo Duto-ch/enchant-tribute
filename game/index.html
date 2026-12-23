@@ -183,8 +183,7 @@ output{font:16px/1.2 var(--f);min-width:3.2em;color:var(--hi)}
     <header id="top">
       <h1>갇힌 방 시제품</h1>
       <div id="hud" aria-live="polite">
-        <section class="hs wide" id="hMain"><span>스테이지</span><b id="gStage">1 / 20</b><b id="gG" aria-label="보유 G">0<span class="u">G</span></b><div id="gSeals" aria-hidden="true"></div></section>
-        <section class="hs wide"><span>목표액</span><b id="gTarget">3,000<span class="u">G</span></b></section>
+        <section class="hs wide" id="hMain"><span>스테이지</span><b id="gStage">1 / 20</b><b id="gG" aria-label="보유 G">0<span class="u">G</span></b><div id="gSeals" aria-hidden="true"></div><span class="gGoal">목표</span><b id="gTarget">3,000<span class="u">G</span></b></section>
         <section class="hs wide"><span>상납 진행</span><b><span id="gProg">35</span><span class="u">%</span></b><div class="gMeter"><i id="gProgM" style="width:35%"></i></div></section>
         <section class="hs"><span>새 옵션</span><b id="hTier">T1~T4</b></section>
         
@@ -421,8 +420,8 @@ const scene = new THREE.Scene();
 const fogCol = new THREE.Color(0x120d18);
 scene.fog = new THREE.Fog(fogCol, 14, 34); scene.background = new THREE.Color(0x000000);   // outside the room: pure black
 const camera = new THREE.PerspectiveCamera(30, 1, .1, 80);
-const hemi = new THREE.HemisphereLight(0x6a5a8a, 0x140c18, .9); scene.add(hemi);
-const amb = new THREE.AmbientLight(0x2a1f38, .6); scene.add(amb);
+const hemi = new THREE.HemisphereLight(0x8a5468, 0x1a0c14, 1.35); scene.add(hemi);
+const amb = new THREE.AmbientLight(0x4c2636, 1.15); scene.add(amb);
 
 const W = 12, D = 10, H = 7;
 const room = new THREE.Group(); scene.add(room);
@@ -440,7 +439,18 @@ plane(W, D, mat(floorTex), [0, 0, D], 0, -Math.PI / 2);
 for (const x of [-W / 2 + .2, W / 2 - .2]) for (const z of [-D / 2 + .2]) box(.4, H, .4, mat(stoneTex([1, 8])), [x, H / 2, z]);
 // soft fill high up along the back and side walls, so their upper half is not lost in the dark (the candles sit low)
 const dimL = [];   // the room's faint fill lights; a 대성공 borrows them (updateCrit)
-for (const [x, z] of [[-3, -D / 2 + 2], [3, -D / 2 + 2], [-W / 2 + 2, -.5], [W / 2 - 2, -.5]]) { const l = new THREE.PointLight(0x8a7090, 1.8, 8, 2); l.position.set(x, 5.6, z); room.add(l); dimL.push(l); }
+for (const [x, z] of [[-3, -D / 2 + 2], [3, -D / 2 + 2], [-W / 2 + 2, -.5], [W / 2 - 2, -.5]]) { const l = new THREE.PointLight(0xa86a70, 1.8, 8, 2); l.position.set(x, 5.6, z); room.add(l); dimL.push(l); }
+// the eclipse over the sealed door: a black disc in a ring of fire, drawn in square dots. It hangs there in the plain room view and closes up in close-ups and behind windows (eclK); its red light stays
+const eclL = new THREE.PointLight(0xff6034, 62, 16, 1.7); eclL.position.set(0, 3.6, -3.3); room.add(eclL);
+const ecl = new THREE.Group(); ecl.position.set(0, 3.55, -4.35); room.add(ecl); let eclK = 1;
+ecl.add(new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.ShaderMaterial({transparent: true, depthWrite: false, depthTest: false, fog: false, toneMapped: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+  vertexShader: 'varying vec2 v;void main(){v=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader: `varying vec2 v;float h(float n){return fract(sin(n+3.75)*43758.5);}float n1(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(h(i),h(i+1.),f);}
+  void main(){vec2 p=floor(v/.045+.5)*.045;float d=length(p),a=atan(p.y,p.x)+3.1416,ray=n1(a*9.)*.6+n1(a*23.+4.)*.4,t=max(d-1.,0.);
+  float k=exp(-t*(6.5-4.2*ray))*step(.98,d)*smoothstep(3.,1.6,d);k=floor(k*9.+.35)/9.;vec3 c=mix(vec3(.30,.01,.02),vec3(1.,.28,.08),smoothstep(.15,.6,k));c=mix(c,vec3(1.,.86,.6),smoothstep(.6,.95,k));gl_FragColor=vec4(c*k,0.);}`})),
+  Object.assign(new THREE.Mesh(new THREE.CircleGeometry(1, 48), new THREE.MeshBasicMaterial({color: 0, transparent: true, depthWrite: false, depthTest: false, fog: false, toneMapped: false})), {name: 'eclDisc'}));
+ecl.children[1].position.z = .02; ecl.children.forEach((m, i) => { m.renderOrder = i - 9; });   // drawn over the hanging spikes (they cut the ring open) but under every sprite
+const updateEcl = dt => { const on = !state.close && !view.classList.contains('modal') && !dead ? 1 : 0; eclK += Math.sign(on - eclK) * Math.min(Math.abs(on - eclK), dt * 3); ecl.visible = eclK > .02; ecl.scale.setScalar(.9 * eclK * (2 - eclK) || .001); eclL.intensity = 34 + 28 * eclK; };
 
 // candles & flames
 const flames = [];
@@ -638,7 +648,7 @@ function snapFlames() {
   }
 }
 function moveHero(dt) {
-  updateDust(dt);
+  updateDust(dt); updateEcl(dt);
   if (hero.visible) lightHero();
   if (!rtd.c || !hero.visible || state.close) return;
   let dx = (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0), dz = (keys.has('KeyS') ? 1 : 0) - (keys.has('KeyW') ? 1 : 0), left = Infinity;
@@ -1398,8 +1408,8 @@ function apply() {
   $('gProg').textContent = Math.round(tr * 100); $('gProgM').style.width = tm * 100 + '%';
   if (state.G != null) $('gG').innerHTML = kr(Math.floor(state.G)) + '<span class="u">G</span>';
   const hard = state.hard;
-  hemi.color.set(hard ? 0x8a3a4a : 0x6a5a8a); amb.color.set(hard ? 0x3a1018 : 0x2a1f38);
-  fogCol.set(hard ? 0x1e0a0e : 0x120d18); flames.forEach(o => o.l.color.set(hard ? 0xff5040 : 0xffa050));
+  hemi.color.set(hard ? 0x8a3a4a : 0x8a5468); amb.color.set(hard ? 0x3a1018 : 0x4c2636);
+  fogCol.set(hard ? 0x1e0a0e : 0x160a10); flames.forEach(o => o.l.color.set(hard ? 0xff5040 : 0xffa050));
   const fl = floorT(s), status = [merchant && '유령 상인 등장', hard && '하드 모드'].filter(Boolean).join(' · ');
   $('gState').hidden = !status; $('gStateV').textContent = status; $('hTier').textContent = `T${fl}~T${fl + 3}`;
   $('stageO').textContent = s; $('riskO').textContent = state.risk + '%';
@@ -1569,7 +1579,7 @@ const layBox = el => { const [l, t] = offIn(el); return {l, t, w: el.offsetWidth
 function cuFit() {  // free rects around the info panel and the bottom UI; the box goes where it shows largest, at 80% of it
   const vr = view.getBoundingClientRect(), W = vr.width, H = vr.height;
   const rel = layBox;
-  const top = el => el.hidden || !el.offsetParent ? H : rel(el).t;
+  const top = el => { const t = el.hidden || !el.offsetParent ? H : rel(el).t; return el === $('act') && t < H / 2 ? H : t; };   // the back button up in the corner leaves the bottom free
   const bp = [$('gItem'), $('pStation')].find(el => el && !el.hidden && el.offsetParent), ir = rel($('info')), gi = bp ? rel(bp) : null;   // pStation: play.js's shelf / tribute window panel
   let x1 = W, y0 = 0;
   if (!ir.w) {} else if (ir.w < W * .6) x1 = ir.l - 8; else y0 = ir.b + 8;   // panel on the right, or across the top on a phone; none when CSS hides it
@@ -1577,8 +1587,11 @@ function cuFit() {  // free rects around the info panel and the bottom UI; the b
   const gd = $('pGuide'); if (gd?.offsetWidth > W * .6 && rel(gd).t < H / 2) y0 = Math.max(y0, rel(gd).b + 6);   // the tutorial's hint, when it spans a phone screen
   const rects = [[x1, y0, Math.min(top($('hint')), top($('act')), gi ? gi.t : H) - 8]];   // [right edge, top, bottom], left edge 0
   if (gi && bp !== $('pStation')) rects.push([Math.min(x1, gi.l - 8), y0, top($('hint')) - 8]);   // beside the enchant panel; a station panel keeps its station centred above it
+  const side = bp && getComputedStyle(bp).getPropertyValue('--side').trim();   // wide screens (eclipse.css): 'flank' = boxes left and right of the station, its button below; 'right' = the panel stands right of it
   const strip = cuSt.top && bp === $('gItem') && gi;   // the floating panel would cover the altar's item, so the slab and item go in the strip above it (too thin a strip: whole view, below)
-  if (strip) { const yb = top($('act')) - 16 - bp.offsetHeight - (parseFloat(getComputedStyle(bp).marginTop) || 0); rects.splice(0, rects.length, [W, yb - y0 >= 40 ? y0 : 0, yb]); }   // a short screen: the strip runs up under the odds bar rather than lose the item behind the panel; a negative top margin is empty headroom (play.css), not panel
+  if (side === 'flank') rects.splice(0, rects.length, [W, y0, layBox(bp.querySelector('.gAct,.tAct')).t - 8, W * .5]);
+  else if (side === 'right') rects.splice(0, rects.length, [gi.l - 8, y0, H - 8]);
+  else if (strip) { const yb = top($('act')) - 16 - bp.offsetHeight - (parseFloat(getComputedStyle(bp).marginTop) || 0); rects.splice(0, rects.length, [W, yb - y0 >= 40 ? y0 : 0, yb]); }   // a short screen: the strip runs up under the odds bar rather than lose the item behind the panel; a negative top margin is empty headroom (play.css), not panel
   else if (cuSt.centre) rects.length = 0;   // whole view: the station sits in the screen centre
   const [a, b] = strip ? cuSt.top : cuSt.box; cuAt.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
   fitCam.fov = 36; fitCam.aspect = W / H; fitCam.zoom = camera.zoom; fitCam.updateProjectionMatrix();
@@ -1601,8 +1614,8 @@ function cuFit() {  // free rects around the info panel and the bottom UI; the b
   const cap = bp === $('pStation') ? fit(1, 1) * 1.4 : Infinity;   // over a station panel: barely further back than the plain centred view, else the camera leaves the room and the station shrinks; it may tuck under the panel's top edge
   let best = Infinity;
   for (const list of [rects, [[W, 0, H]]]) {   // whole view only if no free rect is usable
-    for (const [rx, ry0, ry1] of list) {
-      const fw = rx / W, fh = (ry1 - ry0) / H; if (fw < .15 || fh < (strip ? 40 / H : .15)) continue;
+    for (const [rx, ry0, ry1, rw = rx] of list) {   // rw: narrower than its place, still centred in it
+      const fw = rw / W, fh = (ry1 - ry0) / H; if (fw < .15 || fh < (strip ? 40 / H : .15)) continue;
       const dist = Math.min(fit(fw, fh), cap);
       if (dist < best) { best = dist; cuPos.copy(cuAt).addScaledVector(cuDir, dist); cuOff = [W / 2 - rx / 2, H / 2 - (ry0 + ry1) / 2]; }
     }
@@ -1778,7 +1791,7 @@ function frame(t) {
   if (state.close === 'altar') {   // pin the floating option slots just under the altar's top slab, below the item
     v.set(0, .9, 1.1).project(camera); const g = $('gItem'), ab = g.querySelector('.gAct').offsetTop, hold = critT >= 0 || performance.now() - pressAt < 1000;
     g.style.left = ((v.x + 1) / 2 * view.clientWidth) + 'px';
-    const y = Math.max(4, Math.min((1 - v.y) / 2 * view.clientHeight + 6, $('act').offsetTop - 8 - g.offsetHeight));   // never under the back button
+    const y = Math.max(4, Math.min((1 - v.y) / 2 * view.clientHeight + 6, ($('act').offsetTop < view.clientHeight / 2 ? view.clientHeight : $('act').offsetTop) - 8 - g.offsetHeight));   // never under the back button (up in the corner it leaves the bottom free)
     // while 부여 is being pressed and through a 대성공, the button keeps its height on the screen (the camera's punch does not move it, and an option that wraps pushes the rows above it up); then the panel glides back
     if (hold && btnY != null) btnOff = Math.max(4, btnY - ab) - y; else { btnOff = Math.abs(btnOff) < .5 ? 0 : btnOff * Math.max(0, 1 - dt * 8); btnY = y + btnOff + ab; }
     g.style.top = y + btnOff + 'px';
@@ -2262,6 +2275,7 @@ dispatchEvent(new Event('room-ready'));
 }
 </script>
 <link rel="stylesheet" href="play.css">
+<link rel="stylesheet" href="eclipse.css">
 <script type="module" src="play.js"></script>
 </body>
 </html>

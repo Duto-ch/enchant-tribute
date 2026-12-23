@@ -28,7 +28,7 @@
 #pAltar{position:absolute;z-index:3;left:50%;bottom:72px;transform:translateX(-50%);width:min(460px,calc(100% - 24px));max-height:calc(100% - var(--top,64px) - 110px);overflow:hidden auto}
 #view.play #pAltar{display:none!important}
 /* top bar: the tribute-progress and new-option boxes are left out of the game screen */
-#hud>.hs:has(#gProg),#hud>.hs:has(#hTier),#hud>.hs:has(#gTarget){display:none}
+#hud>.hs:has(#gProg),#hud>.hs:has(#hTier){display:none}
 /* stage and gold share one panel in the top-right corner */
 #view.play #top #hud{display:flex;justify-content:center}
 #view.play #top #hud>#hMain{flex:0 1 360px;grid-column:auto}

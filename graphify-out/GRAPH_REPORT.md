@@ -1,17 +1,17 @@
 # Graph Report - enchant-tribute  (2026-12-23)
 
 ## Corpus Check
-- 50 files · ~84,375 words
+- 51 files · ~86,314 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 5 file(s) not represented in the graph (top: (none) 3, .orig 1, .wasm 1)
 
 ## Summary
-- 603 nodes · 1216 edges · 40 communities (30 shown, 10 thin omitted)
-- Extraction: 92% EXTRACTED · 7% INFERRED · 1% AMBIGUOUS · INFERRED: 82 edges (avg confidence: 0.86)
+- 624 nodes · 1260 edges · 33 communities (26 shown, 7 thin omitted)
+- Extraction: 92% EXTRACTED · 7% INFERRED · 1% AMBIGUOUS · INFERRED: 88 edges (avg confidence: 0.86)
 - Token cost: 277,964 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `f266ad3d`
+- Built from commit: `35be83e5`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -21,7 +21,7 @@
 - Game
 - frame() render loop
 - 플레이 UI
-- window.room API (hooks for play.js)
+- apply() sync room + HUD to state
 - 아이콘 가져오기 도구
 - Pages 배포
 - 석상의 계시
@@ -37,7 +37,7 @@
 - run.sh
 - sfx.js
 - game.rs
-- sprite() pixel sprite from char rows
+- moveHero() WASD / path movement
 - window.room API (hooks for play.js)
 - ST station table
 - index.html (locked room page)
@@ -45,13 +45,7 @@
 - makeFx() enchant-level item FX
 - build.sh
 - rules
-- host.rs
-- data.rs
-- blocked() furniture collision (BLOCK_R/BLOCK_C)
-- doF() pick up / carry / place
-- Special
-- Ench
-- round2
+- make
 
 ## God Nodes (most connected - your core abstractions)
 1. `Game` - 74 edges
@@ -88,7 +82,7 @@
 - **관문 전용 '강' 등급 디버프** — docs_hard_mode_debuffs_관문_스테이지, docs_hard_mode_debuffs_연쇄_붕괴, docs_hard_mode_debuffs_정해진_손길, docs_hard_mode_debuffs_잠든_유물 [EXTRACTED 1.00]
 - **곱연산 가격 배수 묶음** — docs_relics_consumables_가산_곱연산_구분, docs_relics_consumables_유니크_옵션, docs_relics_consumables_세트_옵션, docs_relics_consumables_원소_숭배, docs_revelations_순수, docs_relics_consumables_순수의_결정, docs_relics_consumables_성장_유물, docs_revelations_증폭 [EXTRACTED 1.00]
 
-## Communities (40 total, 10 thin omitted)
+## Communities (33 total, 7 thin omitted)
 
 ### Community 0 - "하드 모드 디버프"
 Cohesion: 0.10
@@ -99,18 +93,18 @@ Cohesion: 0.09
 Nodes (29): apply_revelation(), calibrate(), rate(), compare(), enchant_item(), item_mult(), jail_price(), jailer() (+21 more)
 
 ### Community 2 - "Game"
-Cohesion: 0.08
-Nodes (16): at(), Game, Good, Equip, Name, iga(), Item, Opt (+8 more)
+Cohesion: 0.07
+Nodes (22): at(), Game, Good, Equip, Name, iga(), Item, Opt (+14 more)
 
 ### Community 3 - "frame() render loop"
-Cohesion: 0.16
-Nodes (11): CU close-up station config, cuFit() close-up camera fit, drawHero() RTD body sheet composite, frame() render loop, heroFrame() animation frame index, moveHero() WASD / path movement, puff() dust particle, setAct() interact prompt (+3 more)
+Cohesion: 0.14
+Nodes (14): CU close-up station config, cuFit() close-up camera fit, doF() pick up / carry / place, drawHero() RTD body sheet composite, frame() render loop, fText() Space prompt text, heroFrame() animation frame index, hold() (+6 more)
 
 ### Community 4 - "플레이 UI"
 Cohesion: 0.06
 Nodes (28): start(), dissolveOut(), fxOf(), guide(), modal(), render(), revOut(), stageLog() (+20 more)
 
-### Community 5 - "window.room API (hooks for play.js)"
+### Community 5 - "apply() sync room + HUD to state"
 Cohesion: 0.16
 Nodes (14): apply() sync room + HUD to state, applyVhs(), EffectComposer post-processing chain (bloom, tilt-shift), Enchant Altar (부여 제단), floorT() new-option tier floor, Ghost Mirror / Ghost Merchant (유령 거울), Glitch ShaderPass, Hard Mode (blood drips, red lighting) (+6 more)
 
@@ -163,12 +157,12 @@ Cohesion: 0.33
 Nodes (8): ambience(), buildAmb(), chuck(), music(), noise(), opt(), tone(), wake()
 
 ### Community 22 - "game.rs"
-Cohesion: 0.07
-Nodes (24): Counts, ELEM_UP, GHOST_REROLL_PCT, GHOST_REROLLS, GROW, GROW_W, is_mult_relic(), ITEM_BASE (+16 more)
+Cohesion: 0.05
+Nodes (34): CONS, RELICS, REV, TARGETS, Counts, ELEM_UP, Ench, GHOST_REROLL_PCT (+26 more)
 
-### Community 23 - "sprite() pixel sprite from char rows"
-Cohesion: 0.33
-Nodes (6): brickT() brick wall texture, candle() candle + flickering point light, ctex() canvas pixel texture, gem() relic gem sprite, lightHero() sprite lighting from room lights, sprite() pixel sprite from char rows
+### Community 23 - "moveHero() WASD / path movement"
+Cohesion: 0.18
+Nodes (11): blocked() furniture collision (BLOCK_R/BLOCK_C), brickT() brick wall texture, candle() candle + flickering point light, clearLine(), ctex() canvas pixel texture, findPath() A* click-to-move, gem() relic gem sprite, lightHero() sprite lighting from room lights (+3 more)
 
 ### Community 24 - "window.room API (hooks for play.js)"
 Cohesion: 0.35
@@ -190,25 +184,9 @@ Nodes (5): closeUp(), dockEnchant(), select() station selection, setMode() diora
 Cohesion: 0.67
 Nodes (3): Enchant FX levels (1 halo .. 5 light pillar), FXT fx texture set, makeFx() enchant-level item FX
 
-### Community 32 - "host.rs"
-Cohesion: 0.38
-Nodes (6): pick(), r_uni(), r_wpick(), rand(), uni(), wpick()
-
-### Community 33 - "data.rs"
-Cohesion: 0.40
-Nodes (4): CONS, RELICS, REV, TARGETS
-
-### Community 34 - "blocked() furniture collision (BLOCK_R/BLOCK_C)"
-Cohesion: 0.83
-Nodes (4): blocked() furniture collision (BLOCK_R/BLOCK_C), clearLine(), findPath() A* click-to-move, nearestFree()
-
-### Community 35 - "doF() pick up / carry / place"
-Cohesion: 0.50
-Nodes (4): doF() pick up / carry / place, fText() Space prompt text, hold(), nearItem()
-
-### Community 36 - "Special"
-Cohesion: 0.67
-Nodes (3): Special, Set, Unique
+### Community 32 - "make"
+Cohesion: 0.18
+Nodes (8): castles(), dither(), make(), branch(), noise(), save(), sky(), Wrap
 
 ## Ambiguous Edges - Review These
 - `잡음` → `정화의 촛불`  [AMBIGUOUS]
@@ -234,22 +212,22 @@ Nodes (3): Special, Set, Unique
 
 ## Knowledge Gaps
 - **27 isolated node(s):** `rules`, `Set`, `pb_import 아이콘 가져오기`, `CloverPit`, `Forge Tax` (+22 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 167 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **10 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 172 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **7 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Game` connect `Game` to `Ench`, `game.rs`?**
-  _High betweenness centrality (0.052) - this node is a cross-community bridge._
+- **Why does `Game` connect `Game` to `game.rs`?**
+  _High betweenness centrality (0.054) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `유물 목록` (e.g. with `잠든 유물` and `상인 가격 규칙`) actually correct?**
   _`유물 목록` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `rules`, `Set`, `pb_import 아이콘 가져오기` to the rest of the system?**
   _27 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `하드 모드 디버프` be split into smaller, more focused modules?**
   _Cohesion score 0.1032258064516129 - nodes in this community are weakly interconnected._
-- **Why does `frame() render loop` connect `frame() render loop` to `ST station table`, `index.html (locked room page)`, `doF() pick up / carry / place`, `window.room API (hooks for play.js)`?**
-  _High betweenness centrality (0.029) - this node is a cross-community bridge._
+- **Why does `frame() render loop` connect `frame() render loop` to `ST station table`, `index.html (locked room page)`, `apply() sync room + HUD to state`, `moveHero() WASD / path movement`?**
+  _High betweenness centrality (0.027) - this node is a cross-community bridge._
 
 ### Low-confidence Hints
 _AMBIGUOUS edges — the extractor was unsure. Verify before acting on these._

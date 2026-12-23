@@ -80,8 +80,7 @@ button:focus-visible{outline:2px dashed #ffe9cc;outline-offset:-6px}
 #pModal.bare .mAct small{font-size:12px}
 #view:not(.port) #pModal.bare{width:min(1056px,calc(100% - 40px))}#view:not(.port) #pModal.bare .card{min-height:230px}#view:not(.port) #pModal.bare .mAct{flex-direction:row;justify-content:center;gap:16px}
 /* ---- title: the castle under the eclipse */
-#view.intro #gui::before{background:#0a0206 url(art/title.png) 50% 50%/cover no-repeat;image-rendering:pixelated}
-#view.port.intro #gui::before{background-image:url(art/title_port.png)}
+#view.intro #gui::before{content:none}#sky{position:absolute;inset:0;z-index:2;width:100%;height:100%;background:#0a0206;pointer-events:none}   /* four layers scroll past the still eclipse (end of play.js) */
 #view.intro #pModal{top:auto;bottom:24px;translate:0 0;transform:translateX(-50%);margin:0;width:min(780px,calc(100% - 24px));text-align:center;text-wrap:balance}
 #view.intro:not(.port) #pModal{background:none}   /* the title stands on the dark ground without a frame */
 #view.intro #pModal>p{margin-bottom:64px}#view.port.intro #pModal>p{margin-bottom:16px}

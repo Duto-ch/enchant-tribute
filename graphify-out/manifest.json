@@ -24,9 +24,9 @@
     "semantic_hash": ""
   },
   "game/play.js": {
-    "mtime": 1798055309.8683567,
-    "seen": 1798055547.6091278,
-    "ast_hash": "1334fef5f8271abaae40bf9fa3ef50b9",
+    "mtime": 1798055824.8292522,
+    "seen": 1798056505.767172,
+    "ast_hash": "55c3644414aa801ee645c567eeef15a6",
     "semantic_hash": ""
   },
   "game/rtd/chars.json": {
@@ -96,9 +96,9 @@
     "semantic_hash": ""
   },
   "game/index.html": {
-    "mtime": 1798054122.8510003,
-    "seen": 1798055275.672012,
-    "ast_hash": "294d1edc9b2278e7147550988f2b69d4",
+    "mtime": 1798055730.786284,
+    "seen": 1798056505.767216,
+    "ast_hash": "bb9dfc5bd1d37766f9f1a837898d4c67",
     "semantic_hash": ""
   },
   "tests/e2e/altar_cons.cjs": {
@@ -126,9 +126,9 @@
     "semantic_hash": ""
   },
   "tests/e2e/death.cjs": {
-    "mtime": 1797363998.612306,
-    "seen": 1798052680.2662144,
-    "ast_hash": "b094eb7d205fcaa58b1388f0546eb792",
+    "mtime": 1798055746.805044,
+    "seen": 1798056505.7671938,
+    "ast_hash": "75876ad9245992e7b6397225b4b1bac1",
     "semantic_hash": ""
   },
   "tests/e2e/hover.cjs": {
@@ -138,9 +138,9 @@
     "semantic_hash": ""
   },
   "tests/e2e/run.sh": {
-    "mtime": 1797947617.1321898,
-    "seen": 1798052680.2662194,
-    "ast_hash": "7df2b958e37c8c093b8454754fefb59f",
+    "mtime": 1798055730.7867248,
+    "seen": 1798056505.7671988,
+    "ast_hash": "ab2837fdcbb95825f33a6b3cc7aca0b1",
     "semantic_hash": ""
   },
   "tests/e2e/short_layout.cjs": {
@@ -180,9 +180,9 @@
     "semantic_hash": ""
   },
   "tests/e2e/expect/death.txt": {
-    "mtime": 1797345020.0310028,
-    "seen": 1798052680.2662456,
-    "ast_hash": "0338954f25b4ef2aa6b7f13b27c3560d",
+    "mtime": 1798055746.8052332,
+    "seen": 1798056505.767227,
+    "ast_hash": "4730a30f4dab4826b5d7dc401bfebca1",
     "semantic_hash": ""
   },
   "tests/e2e/expect/hover.txt": {
@@ -300,9 +300,9 @@
     "semantic_hash": ""
   },
   "tests/e2e/crit.cjs": {
-    "mtime": 1798054800.1665852,
-    "seen": 1798055275.671991,
-    "ast_hash": "ffdb62a05be303aa5581f0f58f04a0f2",
+    "mtime": 1798056436.8094013,
+    "seen": 1798056505.7671928,
+    "ast_hash": "39166aab80365180b01fe63438274b1e",
     "semantic_hash": ""
   },
   "tests/e2e/expect/crit.txt": {
@@ -318,9 +318,9 @@
     "semantic_hash": ""
   },
   "game/tune.html": {
-    "mtime": 1797965460.642109,
-    "seen": 1798052680.2662373,
-    "ast_hash": "dde80c0f52a3142cc20742c536f50285",
+    "mtime": 1798055730.786565,
+    "seen": 1798056505.7672172,
+    "ast_hash": "a4f3d754abc43d6b76d4ad0a440eb0c2",
     "semantic_hash": ""
   },
   "tests/e2e/expect/tune.txt": {
@@ -420,9 +420,9 @@
     "semantic_hash": ""
   },
   "tests/e2e/tutorial.cjs": {
-    "mtime": 1797947617.1321898,
-    "seen": 1798052680.266227,
-    "ast_hash": "480375ce9122b7434925faf09509f563",
+    "mtime": 1798055730.7868817,
+    "seen": 1798056505.7672067,
+    "ast_hash": "389f0105322ad05e1f5724cf8d2fb0e6",
     "semantic_hash": ""
   },
   "tests/e2e/expect/tutorial.txt": {
@@ -432,9 +432,15 @@
     "semantic_hash": ""
   },
   "game/eclipse.css": {
-    "mtime": 1798054408.6213713,
-    "seen": 1798055275.6719673,
-    "ast_hash": "953e338bf4229fc35bdef80bfcbbda19",
+    "mtime": 1798055730.7852623,
+    "seen": 1798056505.7671678,
+    "ast_hash": "c9717ef87c4634813bd69574801c4800",
+    "semantic_hash": ""
+  },
+  "art/title/layers.py": {
+    "mtime": 1798055824.8286922,
+    "seen": 1798056505.7671654,
+    "ast_hash": "e88a371c586c57a58f838a7b16a337a4",
     "semantic_hash": ""
   }
 }

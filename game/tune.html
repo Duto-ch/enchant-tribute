@@ -170,6 +170,7 @@ for (let i = 1; i <= 20; i++) $('stage').insertAdjacentHTML('beforeend', `<optio
 function ensurePlay() {
   const w = W(), g = w.game;
   w.document.querySelector('[data-a=begin]')?.click();   // past the title
+  w.document.querySelector('[data-a=tutOff]')?.click();   // and past the first run's tutorial
   if (g.phase === 'rev') g.chooseRev(null);
   if (g.phase !== 'play') { g.phase = 'play'; }
   return g;

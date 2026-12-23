@@ -6,7 +6,8 @@ const SP = require('path').join(__dirname, 'out') + '/'; require('fs').mkdirSync
   const errs = []; p.on('pageerror', e => errs.push('PAGEERR ' + e.message));
   await p.goto('http://localhost:8765/dbg.html', {waitUntil: 'networkidle', timeout: 60000});
   await p.waitForTimeout(2500);
-  await p.click('[data-a=begin]'); await p.waitForTimeout(2000);
+  await p.evaluate(() => localStorage.removeItem('tutSeen'));   // a first run: it has the tutorial, the run after it has none
+  await p.click('[data-a=begin]'); console.log('first run tutorial:', await p.waitForSelector('#pGuide:not([hidden])').then(() => true)); await p.waitForTimeout(2000);
   const at = (x, z) => p.evaluate(([x, z]) => { __d.hero.position.x = x; __d.hero.position.z = z; }, [x, z]);
   await p.evaluate(() => { game.floor = []; game.altar = null; dispatchEvent(new Event('room-sel')); });
   await at(4.1, -3.9); await p.waitForTimeout(300); await p.keyboard.press('Space'); await p.waitForTimeout(1200);
@@ -21,7 +22,7 @@ const SP = require('path').join(__dirname, 'out') + '/'; require('fs').mkdirSync
   }
   console.log('modal shown:', await p.waitForSelector('#pModal:not([hidden])', {timeout: 10000}).then(() => true, () => false));   // waits: the samples above are timing-dependent on a slow machine
   await p.click('[data-a=again]'); await p.waitForTimeout(600);
-  console.log('after again:', JSON.stringify(await p.evaluate(() => ({dead: !!__d.dead, pool: __d.pool.visible, phase: game.phase}))));
+  console.log('after again:', JSON.stringify(await p.evaluate(() => ({dead: !!__d.dead, pool: __d.pool.visible, phase: game.phase, stage: game.stage, title: document.getElementById('view').classList.contains('intro'), tutorial: !document.getElementById('pGuide').hidden}))));
   console.log('ERRORS:', errs.join('\n') || 'none');
   await b.close();
 })();

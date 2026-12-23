@@ -105,7 +105,7 @@ function dissolveOut(el, tok, live = x => x === logTok) {
 }
 room.onLift = () => { const id = g.lift(); render(); return id; };   // Space at the altar: take its item back up
 room.onPlace = id => { const prev = g.altar, ok = g.place(id); if (ok && prev) room.dropFromAltar?.(prev.id); render(); return ok; };   // a replaced altar item falls off in front   // F at the altar with a carried floor item
-const newGame = () => { room.revive?.(); runN++; g = window.game = new Game(); window.rules = {ENCH, TYPES}; intro = true; tut = null; overAt = 0; render(); };   // window.game: for poking at the rules from the console; window.rules: the tuning page (tune.html) changes the enchant numbers live
+const newGame = () => { room.revive?.(); runN++; g = window.game = new Game(); window.rules = {ENCH, TYPES}; if (tut) tutEnd(); overAt = 0; render(); };   // a new run starts in the room at once, and only the very first one has the tutorial; window.game: for poking at the rules from the console; window.rules: the tuning page (tune.html) changes the enchant numbers live
 
 // ---------- render
 function render() {
@@ -266,9 +266,8 @@ const riskCol = p => p < .3 ? '#7dff9a' : p < .6 ? '#ffd23a' : '#ff5050';
 const revNum = n => { const t = REV[n][3], m = REV[n][0] !== '저주' && (t.match(/[+−][\d.]+%p?/) || t.match(/×[\d.]+/) || t.match(/[+−][\d.]+칸?/) || t.match(/[\d.]+%/)); return m ? `<strong>${m[0]}</strong>` : ''; };
 function modal() {
   const m = $('pModal'); let h = '';
-  if (intro) { const b = ['<button data-a="tut">튜토리얼</button>', '<button data-a="begin">시&nbsp; 작</button>']; if (tutSeen()) b.reverse();   // the first button is focused: a returning player's Enter starts at once
-    h = `<h2 class="logo">Enchant Prisoner</h2>
-    <p>나는 끊임없이 사망회귀한다.</p><div class="mAct">${b.join('')}</div>`; }
+  if (intro) h = `<h2 class="logo">Enchant Prisoner</h2>
+    <p>나는 끊임없이 사망회귀한다.</p><div class="mAct"><button data-a="begin">시&nbsp; 작</button></div>`;
   else if (g.phase === 'rev') h = `<h2>계시 <small>스테이지 ${g.stage}</small></h2>
     <div class="cards">${g.offers.map(n => `<button class="card ${GRADE[REV[n][0]]}" data-a="rev" data-n="${esc(n)}"><span class="cH"><b>${esc(revName(n))}</b><small class="gw ${GRADE[REV[n][0]]}">${REV[n][0]}</small></span>${revNum(n)}<span>${esc(REV[n][3])}</span><small>보유 ${g.rev[n] || 0}${REV[n][2] < 99 ? ' / ' + REV[n][2] : ''}</small></button>`).join('')}</div>
     <div class="mAct"><button data-a="reroll" ${g.rerolls && g.G >= .05 * g.baseTarget * g.tmult ? '' : 'disabled'}><span>다시 굴리기 (−${G(.05 * g.baseTarget * g.tmult)})&nbsp; <small>${g.rerolls} 회 남음</small></span></button><button data-a="skip">건너뛰기 (+${G(.05 * g.baseTarget * g.tmult)})</button></div>`;
@@ -330,8 +329,8 @@ const doomed = () => g.phase === 'play' && !g.altar && !g.floor.length && !g.sto
   && g.total() < g.target * (g.canUse('면죄부') ? .85 : 1);
 let enchAt = -1e9;
 const ACT = {
-  begin() { intro = false; },
-  tut() { intro = false; tut = {x: room.pos.x, z: room.pos.z}; }, tutNext(d) { if (d.f === 'end') tutEnd(); else tut[d.f] = true; }, tutOff: () => tutEnd(),
+  begin() { intro = false; if (!tutSeen()) tut = {x: room.pos.x, z: room.pos.z}; },
+  tutNext(d) { if (d.f === 'end') tutEnd(); else tut[d.f] = true; }, tutOff: () => tutEnd(),
   take(d) { if (room.held() != null || !g.take(+d.id)) return; render(); room.hold(+d.id); },
   untribute(d) { if (room.held() != null || !g.untribute(+d.id)) return; sfx('untribute'); render(); room.hold(+d.id); },   // taken back out of the tribute pile, into the hands   // render first: the hold needs the new floor sprite
   sel: d => { g.sel = g.sel === d.o ? null : d.o; },
@@ -416,5 +415,29 @@ function numLoop(now) {
 }
 requestAnimationFrame(numLoop);   // calling up the altar (or leaving it) unlocks or locks 부여
 newGame();
+
+// ---------- title: the eclipse stands still in the middle, four layers scroll past it at their own speed (art pixels a second). Layers: art/title/layers.py
+{
+  const cv = $('sky'), c = cv.getContext('2d'), SPEED = {sky: 0, far: 1.5, mid: 4, near: 8, front: 16}, art = {}, calm = matchMedia('(prefers-reduced-motion: reduce)').matches; let t0;   // opens with the castle in front of the eclipse
+  for (const p of ['pc', 'ph']) for (const l in SPEED) { const i = art[p + l] = new Image(); i.src = `art/title/${p}_${l}.png`; }
+  const draw = now => {
+    if (!intro) return cv.remove();   // the title never comes back
+    requestAnimationFrame(draw);
+    const w = cv.clientWidth, h = cv.clientHeight, p = view.classList.contains('port') ? 'ph' : 'pc', sky = art[p + 'sky'], t = calm ? 0 : (now - (t0 ??= now)) / 1000;
+    if (!h || Object.keys(SPEED).some(l => !art[p + l].naturalWidth)) return t0 = undefined;
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    const u = h / sky.naturalHeight, left = (w - sky.naturalWidth * u) / 2; c.imageSmoothingEnabled = false; c.clearRect(0, 0, w, h);
+    for (const l in SPEED) {
+      const i = art[p + l], W = i.naturalWidth * u;
+      let x = Math.round(left - SPEED[l] * u * t % W); if (SPEED[l] && x > 0) x -= W;
+      do { c.drawImage(i, x, 0, W, h); x += W; } while (SPEED[l] && x < w);
+    }
+    for (let n = 0; n < 46; n++) {   // embers, nearest of all: up and to the left
+      const r = k => (Math.sin(n * k) * 9973 % 1 + 1) % 1, v = 6 + 14 * r(12.9), x = ((r(78.2) * w - v * 1.7 * u * t) % w + w) % w, y = ((r(37.7) * h - v * .5 * u * t) % h + h) % h;
+      c.fillStyle = `rgba(230,96,70,${.3 + .5 * r(4.1)})`; c.fillRect(Math.round(x), Math.round(y), Math.ceil(u), Math.ceil(u));
+    }
+  };
+  requestAnimationFrame(draw);
+}
 };
 if (window.room) start(); else addEventListener('room-ready', start, {once: true});

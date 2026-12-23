@@ -2,5 +2,6 @@
 ^ +[0-9]+ \{.*"dead":true,.*"over":true
 ^ +[0-9]+ \{.*"dead":true,.*"pool":1,
 ^modal shown: true$
-^after again: \{"dead":false,"pool":false,"phase":"play"\}$
+^after again: \{"dead":false,"pool":false,"phase":"play","stage":1,"title":false,"tutorial":false\}$
+^first run tutorial: true$
 ^ERRORS: none$

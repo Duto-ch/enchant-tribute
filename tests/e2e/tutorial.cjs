@@ -6,7 +6,7 @@ const SP = require('path').join(__dirname, 'out') + '/'; require('fs').mkdirSync
   const run = async (n, o) => {
     const c = await b.newContext(o), p = await c.newPage(), touch = !!o.hasTouch; p.setDefaultTimeout(12000);
     p.on('pageerror', e => console.log('PAGEERR', n, e.message));
-    await p.goto('http://localhost:8765/dbg.html', {waitUntil: 'load', timeout: 60000}); await p.waitForSelector('[data-a=tut]');
+    await p.goto('http://localhost:8765/dbg.html?tut', {waitUntil: 'load', timeout: 60000}); await p.waitForSelector('[data-a=begin]');
     const shot = s => p.screenshot({path: `${SP}tut_${n}_${s}.png`});
     let step = 0;
     const hint = async rx => { await p.waitForFunction(r => new RegExp(r).test(document.getElementById('pGuide').innerText.replace(/\s+/g, ' ')), rx).catch(async e => { console.log(n, 'STUCK waiting for', rx, await p.evaluate(() => JSON.stringify({hint: document.getElementById('pGuide').innerText, close: __d.state.close, near: __d.state.near, held: room.held(), stage: game.stage, phase: game.phase}))); await shot('stuck'); throw e; }); console.log(n, ++step, await p.$eval('#pGuide h3', e => e.textContent)); if ([3, 5, 8, 13, 15].includes(step)) { await p.waitForTimeout(700); await shot(step); } };
@@ -16,7 +16,7 @@ const SP = require('path').join(__dirname, 'out') + '/'; require('fs').mkdirSync
     const leave = async () => { await hit('#act.back'); await p.waitForFunction(() => !__d.state.close); await p.waitForTimeout(900); };
     const go = async (x, z) => { await p.evaluate(([x, z]) => __d.hero.position.set(x, __d.hero.position.y, z), [x, z]); await p.waitForTimeout(400); };
     const enchant = async () => { await hit('#gItem [data-a=enchant]'); await p.waitForTimeout(400); };
-    await p.waitForTimeout(800); await hit('[data-a=tut]');
+    await p.waitForTimeout(800); await hit('[data-a=begin]');
     await hint('^1/6 .*(WASD|드래그)');
     if (touch) await tap(o.viewport.width * .85, o.viewport.height * .8); else await p.keyboard.down('KeyA'); await p.waitForFunction(() => /바닥의 장비/.test(document.getElementById('pGuide').innerText)); await p.keyboard.up('KeyA'); await hint('^1/6 .*바닥의 장비');
     await p.waitForFunction(() => [...__d.floorItems.values()].every(o => o.b >= 1) && !__d.moveTo); await p.waitForTimeout(1000);   // walk over, camera settled: the item stays where it is tapped

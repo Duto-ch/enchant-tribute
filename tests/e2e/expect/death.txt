@@ -5,3 +5,5 @@
 ^after again: \{"dead":false,"pool":false,"phase":"play","stage":1,"title":false,"tutorial":false\}$
 ^first run tutorial: true$
 ^ERRORS: none$
+^credits: \{"lines":8,"named":true,"broken":false,"modal":false\}$
+^credits skipped by a click: true$

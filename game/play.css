@@ -392,3 +392,10 @@ small.brk{color:#ffcf5a;text-shadow:0 0 6px rgba(255,207,90,.6)}   /* an option 
 #view:not(.port):is(.close,.modal) #pGuide{width:270px}
 #view:not(.port).close:has(#pRate:not([hidden])) #pGuide{top:40px;width:165px}
 }
+/* game over: the credits roll over the dark room */
+#roll{position:absolute;inset:0;z-index:4;overflow:hidden;background:#0a0206f2;cursor:pointer;pointer-events:auto}
+#roll>div{position:absolute;left:50%;top:0;width:min(760px,100% - 48px);translate:-50% 0;transform:translateY(100cqh);text-align:center;font-size:20px;line-height:1.6;color:var(--ink);text-shadow:2px 2px 0 #000;word-break:keep-all;text-wrap:balance;animation:roll 30s linear}
+#roll p{margin:0 0 44px}#roll p:last-child{margin:0}#roll .iname{color:var(--hi);white-space:nowrap}
+#roll>button{position:absolute;left:16px;bottom:16px}   /* the phone's gear button is on the right */
+@keyframes roll{to{transform:translateY(-100%)}}
+@media(prefers-reduced-motion:reduce){#roll{overflow-y:auto}#roll>div{animation:none;transform:none;padding:24px 0 72px}#roll>button{position:fixed}}

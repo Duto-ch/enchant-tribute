@@ -1,5 +1,6 @@
 // Playable build: game panels over the room. Rules live in rules.js; the room page exposes window.room.
 import {Game, ENCH, TYPES, TYPE_NAME, TYPE_ICON, SET_NAME, RELICS, REV, CONS, OPT, optText, rollPos, itemName} from './rules.js';
+import {creditLines} from './credits.js';
 
 const start = () => {
 const sfx = n => window.sfx?.(n);
@@ -105,7 +106,7 @@ function dissolveOut(el, tok, live = x => x === logTok) {
 }
 room.onLift = () => { const id = g.lift(); render(); return id; };   // Space at the altar: take its item back up
 room.onPlace = id => { const prev = g.altar, ok = g.place(id); if (ok && prev) room.dropFromAltar?.(prev.id); render(); return ok; };   // a replaced altar item falls off in front   // F at the altar with a carried floor item
-const newGame = () => { room.revive?.(); runN++; g = window.game = new Game(); window.rules = {ENCH, TYPES}; if (tut) tutEnd(); overAt = 0; render(); };   // a new run starts in the room at once, and only the very first one has the tutorial; window.game: for poking at the rules from the console; window.rules: the tuning page (tune.html) changes the enchant numbers live
+const newGame = () => { room.revive?.(); runN++; g = window.game = new Game(); g.made = new Map(); window.rules = {ENCH, TYPES}; if (tut) tutEnd(); overAt = 0; render(); };   // a new run starts in the room at once, and only the very first one has the tutorial; window.game: for poking at the rules from the console; window.rules: the tuning page (tune.html) changes the enchant numbers live
 
 // ---------- render
 function render() {
@@ -271,7 +272,7 @@ function modal() {
   else if (g.phase === 'rev') h = `<h2>계시 <small>스테이지 ${g.stage}</small></h2>
     <div class="cards">${g.offers.map(n => `<button class="card ${GRADE[REV[n][0]]}" data-a="rev" data-n="${esc(n)}"><span class="cH"><b>${esc(revName(n))}</b><small class="gw ${GRADE[REV[n][0]]}">${REV[n][0]}</small></span>${revNum(n)}<span>${esc(REV[n][3])}</span><small>보유 ${g.rev[n] || 0}${REV[n][2] < 99 ? ' / ' + REV[n][2] : ''}</small></button>`).join('')}</div>
     <div class="mAct"><button data-a="reroll" ${g.rerolls && g.G >= .05 * g.baseTarget * g.tmult ? '' : 'disabled'}><span>다시 굴리기 (−${G(.05 * g.baseTarget * g.tmult)})&nbsp; <small>${g.rerolls} 회 남음</small></span></button><button data-a="skip">건너뛰기 (+${G(.05 * g.baseTarget * g.tmult)})</button></div>`;
-  else if (g.phase === 'over' && overAt && performance.now() >= overAt) h = `<div class="score"><p>스테이지 <b>${g.stage}</b> / 20</p><p>바친 합계 <b>${G(g.total())}</b> / 목표 ${G(g.target)}</p><p>풀린 봉인 <b>${g.stage - 1}</b> / 20</p></div><div class="mAct"><button data-a="again">다시 하기</button></div>`;
+  else if (g.phase === 'over' && overAt && !$('roll')) h = `<div class="score"><p>스테이지 <b>${g.stage}</b> / 20</p><p>바친 합계 <b>${G(g.total())}</b> / 목표 ${G(g.target)}</p><p>풀린 봉인 <b>${g.stage - 1}</b> / 20</p></div><div class="mAct"><button data-a="again">다시 하기</button></div>`;
   else if (g.phase === 'win') h = `<h2>해방!</h2><p>봉인 20개가 모두 풀렸습니다. 남은 G ${G(g.G)}.</p><div class="mAct"><button data-a="again">다시 하기</button></div>`;
   m.classList.toggle('bare', !intro && g.phase === 'rev'); m.classList.toggle('end', !intro && g.phase === 'over');   // revelations: cards and buttons stand on the room, no box
   const was = !m.hidden; m.hidden = !h; view.classList.toggle('modal', !!h); view.classList.toggle('intro', !!h && intro);
@@ -324,6 +325,15 @@ setInterval(guide, 200);   // walking and picking up happen in the room, without
 
 // ---------- actions
 // nothing left that could still reach the target: no item on the floor, altar or shelf, no equipment the merchant would sell now, no 유예 left
+// game over: up to ten of the items enchanted in this run, and what the demon army did with them, roll up like film credits before the score. A tap anywhere skips it
+function credits() {
+  const items = [...g.made.values()].sort(() => Math.random() - .5).slice(0, 10); if (!items.length) return;
+  const el = Object.assign(document.createElement('section'), {id: 'roll'}); el.dataset.a = 'rollEnd';
+  el.innerHTML = `<div>${creditLines(items.map(it => ({type: it.type, name: itemName(it), html: nameOf(it)}))).map(x => `<p>${x}</p>`).join('')}</div><button data-a="rollEnd">건너뛰기</button>`;
+  gui.append(el); const [text, skip] = el.children, h = el.clientHeight;
+  text.style.animationDuration = `${(h + text.offsetHeight) / Math.max(60, h / 11)}s`;   // a line crosses a tall screen in 11 s
+  text.onanimationend = () => { ACT.rollEnd(); render(); }; skip.focus();
+}
 const doomed = () => g.phase === 'play' && !g.altar && !g.floor.length && !g.storage.length && !g.forgive
   && !g.slots?.some(c => c.kind === '장비' && c.n < c.max && g.G >= g.price(c))
   && g.total() < g.target * (g.canUse('면죄부') ? .85 : 1);
@@ -336,16 +346,17 @@ const ACT = {
   sel: d => { g.sel = g.sel === d.o ? null : d.o; },
   enchant() {
     if (S.sel !== 'altar' || performance.now() - enchAt < 300) return; enchAt = performance.now();   // one enchant per 0.3 s: mashing the button no longer fires a burst
-    const lv = fxOf(g.altar).lv, before = {...g.altar.opts}, beforeR = {...g.altar.roll}, cu = g.critUntil; room.swing(); const r = g.enchant();
+    const lv = fxOf(g.altar).lv, before = {...g.altar.opts}, beforeR = {...g.altar.roll}, cu = g.critUntil; room.swing(); const id = g.altar.id, r = g.enchant();
     const it = g.altar, f = it && fxOf(it);
     sfx({fail: 'fail', saved: 'saved', destroyed: 'break'}[r]);
-    if (r === 'destroyed') { shatter(); if (doomed()) setTimeout(() => { if (doomed()) { ACT.confirm(); render(); } }, 900); }   // the last item broke short of the target: the spikes fall at once
+    if (r === 'success') g.made.set(id, it); if (r === 'destroyed') { g.made.delete(id); shatter(); if (doomed()) setTimeout(() => { if (doomed()) { ACT.confirm(); render(); } }, 900); }   // the last item broke short of the target: the spikes fall at once
     if (r === 'success') { const crit = g.crit(), o = Object.keys(it.opts).find(k => it.opts[k] !== before[k] || it.roll[k] !== beforeR[k]); optFx = o ? {o, cls: crit ? 'smash' : o in before ? 'up' : 'new', t: it.opts[o]} : null; sfx(g.critUntil !== cu ? 'crit' : 'opt', {t: o ? it.opts[o] : 1, isNew: !!o && !(o in before)}); room.enchantFx?.(); if (g.critUntil !== cu) room.critFx?.(g.critUntil - g.clock()); }   // a 대성공 that just started gets its own sound and the item's bounce
     if (f && f.lv > lv) sfx('up'), g.say(`${itemName(it)}: ${FX_NAME[f.lv]}!`);   // a new FX level is announced
   },
   tribute: () => { if (g.tribute(room.held())) sfx('tribute'); }, store: () => { if (g.store(room.held())) sfx('store'); },
   use: d => g.use(d.c), slot: d => { if (g.slotCons(d.c)) sfx('store'); }, unslot: d => { if (g.unslotCons(d.c)) sfx('click'); },
-  confirm() { const c = g.confirm(); sfx(c); if (c === 'fail') { const ms = room.fall(.7); overAt = performance.now() + ms; setTimeout(render, ms + 50); } },   // the room plays the death, then the game-over window
+  confirm() { const c = g.confirm(); sfx(c); if (c === 'fail') { const ms = room.fall(.7); setTimeout(() => { credits(); overAt = 1; render(); }, ms + 50); } },   // the room plays the death, then the credits, then the game-over window
+  rollEnd: () => $('roll')?.remove(),
   rev: d => revOut(d.n), skip: () => revOut(null), reroll: () => g.reroll(),
   buy: d => { if (g.buy(+d.i)) sfx('buy'); },
   jbuy: d => { if (g.jailBuy(+d.i)) sfx('buy'); }, jreroll: () => g.jailReroll(), greroll: () => g.ghostReroll(),

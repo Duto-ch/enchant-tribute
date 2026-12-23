@@ -20,6 +20,9 @@ const SP = require('path').join(__dirname, 'out') + '/'; require('fs').mkdirSync
     const c = await look(); console.log(`enchant ${i}: opts ${await p.evaluate(() => Object.keys(game.altar.opts).length)} camera ${c.cam === a.cam ? 'still' : 'moved ' + a.cam + ' -> ' + c.cam} bar ${c.bar}`);
   }
   await p.screenshot({path: SP + 'enchant_ui.png'});
+  const made = () => p.evaluate(() => [...game.made.values()].length), kept = await made();   // the game-over credits name the items enchanted in this run, not the ones that broke
+  await p.evaluate(() => { game.successRate = () => 0; game.altar.p = 1; game.critUntil = 0; }); await p.click('[data-a=enchant] >> visible=true'); await p.waitForTimeout(400);
+  console.log('items for the credits:', kept, '-> after it broke:', await made(), 'altar empty:', await p.evaluate(() => !game.altar));
   console.log('ERRORS:', errs.join('\n') || 'none');
   await b.close();
 })();

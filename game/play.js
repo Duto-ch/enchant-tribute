@@ -131,7 +131,7 @@ function render() {
       <ul class="aopts">${opts.join('')}</ul>
       <div class="astat"><span>성공률 <b>${pct(sr)}</b>${it.blessed ? ' (축복)' : ''}</span><span>파괴 확률 <b style="color:${riskCol(it.p)}">${safe ? '0% (마법서)' : pct(it.p)}</b></span><span>부여 ${it.n}회</span><span>티어 상한 T${cap}</span></div>
       ${mustNote}
-      <div class="gAct"><button data-a="enchant" ${g.canEnchant() && called ? '' : 'disabled'}>${g.maxed(it) ? '더 오를 수 없음' : called ? '부여' : '제단 호출 필요'}</button><button data-a="tribute" ${g.canTribute() ? '' : 'disabled'}>상납</button><button data-a="store" ${g.canStore() ? '' : 'disabled'}>보관</button></div>`;
+      <div class="gAct"><button data-a="enchant" ${g.canEnchant() && called ? '' : 'disabled'}>${g.maxed(it) ? '더 오를 수 없음' : called ? '마법 부여' : '제단 호출 필요'}</button><button data-a="tribute" ${g.canTribute() ? '' : 'disabled'}>상납</button><button data-a="store" ${g.canStore() ? '' : 'disabled'}>보관</button></div>`;
   }
   // tribute pile
   const pileOn = play || g.phase === 'over', total = pileOn ? g.total() : 0, target = play ? g.target : g.baseTarget * g.tmult, ok = total >= target;
@@ -159,8 +159,8 @@ function render() {
       <div class="inv" data-z="drawer">${Array.from({length: Math.max(10, Math.ceil(drawer.length / 5) * 5)}, (_, i) => cell(drawer[i], 'drawer', i)).join('')}</div>
       <p class="dim">끌어서 슬롯에 넣어야 쓰입니다</p>`; }
     else if (at === 'statue') st.innerHTML = pileHtml;
-    else if (at === 'door') { const p = g.jailCost(); st.innerHTML = `<h3>간수 <small>문 너머 · 보유 ${G(g.G)}</small><button class="hBtn" data-a="jreroll" ${g.jailRerolls && g.G >= g.jailRerollCost() ? '' : 'disabled'}>다른 물건 보여 줘 (−${G(g.jailRerollCost())}, 남은 ${g.jailRerolls}회)</button></h3>${g.jail.map((c, i) => ware(c, 'jbuy', i, p)).join('')}<p class="dim">문 너머 보이지 않는 곳에서 간수가 몰래 들여온 소모품. 스테이지마다 바뀝니다.</p>`; }
-    else if (at === 'ghost') st.innerHTML = g.slots ? `<h3>유령 상인 <small>보유 ${G(g.G)}${g.freeRelic ? ` · 유물 무료 ${g.freeRelic}회` : ''}</small><button class="hBtn" data-a="greroll" ${g.ghostRerolls && g.G >= g.ghostRerollCost() ? '' : 'disabled'}>${g.ghostRerolls ? `다른 물건 보여 줘 (−${G(g.ghostRerollCost())}, 남은 ${g.ghostRerolls}회)` : '다른 물건 보여 줘 (남은 0회)'}</button></h3>${g.slots.map((c, i) => ware(c, 'buy', i, g.price(c))).join('')}<p class="dim">이번 스테이지 동안만 머뭅니다. 장비는 사면 바로 바닥에 놓입니다.</p>`
+    else if (at === 'door') { const p = g.jailCost(); st.innerHTML = `<h3>간수 <small>문 너머 · 보유 ${G(g.G)}</small><button class="hBtn" data-a="jreroll" ${g.jailRerolls && g.G >= g.jailRerollCost() ? '' : 'disabled'}>다시 굴리기 (−${G(g.jailRerollCost())})&nbsp; 남은 ${g.jailRerolls}회</button></h3>${g.jail.map((c, i) => ware(c, 'jbuy', i, p)).join('')}<p class="dim">문 너머 보이지 않는 곳에서 간수가 몰래 들여온 소모품. 스테이지마다 바뀝니다.</p>`; }
+    else if (at === 'ghost') st.innerHTML = g.slots ? `<h3>유령 상인 <small>보유 ${G(g.G)}${g.freeRelic ? ` · 유물 무료 ${g.freeRelic}회` : ''}</small><button class="hBtn" data-a="greroll" ${g.ghostRerolls && g.G >= g.ghostRerollCost() ? '' : 'disabled'}>${g.ghostRerolls ? `다시 굴리기 (−${G(g.ghostRerollCost())})&nbsp; 남은 ${g.ghostRerolls}회` : '다시 굴리기 (남은 0회)'}</button></h3>${g.slots.map((c, i) => ware(c, 'buy', i, g.price(c))).join('')}<p class="dim">이번 스테이지 동안만 머뭅니다. 장비는 사면 바로 바닥에 놓입니다.</p>`
       : '<h3>유령 상인</h3><p class="dim">유령 상인은 3, 6, 9…스테이지에 나타납니다.</p>';
     if (stWas && !st.hidden) pop(st);
   }
@@ -183,7 +183,7 @@ function render() {
       if (b && optFx.cls === 'smash') { const ul = gi.querySelector('.gOpts'); ul.classList.remove('jolt'); void ul.offsetWidth; ul.classList.add('jolt'); setTimeout(() => ul.classList.remove('jolt'), 400); }   // 대성공: the list jolts as the slot lands
       optFx = null; }
     $('pANote').innerHTML = it?.mustEnchant ? '<p class="warn">보관함에서 꺼낸 아이템: 한 번 부여해야 상납할 수 있습니다</p>' : it ? `<p class="dim">다 되면 ${view.classList.contains('touch') ? '' : 'F로 '}들어 상납 창구나 보관 선반으로</p>` : '';
-    const act = gi.querySelector('.gAct'), ah = `<button data-a="enchant" ${it && g.canEnchant() && called ? '' : 'disabled'}>${it && g.maxed(it) ? '더 오를 수 없음' : '부여'}</button>`;
+    const act = gi.querySelector('.gAct'), ah = `<button data-a="enchant" ${it && g.canEnchant() && called ? '' : 'disabled'}>${it && g.maxed(it) ? '더 오를 수 없음' : '마법 부여'}</button>`;
     if (act.was !== ah) act.innerHTML = act.was = ah;   // kept while it stays the same: a new button under a finger would lose the tap
     if (called && !wasCalled) pop(gi); wasCalled = called;
   }
@@ -299,7 +299,7 @@ function tutStep() {   // [lesson, text, what to point at, the flag its 다음 b
     if (!tut.moved) return [1, touch ? '화면을 누른 채 <b>드래그</b>하면 걷습니다. 화면 아래쪽 바닥을 <b>터치</b>해도 그곳으로 걸어갑니다.' : '<b>WASD</b>로 걷거나 바닥을 <b>클릭</b>해 걸어가세요.'];
     if (held?.n) return at === 'statue' ? [3, '<b>상납하기</b>를 눌러 장비를 바치세요. 확정하기 전에는 다시 꺼낼 수 있습니다.'] : [3, `${out}장비를 <b>상납 창구</b>로 가져가 ${key} 여세요.`, 'statue'];
     if (held) return [2, `${out}장비를 든 채 <b>부여 제단</b>으로 가서 ${key} 올리세요. 제단을 바로 눌러도 됩니다.`, 'altar'];
-    if (a && !a.n) return at === 'altar' ? [2, '<b>부여</b>를 누르세요. 첫 부여는 반드시 성공하고, 옵션이 붙어 값이 오릅니다.'] : [2, `${out}<b>부여 제단</b>으로 가서 ${key} 여세요.`, 'altar'];
+    if (a && !a.n) return at === 'altar' ? [2, '<b>마법 부여</b>를 누르세요. 첫 부여는 반드시 성공하고, 옵션이 붙어 값이 오릅니다.'] : [2, `${out}<b>부여 제단</b>으로 가서 ${key} 여세요.`, 'altar'];
     if (a && !tut.risk) return [2, '맨 위 막대가 <b>다음 부여의 확률</b>입니다. 실패하면 옵션의 티어가 내려가고, 부여할수록 쌓이는 <b>파괴</b>에 걸리면 장비가 사라집니다.', 'altar', 'risk'];
     if (a) return [2, `장비 3개로 ${G(g.target)}를 채워야 하니 하나에 <b>${G(g.target / 3)}</b>쯤이 목표입니다. 충분하면 ${out}제단 앞에서 ${touch ? key : '<b>F</b>로'} 드세요.`, 'altar'];
     if (rest.length) return g.pile.length || tut.risk ? [3, `${out}남은 장비도 똑같이 <b>줍고, 부여하고, 상납</b>하세요. 지금 ${G(g.total())} / ${G(g.target)}입니다.`, rest[0].id]

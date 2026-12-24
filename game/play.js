@@ -7,6 +7,7 @@ const sfx = n => window.sfx?.(n);
 const room = window.room, S = room.state, $ = id => document.getElementById(id), view = $('view');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
 const G = n => room.kr(Math.round(n)) + 'G', pct = x => Math.round(x * 100) + '%';
+const purse = () => `<span class="purse">보유 <b style="--n:${G(g.G).length}">${G(g.G)}</b></span>`;   // what is in hand, where it is spent
 // 대성공: the seconds left in its window (its own segment of the odds bar); a ticker counts down and redraws when the window closes
 const critLabel = () => `대성공! ${Math.max(0, (g.critUntil - g.clock()) / 1000).toFixed(1)}초`;
 let critTick = 0;
@@ -160,8 +161,8 @@ function render() {
       <div class="inv" data-z="drawer">${Array.from({length: Math.max(10, Math.ceil(drawer.length / 5) * 5)}, (_, i) => cell(drawer[i], 'drawer', i)).join('')}</div>
       <p class="dim">끌어서 슬롯에 넣어야 쓰입니다</p>`; }
     else if (at === 'statue') st.innerHTML = pileHtml;
-    else if (at === 'door') { const p = g.jailCost(); st.innerHTML = `<h3>간수 <small>문 너머 · 보유 ${G(g.G)}</small><button class="hBtn" data-a="jreroll" ${g.jailRerolls && g.G >= g.jailRerollCost() ? '' : 'disabled'}>다시 굴리기 (−${G(g.jailRerollCost())})&nbsp; 남은 ${g.jailRerolls}회</button></h3>${g.jail.map((c, i) => ware(c, 'jbuy', i, p)).join('')}<p class="dim">문 너머 보이지 않는 곳에서 간수가 몰래 들여온 소모품. 스테이지마다 바뀝니다.</p>`; }
-    else if (at === 'ghost') st.innerHTML = g.slots ? `<h3>유령 상인 <small>보유 ${G(g.G)}${g.freeRelic ? ` · 유물 무료 ${g.freeRelic}회` : ''}</small><button class="hBtn" data-a="greroll" ${g.ghostRerolls && g.G >= g.ghostRerollCost() ? '' : 'disabled'}>${g.ghostRerolls ? `다시 굴리기 (−${G(g.ghostRerollCost())})&nbsp; 남은 ${g.ghostRerolls}회` : '다시 굴리기 (남은 0회)'}</button></h3>${g.slots.map((c, i) => ware(c, 'buy', i, g.price(c))).join('')}<p class="dim">이번 스테이지 동안만 머뭅니다. 장비는 사면 바로 바닥에 놓입니다.</p>`
+    else if (at === 'door') { const p = g.jailCost(); st.innerHTML = `<h3>간수 <small>문 너머</small>${purse()}<button class="hBtn" data-a="jreroll" ${g.jailRerolls && g.G >= g.jailRerollCost() ? '' : 'disabled'}>다시 굴리기 (−${G(g.jailRerollCost())})&nbsp; 남은 ${g.jailRerolls}회</button></h3>${g.jail.map((c, i) => ware(c, 'jbuy', i, p)).join('')}<p class="dim">문 너머 보이지 않는 곳에서 간수가 몰래 들여온 소모품. 스테이지마다 바뀝니다.</p>`; }
+    else if (at === 'ghost') st.innerHTML = g.slots ? `<h3>유령 상인 ${purse()}${g.freeRelic ? `<small>유물 무료 ${g.freeRelic}회</small>` : ''}<button class="hBtn" data-a="greroll" ${g.ghostRerolls && g.G >= g.ghostRerollCost() ? '' : 'disabled'}>${g.ghostRerolls ? `다시 굴리기 (−${G(g.ghostRerollCost())})&nbsp; 남은 ${g.ghostRerolls}회` : '다시 굴리기 (남은 0회)'}</button></h3>${g.slots.map((c, i) => ware(c, 'buy', i, g.price(c))).join('')}<p class="dim">이번 스테이지 동안만 머뭅니다. 장비는 사면 바로 바닥에 놓입니다.</p>`
       : '<h3>유령 상인</h3><p class="dim">유령 상인은 3, 6, 9…스테이지에 나타납니다.</p>';
     if (stWas && !st.hidden) pop(st);
   }
@@ -271,7 +272,7 @@ function modal() {
     <p>나는 끊임없이 회귀한다.</p><div class="mAct"><button data-a="begin">시&nbsp; 작</button></div>`;
   else if (g.phase === 'rev') h = `<h2>계시 <small>스테이지 ${g.stage}</small></h2>
     <div class="cards">${g.offers.map(n => `<button class="card ${GRADE[REV[n][0]]}" data-a="rev" data-n="${esc(n)}"><span class="cH"><b>${esc(revName(n))}</b><small class="gw ${GRADE[REV[n][0]]}">${REV[n][0]}</small></span>${revNum(n)}<span>${esc(REV[n][3])}</span><small>보유 ${g.rev[n] || 0}${REV[n][2] < 99 ? ' / ' + REV[n][2] : ''}</small></button>`).join('')}</div>
-    <div class="mAct"><button data-a="reroll" ${g.rerolls && g.G >= .05 * g.baseTarget * g.tmult ? '' : 'disabled'}><span>다시 굴리기 (−${G(.05 * g.baseTarget * g.tmult)})&nbsp; <small>${g.rerolls} 회 남음</small></span></button><button data-a="skip">건너뛰기 (+${G(.05 * g.baseTarget * g.tmult)})</button></div>`;
+    <div class="mAct"><button data-a="reroll" ${g.rerolls && g.G >= .05 * g.baseTarget * g.tmult ? '' : 'disabled'}><span>다시 굴리기 (−${G(.05 * g.baseTarget * g.tmult)})&nbsp; <small>${g.rerolls} 회 남음</small></span></button><button data-a="skip">건너뛰기 (+${G(.05 * g.baseTarget * g.tmult)})</button>${purse()}</div>`;
   else if (g.phase === 'over' && overAt && !$('roll')) h = `<div class="score"><p>스테이지 <b>${g.stage}</b> / 20</p><p>바친 합계 <b>${G(g.total())}</b> / 목표 ${G(g.target)}</p><p>풀린 봉인 <b>${g.stage - 1}</b> / 20</p></div><div class="mAct"><button data-a="again">다시 하기</button></div>`;
   else if (g.phase === 'win') h = `<h2>해방!</h2><p>봉인 20개가 모두 풀렸습니다. 남은 G ${G(g.G)}.</p><div class="mAct"><button data-a="again">다시 하기</button></div>`;
   m.classList.toggle('bare', !intro && g.phase === 'rev'); m.classList.toggle('end', !intro && g.phase === 'over');   // revelations: cards and buttons stand on the room, no box
@@ -395,7 +396,7 @@ addEventListener('pointermove', e => {
   tip.style.left = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 4) + 'px'; tip.style.top = Math.min(e.clientY + 16, innerHeight - tip.offsetHeight - 4) + 'px';
 });
 // numbers: when one changes it counts up (or down) to its new value, stretched tall while counting, then squashes as it lands (steps, like the panels)
-const NUM_SEL = '.hs>b,#pAVal b,.ptot>b,#gRisk,.astat b,.irow>i,#pModal .score b,#pModal h2 small', NUM = {}, NUM_MS = 800, NUM_RX = /\d[\d,]*(?:\.\d+)?/;
+const NUM_SEL = '.hs>b,#pAVal b,.ptot>b,#gRisk,.astat b,.irow>i,#pModal .score b,#pModal h2 small,.purse b', NUM = {}, NUM_MS = 800, NUM_RX = /\d[\d,]*(?:\.\d+)?/;
 const numNode = el => { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); for (let n; (n = w.nextNode());) if (/\d/.test(n.data)) return n; };
 const SQ = [[0, 1, 1], [.15, .9, 1.14], [.55, .92, 1.12], [.68, 1.28, .76], [.82, .94, 1.08], [.92, 1.03, .97], [1, 1, 1]];
 const sq = t => { let i = 1; while (i < SQ.length - 1 && SQ[i][0] < t) i++; const [a, ax, ay] = SQ[i - 1], [b, bx, by] = SQ[i], k = Math.min(1, (t - a) / (b - a || 1)); return [ax + (bx - ax) * k, ay + (by - ay) * k]; };

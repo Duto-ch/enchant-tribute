@@ -1998,7 +1998,7 @@ function setFloor(list) {
 function updateThrows(dt) {
   mouthFlash = Math.max(0, mouthFlash - dt * 2.5);
   for (const [id, o] of floorItems) {
-    if (id === carried) { o.s.visible = hero.visible; o.s.material.rotation = 0; o.s.position.set(hero.position.x, hero.position.y + (1.9 / 2.6 + (rtd.c.run && !reduce && runStep() % 2 ? 2 / 40 : 0)) * hero.scale.y, hero.position.z + .05); continue; }
+    if (id === carried) { o.s.visible = hero.visible; o.s.material.rotation = 0; o.s.position.set(hero.position.x, hero.position.y + (1.9 / 2.6 + (rtd.c.run && !reduce && runStep() % 2 ? 1 / 40 : 0)) * hero.scale.y, hero.position.z + .05); continue; }
     if (o.b >= 1) { o.s.position.y = o.s.scale.y / 2; continue; }   // stands on the floor at any size
     if (o.d > 0) { o.d -= dt; continue; }
     if (!o.launched) { o.launched = true; o.s.visible = true; sfx('toss'); if (!o.from) mouthFlash = 1; }

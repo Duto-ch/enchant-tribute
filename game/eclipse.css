@@ -18,6 +18,7 @@ linear-gradient(#220812 0 0) 3px calc(var(--ht) + 12px)/calc(100% - 6px) calc(10
 :is(#pModal:not(.bare),#pStation:not(.pile),#pStation .tBox,#pGuide,#menu){padding:0 4px}
 .gp h3,#pStation>h3:first-child,#pStation .tSum h3{color:var(--ink);padding-bottom:8px;border-bottom:2px solid;border-image:linear-gradient(90deg,#ff9a55,#8a2530 40%,#5a162800) 1}
 #pStation h3{font-size:24px}#pStation h3 small{font-size:16px;color:var(--dim)}
+.purse{font-size:16px;color:var(--dim);white-space:nowrap}.purse b{display:inline-block;margin-left:4px;font-size:min(32px,480px / var(--n));line-height:1;font-weight:400;color:var(--gold);vertical-align:-4px;transform-origin:0 100%}#pStation h3>.purse{margin-left:12px}#pModal .mAct>.purse{order:-1;flex:1 0 100%;text-align:center}#pModal .mAct>.purse b{transform-origin:50% 100%}
 /* ---- buttons */
 :is(.gAct button,.mAct button,.hBtn,#tAct,#menuB,#act:not(:has(span+span)),#act span,#pStation [data-a=confirm],#menu button){border:3px solid transparent;box-shadow:none;clip-path:var(--notch);color:var(--ink);background:linear-gradient(#7c1730 50%,#64102a 0) padding-box,linear-gradient(#d9604a,#8a2530 55%,#57121f) border-box;text-shadow:0 2px 0 #2a0509}
 :is(.gAct button,.mAct button,.hBtn,#tAct,#menuB,#act:not(:has(span+span)),#act span,#pStation [data-a=confirm],#menu button):hover:not(:disabled){background:linear-gradient(#982040 50%,#7c1636 0) padding-box,linear-gradient(#ff8a5a,#b5383f 55%,#6e1226) border-box}
@@ -102,6 +103,7 @@ button:focus-visible{outline:2px dashed #ffe9cc;outline-offset:-6px}
 #view.modal #gCons{visibility:hidden}#view.port #pModal.bare .mAct{flex-direction:row;gap:12px;width:min(420px,100%);margin:0 auto}#view.port #pModal.bare .mAct button{flex:3 1 0;padding:4px 6px;white-space:normal;text-wrap:balance}#view.port #pModal.bare .mAct button:nth-child(2){flex-grow:2}
 #view.port #pModal.bare .cards{gap:8px}#view.port #pModal.bare .card{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:10px 18px}
 #view.port #pModal.bare .card>.cH{grid-area:1/1/2/3}#view.port #pModal.bare .card>small{grid-area:1/1/2/3;justify-self:end;align-self:start}#view.port #pModal.bare .card>strong{min-width:96px;font-size:40px}#view.port #pModal.bare .card:not(:has(>strong))>span:not(.cH){grid-column:1/3}
+@container (max-height:720px){#view.port #pModal.bare h2 small{display:inline;margin-left:6px}#view.port #pModal.bare .card{gap:2px 10px}#view.port #pModal.bare .card>.cH{padding-bottom:4px}#view.port #pModal.bare .card>strong{font-size:32px;min-width:72px}#view.port #pModal.bare .cards{gap:2px;margin-bottom:6px}#view.port #pModal.bare .mAct{row-gap:4px}#view.port #pModal.bare .purse b{font-size:min(24px,400px / var(--n));vertical-align:-2px}}   /* a short phone (address bar showing): the buttons stay in view under the balance */
 #view.port .aName,#view.port .aGoal .gMeter,#view.port .aGoal small:not(.aPct),#view:not(.port) .aPct span{display:none}
 #view.port #pAVal{display:flex;align-items:baseline;justify-content:center;gap:12px}#view.port #pAVal .val{font-size:min(36px,520px / var(--n))}
 @container (min-height:640px) and (orientation:portrait){
@@ -118,6 +120,7 @@ linear-gradient(#220812 0 0) 3px calc(var(--ht) + 12px)/calc(100% - 6px) calc(10
 @container (max-width:360px){#view.port #pRate{top:48px}#view.port.close:has(#pRate:not([hidden])) #pGuide{top:84px}#view.port #gItem .gOpts li:has(>button){padding:0}}
 /* a phone on its side: windows stand at the right, full height, the station left of them; the stage panel drops its target line */
 @container (max-height:499px) and (min-width:480px){
+.purse b{font-size:min(24px,400px / var(--n));vertical-align:-2px}#pModal .mAct>.purse{flex:none;align-self:center}
 #hMain>:is(.gGoal,#gTarget){display:none}#pLog{font-size:18px}
 #act.back{left:12px!important;top:8px!important;bottom:auto!important;transform:none}
 #view.close #gBar{inset:0}#pStation{--side:right;position:absolute;right:12px;top:0;bottom:8px;width:min(46%,400px);max-height:none;height:max-content;margin:auto 0;max-height:calc(100% - 12px)}

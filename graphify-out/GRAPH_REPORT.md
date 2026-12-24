@@ -1,7 +1,7 @@
 # Graph Report - enchant-tribute  (2026-12-24)
 
 ## Corpus Check
-- 55 files · ~91,041 words
+- 55 files · ~91,142 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 5 file(s) not represented in the graph (top: (none) 3, .orig 1, .wasm 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 277,964 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `e562c7ab`
+- Built from commit: `a1f30988`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 

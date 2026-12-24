@@ -1122,6 +1122,7 @@ seed = 590438142;
 // spiked ceiling (moves with stage)
 const ceil = new THREE.Group(); scene.add(ceil);
 const slab = box(W, 4, D, mat(ironTex, {color: 0x55505c}), [0, 2, 0], ceil); slab.castShadow = false;   // a thick block, grown upward: the underside stays put   // darker: the ceiling sits in shadow
+for (const sd of [-1, 1]) box(.04, 4, D, new THREE.MeshBasicMaterial({color: 0x000000}), [sd * (W / 2 - .02), 2, D], ceil).castShadow = false;   // along the side walls it runs on past the front, as they do: no cut-off end when the view moves sideways
 seed = 1791530978;
 const spikes = [];
 for (let x = -W / 2 + .6; x < W / 2; x += 1.1) for (let z = -D / 2 + .6; z < D / 2; z += 1.1) if (Math.abs(x) > 1.05 || Math.abs(z - .4) > 1.05) spikes.push([x, z]);   // fewer, bigger spikes

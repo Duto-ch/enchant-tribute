@@ -1,6 +1,6 @@
 const {chromium} = require('playwright');
 const SP = require('path').join(__dirname, 'out') + '/'; require('fs').mkdirSync(SP, {recursive: true});
-const W = {altar: [0, 1, .4], statue: [4.1, 1.2, -4.6], shelf: [-5.7, 1.5, -.8], bench: [5.2, 1, .9], door: [0, 2, -4.8], relic: [-3.9, 1.5, -4.7], ghost: null};   // the merchant wanders: her spot is read live
+const W = {altar: [0, 1, .4], statue: [0, 1.2, -4.6], shelf: [-5.7, 1.5, -.8], bench: [5.2, 1, .9], door: [3.9, 2, -4.8], relic: [-3.9, 1.5, -4.7], ghost: null};   // the merchant wanders: her spot is read live
 (async () => {
   const b = await chromium.launch({args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader']});
   const errs = [];

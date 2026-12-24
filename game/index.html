@@ -486,8 +486,8 @@ const arch = (r, w, n, m, [x, y, z], d, parent) => { for (let i = 0; i < n; i++)
 // soft fill high up along the back and side walls, so their upper half is not lost in the dark (the candles sit low)
 const dimL = [];   // the room's faint fill lights; a 대성공 borrows them (updateCrit)
 for (const [x, z] of [[-3, -D / 2 + 2], [3, -D / 2 + 2], [-W / 2 + 2, -.5], [W / 2 - 2, -.5]]) { const l = new THREE.PointLight(0xa86a70, 1.8, 8, 2); l.position.set(x, 5.6, z); room.add(l); dimL.push(l); }
-// a red light over the sealed door; dimmer in close-ups and behind windows (redK)
-const redL = new THREE.PointLight(0xff6034, 62, 16, 1.7); redL.position.set(0, 3.6, -3.3); room.add(redL); let redK = 1;
+// a red light between the tribute window and the sealed door; dimmer in close-ups and behind windows (redK)
+const redL = new THREE.PointLight(0xff6034, 62, 16, 1.7); redL.position.set(2, 3.6, -3.3); room.add(redL); let redK = 1;
 const updateRed = dt => { const on = !state.close && !view.classList.contains('modal') && !dead ? 1 : 0; redK += Math.sign(on - redK) * Math.min(Math.abs(on - redK), dt * 3); redL.intensity = 34 + 28 * redK; };
 
 // candles & flames
@@ -611,8 +611,8 @@ function setFace(f) { if (f === face) return; face = f; if (rtd.c) hero.center.x
 // collision: footprints of the big furniture on the floor, grown by the character's radius (.25). rects [x0, z0, x1, z1], circles [x, z, r]
 const BLOCK_R = [
   [-1.15, -.45, 1.15, 1.25],                       // altar
-  [2.55, -5, 5.65, -3.96],                          // tribute window (1.3x)
-  [2.44, -4.2, 3.56, -3.09], [4.72, -4.2, 5.78, -3.02], [4.5, -3.3, 5.4, -2.4],   // crates
+  [-1.55, -5, 1.55, -3.96],                         // tribute window (1.3x)
+  [-2.75, -5, -1.55, -3.95], [1.4, -5, 2.4, -4.05],   // crates
   [-5.3, -5, -2.5, -4.12],                          // relic cabinet
   [-6, -2.5, -5.2, .9],                             // storage shelf
   [4.45, -.35, 6, 2.15],                            // workbench
@@ -814,7 +814,7 @@ Promise.all([fetch('rtd/chars.json').then(r => r.json()), loadImg('rtd/body.png'
 }).catch(() => { $('char').innerHTML = '<option>캐릭터를 못 불러옴</option>'; });
 
 // door with 20 seals
-const door = new THREE.Group(); door.position.set(0, 0, -D / 2 + .12); door.scale.setScalar(.85); room.add(door);   // a little smaller than built (all its parts scale with the group)
+const DX = 3.9, door = new THREE.Group(); door.position.set(DX, 0, -D / 2 + .12); door.scale.setScalar(.85); room.add(door);   // a little smaller than built (all its parts scale with the group)
 const ironM = mat(ironTex);
 const DR = 1.25, DY = 2.35, leafM = tinted(woodTex, .5, .5, .56);   // half the opening's width, where its arch springs from
 for (let i = 0; i < 8; i++) { const x = (i - 3.5) * DR / 4, h = DY + Math.sqrt(DR * DR - (Math.abs(x) - DR / 8) ** 2); box(DR / 4 - .012, h, .2 - (i % 2) * .03, leafM, [x, h / 2, 0], door); }
@@ -838,7 +838,7 @@ box(.36, .62, .6, stoneM, [0, DY + DR + .24, 0], door); box(3.5, .1, .62, stoneM
   // profile, bottom to top: [bottom, height, depth from the wall, tint] — a dark protruding foot, the face, a shadowed bead, a deep light cap and a thin top lip, so each step catches the light differently
   const PROF = [[0, .08, .17, 0x6a6474], [.08, .26, .1, 0x8a8296], [.34, .04, .13, 0x6e6878], [.38, .06, .19, 0xa69eb0], [.44, .03, .12, 0x928aa0]].map(([y, h, d, color]) => [y, h, d, mat(stoneTex, {color})]);
   const run = (x0, x1, z0) => { const L = x1 - x0, c = (x0 + x1) / 2; for (const [y, h, d, m] of PROF) box(L, h, d, m, [c, y + h / 2, z0 + d / 2]); };
-  run(-W / 2, -1.48, -D / 2); run(1.48, W / 2, -D / 2);
+  run(-W / 2, DX - 1.48, -D / 2); run(DX + 1.48, W / 2, -D / 2);
   for (const s of [-1, 1]) for (const [y, h, d, m] of PROF) box(d, h, D, m, [s * (W / 2 - d / 2), y + h / 2, 0]);
 }
 const seals = [];
@@ -860,10 +860,10 @@ for (let i = 0; i < 20; i++) {
   const a = i / 20 * Math.PI * 2, s = new THREE.Mesh(new THREE.BoxGeometry(.08, .08, .05), m);
   s.position.set(Math.sin(a) * .38, 1.25 + Math.cos(a) * .38, .15); s.rotation.z = -a; seals.push(m);
 }
-candle(-1.9, 0, -D / 2 + .5, 4); candle(1.9, 0, -D / 2 + .5, 4);
+candle(-2.1, 1.06, -4.47, 4); candle(1.9, .5, -4.6, 4);
 
 // tribute statue
-const statue = new THREE.Group(); statue.position.set(4.1, 0, -D / 2 + .4); statue.rotation.y = 0; statue.scale.setScalar(1.3); room.add(statue);   // the tribute window, built at 1 and shown 1.3x larger
+const statue = new THREE.Group(); statue.position.set(0, 0, -D / 2 + .4); statue.rotation.y = 0; statue.scale.setScalar(1.3); room.add(statue);   // the tribute window, built at 1 and shown 1.3x larger
 // tribute window: a barred teller's booth set into stone
 box(2.0, 1.06, .6, stoneM, [0, .53, 0], statue); box(2.16, .16, .74, paleM, [0, .08, .02], statue);
 for (const x of [-.78, .78]) box(.44, 1.5, .5, stoneM, [x, 1.8, -.05], statue);
@@ -871,11 +871,9 @@ box(2.0, .3, .5, stoneM, [0, 2.6, -.05], statue);
 arch(.56, .26, 9, paleM, [0, 1.76, .18], .16, statue); box(.24, .34, .26, brassM, [0, 2.46, .24], statue);   // the window's arch and its keystone
 for (const s of [-1, 1]) {
   box(.24, .56, .14, paleM, [s * .69, 1.46, .2], statue); box(.34, .1, .24, stoneM, [s * .7, 1.78, .22], statue);   // jambs, imposts
-  box(1.36, .13, .84, darkM, [s * .56, 2.96, .06], statue).rotation.z = -s * .5; box(1.3, .07, .9, wM, [s * .56, 3.05, .06], statue).rotation.z = -s * .5;   // gable roof
   box(.16, .3, .36, paleM, [s * .72, .94, .42], statue);   // brackets under the counter
 }
-box(1.2, .3, .4, stoneM, [0, 2.86, -.05], statue); box(.7, .24, .4, stoneM, [0, 3.1, -.05], statue);
-box(.2, .2, .06, glowM(0x8a5a14), [0, 2.9, .19], statue).rotation.z = Math.PI / 4;   // a brass diamond in the gable
+box(2.16, .14, .66, paleM, [0, 2.82, -.02], statue);   // a flat cornice
 { // a lantern on an iron arm
   box(.4, .05, .05, ironM, [-1.14, 2.36, .3], statue); box(.03, .16, .03, ironM, [-1.26, 2.27, .3], statue);
   box(.22, .05, .22, steelM, [-1.26, 2.18, .3], statue); box(.13, .2, .13, glowM(0xff8a30), [-1.26, 2.06, .3], statue); box(.22, .05, .22, steelM, [-1.26, 1.94, .3], statue);
@@ -890,7 +888,7 @@ const mouth = box(.5, .03, .14, glowM(0xff5020), [0, 1.165, .4], statue);
 box(1.14, .24, .06, brassM, [0, .62, .29], statue); box(1.04, .14, .05, holeM, [0, .62, .31], statue);   // the gauge's frame
 const gauge = box(1, .1, .06, glowM(0xffc040), [0, .62, .33], statue);
 const statueL = new THREE.PointLight(0xff6a30, 4, 4, 2); statueL.position.set(0, 1.7, .6); statue.add(statueL);
-// wooden crates in front of the tribute window
+// wooden crates on both sides of the tribute window, a candle on each
 {
   const crateM = mat(woodTex), rimM = mat(woodTex, {color: 0x7a6658});
   const crate = (x, z, s, ry, y = 0) => {
@@ -901,8 +899,8 @@ const statueL = new THREE.PointLight(0xff6a30, 4, 4, 2); statueL.position.set(0,
     for (const y2 of [e / 2, s - e / 2]) for (const sd of [-1, 1]) { box(s + .02, e, e, rimM, [0, y2, sd * h], g); box(e, e, s + .02, rimM, [sd * h, y2, 0], g); }
     const br = box(e * .8, s * 1.3, e * .6, rimM, [0, h, h + .01], g); br.rotation.z = Math.PI / 4;
   };
-  crate(3.0, -3.65, .62, .2); crate(3.05, -3.62, .44, -.25, .62);
-  crate(5.25, -3.55, .56, -.15); crate(4.95, -2.85, .4, .5);
+  crate(-2.15, -4.5, .62, .2); crate(-2.1, -4.47, .44, -.25, .62);
+  crate(1.9, -4.6, .5, -.15);
 }
 
 // storage shelf (6 slots)
@@ -1086,7 +1084,7 @@ function updateRat(dt) {
 seed = 590438142;
   for (let i = 0; i < 34; i++) {
     const side = i % 4; let x, z;
-    if (side === 0) { x = (rnd() - .5) * (W - 1.2); if (Math.abs(x) < 1.7) x = (x < 0 ? -1 : 1) * (1.7 + rnd() * .5); z = -D / 2 + .25 + rnd() * .4; }
+    if (side === 0) { x = (rnd() - .5) * (W - 1.2); if (Math.abs(x - 3.9) < 1.7) x = 3.9 + (x < 3.9 ? -1 : 1) * (1.7 + rnd() * .5); z = -D / 2 + .25 + rnd() * .4; }
     else if (side === 1) { x = -W / 2 + .25 + rnd() * .4; z = (rnd() - .5) * (D - 1); }
     else if (side === 2) { x = W / 2 - .25 - rnd() * .4; z = (rnd() - .5) * (D - 1); }
     else { x = (rnd() - .5) * (W - 2); z = (rnd() - .5) * (D - 2); if (Math.abs(x) < 1.3 && z > -.6 && z < 1.4) x = (x < 0 ? -1 : 1) * (1.4 + rnd() * .8); }
@@ -1123,7 +1121,7 @@ seed = 590438142;
 
 // spiked ceiling (moves with stage)
 const ceil = new THREE.Group(); scene.add(ceil);
-const slab = box(W, 1.6, D, mat(ironTex, {color: 0x55505c}), [0, .8, 0], ceil); slab.castShadow = false;   // 4x thicker, grown upward: the underside stays put   // darker: the ceiling sits in shadow
+const slab = box(W, 4, D, mat(ironTex, {color: 0x55505c}), [0, 2, 0], ceil); slab.castShadow = false;   // a thick block, grown upward: the underside stays put   // darker: the ceiling sits in shadow
 seed = 1791530978;
 const spikes = [];
 for (let x = -W / 2 + .6; x < W / 2; x += 1.1) for (let z = -D / 2 + .6; z < D / 2; z += 1.1) if (Math.abs(x) > 1.05 || Math.abs(z - .4) > 1.05) spikes.push([x, z]);   // fewer, bigger spikes
@@ -1493,8 +1491,8 @@ const ceilY = s => 6.4;   // fixed height, a little above its old stage-1 place 
 const ST = [
   {id: 'altar', name: '부여 제단', at: () => [0, 1.95, .4], look: [0, 1.1, .4], info: '아이템을 올려 마법을 부여합니다. 제단 불꽃과 룬의 색이 이 아이템에 쌓인 파괴 확률입니다(초록 → 노랑 → 빨강). 아래 "파괴 확률" 슬라이더로 바꿔 보세요.'},
   {id: 'ceiling', name: '가시 천장', at: () => [-2.2, ceilY(state.stage) - .9, -1.5], look: [0, ceilY(1) + .2, -.6], info: '목표액을 못 채우면 그 자리에서 바로 떨어집니다. 가운데 투하구에서 스테이지마다 아이템 3개가 사슬에 매달려 내려옵니다.'},
-  {id: 'door', name: '봉인된 문', at: () => [0, 3.75, -D / 2 + .2], look: [0, 2.2, -D / 2], info: '봉인 20개. 상납에 성공할 때마다 하나씩 풀립니다. 봉인이 3개 풀릴 때마다 방의 마력이 올라 새 옵션의 티어 구간이 올라갑니다. 모두 풀리면 해방. 문 너머 보이지 않는 곳에서 간수가 매 스테이지 소모품 3개를 몰래 들여와 팝니다.'},
-  {id: 'statue', name: '상납 창구', at: () => [4.1, 4.6, -D / 2 + .4], look: [4.1, 2.2, -D / 2], info: '창구 투입구에 아이템을 넣어 상납합니다. 창구 아래 금빛 게이지가 이번 스테이지 목표액까지 남은 양입니다. 2스테이지부터 매 스테이지 시작 시 계시 세 개 중 하나를 내립니다.'},
+  {id: 'door', name: '봉인된 문', at: () => [3.9, 3.75, -D / 2 + .2], look: [3.9, 2.2, -D / 2], info: '봉인 20개. 상납에 성공할 때마다 하나씩 풀립니다. 봉인이 3개 풀릴 때마다 방의 마력이 올라 새 옵션의 티어 구간이 올라갑니다. 모두 풀리면 해방. 문 너머 보이지 않는 곳에서 간수가 매 스테이지 소모품 3개를 몰래 들여와 팝니다.'},
+  {id: 'statue', name: '상납 창구', at: () => [0, 4.1, -D / 2 + .4], look: [0, 2.2, -D / 2], info: '창구 투입구에 아이템을 넣어 상납합니다. 창구 아래 금빛 게이지가 이번 스테이지 목표액까지 남은 양입니다. 2스테이지부터 매 스테이지 시작 시 계시 세 개 중 하나를 내립니다.'},
   {id: 'shelf', name: '보관 선반', at: () => [-W / 2 + .4, 2.9, .5], look: [-W / 2, 1.7, -.8], info: '보관함 6칸. 상납하지 않은 완성 아이템을 둡니다. 같은 세트끼리는 빛줄기로 이어집니다. 보관 중인 세트는 방의 마력을 따라 함께 강해집니다(세트 공명, 제안 단계).'},
   {id: 'relic', name: '유물 진열장', at: () => [-3.9, 2.65, -D / 2 + .3], look: [-3.9, 1.2, -D / 2], info: '유리문 달린 진열장 8칸에 산 유물이 전시됩니다. 효과가 발동하면 그 유물이 반짝입니다.'},
   {id: 'ghost', name: '유령 상인', at: () => [ghost.position.x, 2.05, ghost.position.z], get look() { return [ghost.position.x, 1.6, ghost.position.z]; }, info: '3, 6, 9…스테이지에는 시작부터 유령 상인이 방 안을 떠돌다가, 말을 걸면 그 스테이지 동안 유물·장비·소모품을 팝니다. (지금은 확인용으로 1스테이지에도 나옵니다)'},
@@ -1687,7 +1685,7 @@ const setTouch = on => view.classList.toggle('touch', on);
 setTouch(matchMedia('(pointer: coarse)').matches);
 view.addEventListener('pointerdown', e => setTouch(e.pointerType === 'touch'), true);
 $('tAct').addEventListener('click', () => $('act').click());   // the prompt's own default: F when it offers that, else a close look
-const ring = ['debris', 'shelf', 'ghost', 'relic', 'door', 'statue', 'bench'];
+const ring = ['debris', 'shelf', 'ghost', 'relic', 'statue', 'door', 'bench'];
 addEventListener('keydown', e => {
   if (state.mode !== 'fp' || e.target.tagName === 'INPUT') return;
   const cur = ring.indexOf(state.sel); let id = null;
@@ -1703,8 +1701,8 @@ addEventListener('keydown', e => {
 // computed so the box fits the part of the view the info panel and the bottom UI leave free, on any screen shape.
 const CU = {
   altar: {near: [0, .4], r: 1.75, dir: [0, 1.15, 2.6], box: [[-.95, 0, -.3], [.95, 2.45, 1.1]], centre: true, top: [[-.95, .9, -.3], [.95, 2.45, 1.1]]},   // up to the sword tip; screen centre, UI floats over it; top: slab and item only, framed above the option panel
-  door: {near: [0, -4.4], r: 1.4, dir: [0, .2, 3.7], box: [[-1.5, 0, -5], [1.5, 3.55, -4.6]]},
-  statue: {near: [4.1, -3.7], r: 1.5, dir: [0, .3, 3.25], box: [[2.75, 0, -5], [5.45, 4.3, -3.66]]},
+  door: {near: [3.9, -4.4], r: 1.4, dir: [0, .2, 3.7], box: [[2.4, 0, -5], [5.4, 3.55, -4.6]]},
+  statue: {near: [0, -3.7], r: 1.5, dir: [0, .3, 3.25], box: [[-1.65, 0, -5], [1.35, 3.8, -3.66]]},
   relic: {near: [-3.9, -4.4], r: 1.3, dir: [0, .45, 3.1], box: [[-5.05, 0, -4.99], [-2.75, 2.5, -4.37]]},
   ghost: {r: 1.3, get dir() { return [ghost.position.x > 0 ? -1.4 : 1.4, .5, 2.6]; }, get near() { return [ghost.position.x, ghost.position.z]; }, get box() { const x = ghost.position.x, z = ghost.position.z; return [[x - .6, .85, z - .4], [x + .6, 2.1, z + .4]]; }},   // follows the wandering merchant; she stands still while talked to
   shelf: {near: [-5.3, -.8], r: 1.5, dir: [3.4, .2, 0], box: [[-5.96, .66, -2.29], [-5.45, 2.95, .69]]},
@@ -1974,7 +1972,7 @@ resize(); apply(); setMode('dio'); requestAnimationFrame(frame);
 // hooks for the playable build (play.js): the room shows the game's state
 const CODE_SP = {melee: 'sword', ranged: 'sword', magic: 'sword', armor: 'helmet', helmet: 'helmet', boots: 'boots', ring: 'ring', necklace: 'ring'};
 // floor items: each new one is tossed out of the tribute window's slot and lands on the floor in front of it
-const floorItems = new Map(), THROW_FROM = new THREE.Vector3(4.1, 1.5, -4.05), ITEM_SZ = .825;
+const floorItems = new Map(), THROW_FROM = new THREE.Vector3(0, 1.5, -4.05), ITEM_SZ = .825;
 const SPOTS = [[3, -2.2], [4.5, -2], [3.7, -.7], [2.2, -.8], [1.5, -2.2], [2.9, .8], [3.4, 2.2], [1.9, 2]];   // about an item's width apart
 let mouthFlash = 0, carried = null;   // carried: id of the floor item the character holds
 const dropIds = new Set(), ALTAR_AT = new THREE.Vector3(0, 1.15, .4);   // items knocked off the altar: they fall from it to the floor in front

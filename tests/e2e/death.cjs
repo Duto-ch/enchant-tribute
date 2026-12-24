@@ -10,7 +10,7 @@ const SP = require('path').join(__dirname, 'out') + '/'; require('fs').mkdirSync
   await p.click('[data-a=begin]'); console.log('first run tutorial:', await p.waitForSelector('#pGuide:not([hidden])').then(() => true)); await p.waitForTimeout(2000);
   const at = (x, z) => p.evaluate(([x, z]) => { __d.hero.position.x = x; __d.hero.position.z = z; }, [x, z]);
   await p.evaluate(() => { game.floor = []; game.altar = null; dispatchEvent(new Event('room-sel')); });
-  await at(4.1, -3.9); await p.waitForTimeout(300); await p.keyboard.press('Space'); await p.waitForTimeout(1200);
+  await at(0, -3.9); await p.waitForTimeout(300); await p.keyboard.press('Space'); await p.waitForTimeout(1200);
   console.log('close before:', await p.evaluate(() => room.state.close));
   await p.evaluate(() => { let id = 900; for (const type in rules.TYPES) { const o = Object.keys(rules.TYPES[type][1])[0]; game.made.set(++id, {id, type, opts: {[o]: 5}, slots: 3, special: null, p: 0, n: 1, q: 1, roll: {[o]: 3}}); } });   // one enchanted item of each kind for the credits
   const t0 = Date.now();

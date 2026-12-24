@@ -27,7 +27,7 @@ const SP = require('path').join(__dirname, 'out') + '/'; require('fs').mkdirSync
   await p.click('#pStation [data-a=store]'); await p.click('#pStation [data-a=take]'); await p.waitForTimeout(800);
   await p.screenshot({path: SP + 'carry_shelf2.png'});
   await p.keyboard.press('Escape'); await p.waitForTimeout(1200);
-  await at(4.1, -3.9); await p.waitForTimeout(300); await log('at statue');
+  await at(0, -3.9); await p.waitForTimeout(300); await log('at statue');
   await p.keyboard.press('Space'); await p.waitForTimeout(1500); await log('statue UI');
   console.log('tribute btn disabled (mustEnchant):', await p.$eval('#pStation [data-a=tribute]', e => e.disabled));
   await p.keyboard.press('Escape'); await p.waitForTimeout(1200);
@@ -40,7 +40,7 @@ const SP = require('path').join(__dirname, 'out') + '/'; require('fs').mkdirSync
   const [ax, ay] = await p.evaluate(() => __d.scr(0, 1, .4)); await p.mouse.click(ax, ay);
   await p.waitForFunction(() => __d.state.close, null, {timeout: 6000}).catch(() => {}); await p.waitForTimeout(300); await log('clicked altar');
   await p.keyboard.press('Escape'); await p.waitForTimeout(1200); await p.keyboard.press('KeyF'); await p.waitForTimeout(200);
-  await at(4.1, -3.9); await p.waitForTimeout(300); await p.keyboard.press('Space'); await p.waitForTimeout(1500);
+  await at(0, -3.9); await p.waitForTimeout(300); await p.keyboard.press('Space'); await p.waitForTimeout(1500);
   await p.click('#pStation [data-a=tribute]'); await p.waitForTimeout(300); await log('tributed');
   console.log('confirm disabled while floor has items:', await p.$eval('#pStation [data-a=confirm]', e => e.disabled));
   await p.evaluate(() => { for (const x of [...game.floor]) { game.place(x.id); game.tribute(); } game.target = 1; dispatchEvent(new Event('room-sel')); });   // target 1: plain items no longer clear stage 1 by themselves, and this test is about the flow

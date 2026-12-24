@@ -25,13 +25,13 @@ const SP = require('path').join(__dirname, 'out') + '/'; require('fs').mkdirSync
     await go(0, 1.6); await press('Space'); await hint('^2/6 .*첫 부여는');
     await enchant(); await hint('^2/6 .*다음 부여의 확률'); await hit('[data-f=risk]'); await hint('^2/6 .*쯤이 목표');
     await leave(); await go(0, 1.6); await press('KeyF'); await hint('^3/6 .*상납 창구로 가져가');
-    await go(4.1, -3.7); await press('Space'); await hint('^3/6 .*상납하기'); await hit('#pStation [data-a=tribute]'); await hint('^3/6 .*남은 장비도');
+    await go(0, -3.7); await press('Space'); await hint('^3/6 .*상납하기'); await hit('#pStation [data-a=tribute]'); await hint('^3/6 .*남은 장비도');
     await leave(); await p.evaluate(() => { game.pile.push(...game.floor.splice(0)); dispatchEvent(new Event('room-sel')); }); await hint('^3/6 .*상납 창구를 여세요');
-    await go(4.1, -3.7); await press('Space'); await hint('^3/6 .*(모자랍니다|채웠습니다)');
+    await go(0, -3.7); await press('Space'); await hint('^3/6 .*(모자랍니다|채웠습니다)');
     await p.evaluate(() => { game.target = 1; dispatchEvent(new Event('room-sel')); }); await hint('^3/6 .*채웠습니다'); await hit('[data-a=confirm]');
     await hint('^4/6 '); await hit('[data-a=skip]');
     // no station answers until the camera is back from the window: wait for the door before Space
-    await hint('^5/6 .*간수가'); await go(0, -4.2); await p.waitForFunction(() => __d.state.near === 'door'); await press('Space'); await hint('^5/6 .*시약 탁자'); await leave();
+    await hint('^5/6 .*간수가'); await go(3.9, -4.2); await p.waitForFunction(() => __d.state.near === 'door'); await press('Space'); await hint('^5/6 .*시약 탁자'); await leave();
     await hint('^5/6 .*보관 선반'); await hit('[data-f=shelf]'); await p.waitForFunction(() => document.getElementById('pGuide').hidden);
     await p.evaluate(() => { game.stage = 3; game.slots = []; dispatchEvent(new Event('room-sel')); }); await hint('^6/6 .*유령 상인');
     await hit('[data-f=ghost]'); await hint('^6/6 .*여기까지'); await hit('[data-f=end]');

@@ -474,7 +474,7 @@ const proud = (wall, share, behind = []) => {   // share of the bricks; behind: 
     const d = .08 + z / share * .08, at = [X + 15 / 32 - w / 2, y + 7 / 32 - h / 2], g = new THREE.BoxGeometry(15 / 16, 7 / 16, d).translate(...at, d / 2), q = g.attributes.position, uv = g.attributes.uv, tint = [];
     for (let i = 0; i < 24; i++) {   // faces: 0-3 right, 4-7 left, 8-11 top, 12-15 underside, 16-19 front. The sides take the brick's outermost texels, half a texel in from the joint
       uv.setXY(i, (q.getX(i) + w / 2 - (i < 8 ? (i < 4 ? 1 : -1) / 32 : 0)) / w, (q.getY(i) + h / 2 - (i > 7 && i < 16 ? (i < 12 ? 1 : -1) / 32 : 0)) / h);
-      const k = i < 8 ? 3.4 : i < 12 ? 2.2 : i < 16 ? .6 : 1.45; tint.push(k, k, k);   // the lights hang close to the walls and leave the sides black: lifted here
+      const k = i < 8 ? 3.4 : i < 12 ? 2.2 : i < 16 ? .6 : 1; tint.push(k, k, k);   // the lights hang close to the walls and leave the sides black: lifted here
     }
     g.setAttribute('color', new THREE.Float32BufferAttribute(tint, 3)); out.push(g);
     under.push(new THREE.PlaneGeometry(15 / 16, 7 / 16).translate(at[0] + .05, at[1] - d, .006));   // the shadow it throws on the brick below

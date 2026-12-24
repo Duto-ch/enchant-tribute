@@ -13,6 +13,7 @@ const SP = require('path').join(__dirname, 'out') + '/'; require('fs').mkdirSync
   console.log('zoom', (await p.evaluate(() => __d.zoom)).toFixed(3));
   for (const [x, z, n] of [[0, 4.4, 'front'], [-3, -4.2, 'back'], [3, 2.5, 'right-front']]) {
     await p.evaluate(([x, z]) => { __d.hero.position.x = x; __d.hero.position.z = z; }, [x, z]); await p.waitForTimeout(1800);
+    for (let k = 0, was = ''; k < 12; k++) { const now = await p.evaluate(() => __d.ndc().map(v => (+v).toFixed(2)) + ''); if (now === was) break; was = now; await p.waitForTimeout(500); }   // on a slow machine the camera is still on its way
     console.log(n.padEnd(12), 'hero ndc', JSON.stringify(await p.evaluate(() => __d.ndc())), 'scale', (await p.evaluate(() => __d.hero.scale.y)).toFixed(3));
     await p.screenshot({path: `${SP}cam_${n}.png`});
   }

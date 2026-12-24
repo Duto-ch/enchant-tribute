@@ -1,17 +1,17 @@
-# Graph Report - enchant-tribute  (2026-12-23)
+# Graph Report - enchant-tribute  (2026-12-24)
 
 ## Corpus Check
-- 52 files · ~87,693 words
+- 53 files · ~89,679 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 5 file(s) not represented in the graph (top: (none) 3, .orig 1, .wasm 1)
 
 ## Summary
-- 635 nodes · 1276 edges · 44 communities (33 shown, 11 thin omitted)
+- 641 nodes · 1283 edges · 45 communities (33 shown, 12 thin omitted)
 - Extraction: 92% EXTRACTED · 7% INFERRED · 1% AMBIGUOUS · INFERRED: 88 edges (avg confidence: 0.86)
 - Token cost: 277,964 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `66f70147`
+- Built from commit: `9b2d8776`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -55,6 +55,7 @@
 - rules.js
 - Game
 - rules_check.mjs
+- early.mjs
 
 ## God Nodes (most connected - your core abstractions)
 1. `Game` - 74 edges
@@ -91,7 +92,7 @@
 - **관문 전용 '강' 등급 디버프** — docs_hard_mode_debuffs_관문_스테이지, docs_hard_mode_debuffs_연쇄_붕괴, docs_hard_mode_debuffs_정해진_손길, docs_hard_mode_debuffs_잠든_유물 [EXTRACTED 1.00]
 - **곱연산 가격 배수 묶음** — docs_relics_consumables_가산_곱연산_구분, docs_relics_consumables_유니크_옵션, docs_relics_consumables_세트_옵션, docs_relics_consumables_원소_숭배, docs_revelations_순수, docs_relics_consumables_순수의_결정, docs_relics_consumables_성장_유물, docs_revelations_증폭 [EXTRACTED 1.00]
 
-## Communities (44 total, 11 thin omitted)
+## Communities (45 total, 12 thin omitted)
 
 ### Community 0 - "하드 모드 디버프"
 Cohesion: 0.10
@@ -222,7 +223,7 @@ Cohesion: 0.27
 Nodes (4): Game, patch(), rng(), {chromium}
 
 ### Community 43 - "rules_check.mjs"
-Cohesion: 0.20
+Cohesion: 0.22
 Nodes (5): g, gs, h, it, reached
 
 ## Ambiguous Edges - Review These
@@ -249,14 +250,14 @@ Nodes (5): g, gs, h, it, reached
 
 ## Knowledge Gaps
 - **27 isolated node(s):** `rules`, `Set`, `pb_import 아이콘 가져오기`, `CloverPit`, `Forge Tax` (+22 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 178 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **11 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 182 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **12 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Game` connect `Game` to `Ench`, `game.rs`?**
-  _High betweenness centrality (0.052) - this node is a cross-community bridge._
+  _High betweenness centrality (0.051) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `유물 목록` (e.g. with `잠든 유물` and `상인 가격 규칙`) actually correct?**
   _`유물 목록` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `rules`, `Set`, `pb_import 아이콘 가져오기` to the rest of the system?**

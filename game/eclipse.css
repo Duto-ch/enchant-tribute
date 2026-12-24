@@ -148,7 +148,7 @@ var(--rim) 0 calc(var(--ht) + 12px)/3px calc(100% - var(--ht) - 24px) no-repeat 
 linear-gradient(#220812 0 0) 50% calc(var(--ht) + 3px)/calc(100% - 24px) calc(100% - var(--ht) - 6px) no-repeat border-box,
 linear-gradient(#220812 0 0) 3px calc(var(--ht) + 12px)/calc(100% - 6px) calc(100% - var(--ht) - 24px) no-repeat border-box}
 #gui > #gItem > #pAVal{left:20px}#gItem>.gOpts{right:20px;padding-top:26px}
-.aName,.aGoal{display:block}#pAVal .val{display:block;font-size:min(48px,600px / var(--n));margin:6px 0 10px;transform-origin:0 100%}.aGoal small{float:left;margin-top:6px}.aGoal .aPct{float:right;color:var(--ink)}
+.aName,.aGoal{display:block}#pAVal .val{display:block;font-size:min(48px,600px / var(--n));margin:6px 0 10px;text-align:right;transform-origin:100% 100%}.aGoal small{float:left;margin-top:6px}.aGoal .aPct{float:right;color:var(--ink)}
 #view:not(.port) #gItem>.gOpts{width:364px}#gCons .slots:has(>:nth-child(5)){grid-auto-columns:44px;gap:4px}#gCons .slots:has(>:nth-child(5)) .slot{width:44px;height:44px}#gCons .slots:has(>:nth-child(5)) .slot img{width:36px;height:36px}
 #gItem>.gHead{z-index:1;right:40px;top:106px;width:296px;margin:0;pointer-events:none}#gItem>.gHead>div:last-child{width:100%;text-align:right}
 #gItem>.gAct{left:50%;bottom:46px;width:min(460px,40%);margin-left:calc(min(460px,40%) / -2)}.gAct button{min-height:64px;font-size:32px}
@@ -165,7 +165,7 @@ linear-gradient(#220812 0 0) 3px calc(var(--ht) + 12px)/calc(100% - 6px) calc(10
 }
 @container (min-width:1200px) and (min-height:660px) and (orientation:landscape){
 #gui > #gItem > #pAVal,#view:not(.port) #gItem>.gOpts,.pile :is(.tSum,.tList){top:130px;width:400px}#gItem>.gHead{top:160px;width:360px}
-:is(#pAVal .val,.pile .ptot b){font-size:min(64px,720px / var(--n))}#pStation:not(.shop,.pile){width:480px}
+:is(#pAVal .val,.pile .ptot b){font-size:min(64px,720px / var(--n))}.aName{margin-top:8px;font-size:20px;line-height:22px}#pAVal .val{margin-top:-2px}.aGoal small{font-size:16px}.aGoal .aPct{font-size:18px}#pStation:not(.shop,.pile){width:480px}
 #gCons .slots:not(:has(>:nth-child(4))){grid-auto-columns:80px;gap:12px}#gCons .slots:not(:has(>:nth-child(4))) .slot{width:80px;height:80px}
 #pModal h2.logo{font-size:80px}
 }

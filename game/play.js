@@ -268,7 +268,7 @@ const revNum = n => { const t = REV[n][3], m = REV[n][0] !== '저주' && (t.matc
 function modal() {
   const m = $('pModal'); let h = '';
   if (intro) h = `<h2 class="logo">Enchant Prisoner</h2>
-    <p>나는 끊임없이 사망회귀한다.</p><div class="mAct"><button data-a="begin">시&nbsp; 작</button></div>`;
+    <p>나는 끊임없이 회귀한다.</p><div class="mAct"><button data-a="begin">시&nbsp; 작</button></div>`;
   else if (g.phase === 'rev') h = `<h2>계시 <small>스테이지 ${g.stage}</small></h2>
     <div class="cards">${g.offers.map(n => `<button class="card ${GRADE[REV[n][0]]}" data-a="rev" data-n="${esc(n)}"><span class="cH"><b>${esc(revName(n))}</b><small class="gw ${GRADE[REV[n][0]]}">${REV[n][0]}</small></span>${revNum(n)}<span>${esc(REV[n][3])}</span><small>보유 ${g.rev[n] || 0}${REV[n][2] < 99 ? ' / ' + REV[n][2] : ''}</small></button>`).join('')}</div>
     <div class="mAct"><button data-a="reroll" ${g.rerolls && g.G >= .05 * g.baseTarget * g.tmult ? '' : 'disabled'}><span>다시 굴리기 (−${G(.05 * g.baseTarget * g.tmult)})&nbsp; <small>${g.rerolls} 회 남음</small></span></button><button data-a="skip">건너뛰기 (+${G(.05 * g.baseTarget * g.tmult)})</button></div>`;

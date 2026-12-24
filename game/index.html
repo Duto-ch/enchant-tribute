@@ -520,10 +520,6 @@ for (const x of [-.62, .62]) for (const z of [.02, .78]) altarM.push(box(.2, .5,
 }
 const runeM = new THREE.MeshBasicMaterial({map: runeTex, transparent: true, color: 0x58ff8a, depthWrite: false, toneMapped: false});
 const rune = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), runeM); rune.rotation.x = -Math.PI / 2; rune.position.set(0, 1.03, .4); room.add(rune);
-{ // the cloth's sigil glows in the circle's colour
-  const m = new THREE.MeshBasicMaterial({map: ctex(9, 9, g => ['....#....', '...#.#...', '..#...#..', '.#..#..#.', '#..###..#', '.#..#..#.', '..#...#..', '...#.#...', '....#....'].forEach((r, y) => [...r].forEach((c, x) => c === '#' && dot(g, '#fff', x, y)))), transparent: true, depthWrite: false, toneMapped: false}); m.color = runeM.color;
-  altarM.push(plane(9 / PX, 9 / PX, m, [0, .65, 1.12]));
-}
 // each 부여 lights the circle: its star flares, a ring runs out over the slab, light and sparks rise off its rim. All in the circle's own colour (the break chance)
 const runeFx = (() => {
   const g = new THREE.Group(); g.position.set(0, 1.035, .4); g.visible = false; room.add(g);

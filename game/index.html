@@ -298,10 +298,10 @@ const woodTex = ctex(32, 64, g => {
   }
 });
 woodTex.userData.grain = true;
-const stoneTex = ctex(32, 32, g => {
-  dot(g, '#332e3c', 0, 0, 32, 32);
-  for (const [x, y, c] of [[0, 0, '#5c5566'], [16, 0, '#575061'], [8, 16, '#615a6b'], [24, 16, '#59525f']]) wrapped(x, 15, 32, x => { block(g, x, y, 15, 15, c, '#332e3c'); dents(g, x, y, 15, 15, 7); });
+const stoneTex = ctex(32, 32, g => {   // one bare face without joints: every box and arch piece that wears it is a stone of its own, and its edges are the joints
+  dot(g, '#5c5566', 0, 0, 32, 32); speck(g, 32, 32, ['#575061', '#615a6b', '#59525f'], 90); dents(g, 0, 0, 32, 32, 22);
 });
+seed = 1591179172;   // the textures below keep their looks
 const ironTex = ctex(32, 32, g => {
   dot(g, '#34323c', 0, 0, 32, 32);
   for (let i = 0; i < 26; i++) dot(g, pick(['#302e38', '#383641', '#2d2b34']), ri(0, 28), ri(0, 29), ri(2, 5), ri(1, 3));
@@ -1123,10 +1123,13 @@ seed = 590438142;
 
 // spiked ceiling (moves with stage)
 const ceil = new THREE.Group(); scene.add(ceil);
-const slab = box(W, 4, D, mat(ironTex, {color: 0x55505c}), [0, 2, 0], ceil); slab.castShadow = false;   // a thick block, grown upward: the underside stays put   // darker: the ceiling sits in shadow
-for (const sd of [-1, 1]) box(.04, 4, D, new THREE.MeshBasicMaterial({color: 0x000000}), [sd * (W / 2 - .02), 2, D], ceil).castShadow = false;   // along the side walls it runs on past the front, as they do: no cut-off end when the view moves sideways
-// a stone beam on the ceiling's front side, coming down with it, and a pillar at each end standing just in front of it: the ceiling passes behind them
-for (let i = 0; i < 9; i++) box(1.29, .62, .3, i % 2 ? stoneM : paleM, [(i - 4) * 1.333, .31, D / 2 + .15], ceil).castShadow = false;
+const slabT = ctex(96, 48, g => {   // the pillars' stones, laid in rows; joints and relief come from this one picture, so they always meet
+  const gap = '#1b1523'; dot(g, gap, 0, 0, 96, 48);
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) wrapped(c * 24 + r % 2 * 12, 23, 96, x => { block(g, x, r * 12, 23, 11, pick(['#5c5566', '#6f6679', '#575061', '#665d70']), gap); dents(g, x, r * 12, 23, 11, 5); });
+});
+const slab = box(W, 4.5, D + .3, tinted(slabT, 1.7, 1.55, 1.5), [0, 2.25, .15], ceil); slab.castShadow = false;   // a thick block, grown upward: the underside stays put
+for (const sd of [-1, 1]) box(.04, 4.5, D, slab.material, [sd * (W / 2 - .02), 2.25, D], ceil).castShadow = false;   // along the side walls it runs on past the front, as they do: no cut-off end when the view moves sideways
+// a pillar at each end of the ceiling's front side, just in front of it: the ceiling comes down behind them
 for (const s of [-1, 1]) {
   const g = new THREE.Group(); g.position.set(s * W / 2, 0, D / 2 + .92); g.rotation.y = -s * Math.PI / 2; room.add(g);
   box(1.16, .6, .8, stoneM, [0, .3, .4], g); box(1.04, .14, .7, paleM, [0, .67, .35], g);

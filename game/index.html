@@ -1125,6 +1125,14 @@ seed = 590438142;
 const ceil = new THREE.Group(); scene.add(ceil);
 const slab = box(W, 4, D, mat(ironTex, {color: 0x55505c}), [0, 2, 0], ceil); slab.castShadow = false;   // a thick block, grown upward: the underside stays put   // darker: the ceiling sits in shadow
 for (const sd of [-1, 1]) box(.04, 4, D, new THREE.MeshBasicMaterial({color: 0x000000}), [sd * (W / 2 - .02), 2, D], ceil).castShadow = false;   // along the side walls it runs on past the front, as they do: no cut-off end when the view moves sideways
+// a stone beam on the ceiling's front side, coming down with it, and a pillar at each end standing just in front of it: the ceiling passes behind them
+for (let i = 0; i < 9; i++) box(1.29, .62, .3, i % 2 ? stoneM : paleM, [(i - 4) * 1.333, .31, D / 2 + .15], ceil).castShadow = false;
+for (const s of [-1, 1]) {
+  const g = new THREE.Group(); g.position.set(s * W / 2, 0, D / 2 + .92); g.rotation.y = -s * Math.PI / 2; room.add(g);
+  box(1.16, .6, .8, stoneM, [0, .3, .4], g); box(1.04, .14, .7, paleM, [0, .67, .35], g);
+  for (let i = 0; i < 17; i++) box(i % 2 ? .84 : .94, .56, i % 2 ? .54 : .62, i % 2 ? stoneM : paleM, [0, 1.02 + i * .58, i % 2 ? .27 : .31], g);
+  for (const [y, w, d] of [[5.7, 1, .9], [6, 1.04, 1.25], [6.32, 1.08, 1.65]]) box(w, .32, d, y === 6 ? paleM : stoneM, [0, y, d / 2], g);
+}
 seed = 1791530978;
 const spikes = [];
 for (let x = -W / 2 + .6; x < W / 2; x += 1.1) for (let z = -D / 2 + .6; z < D / 2; z += 1.1) if (Math.abs(x) > 1.05 || Math.abs(z - .4) > 1.05) spikes.push([x, z]);   // fewer, bigger spikes
@@ -1138,7 +1146,7 @@ const chainM = new THREE.MeshStandardMaterial({color: 0x5a5662, metalness: .6, r
 for (const x of [-.35, .35]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(.02, .02, 1.1, 5), chainM); c.position.set(x, -.55, .4); ceil.add(c); }
 
 // the textured boxes never move: one mesh for each material in each group (the altar's stay apart, they are picked and outlined one by one)
-room.updateMatrixWorld(true);
+room.updateMatrixWorld(true); ceil.updateMatrixWorld(true);   // the ceiling hangs on the scene, not on the room
 for (const root of [door, statue, shelf, cab, bench, ceil, room]) {
   const sets = new Map(), inv = root.matrixWorld.clone().invert();
   root.traverse(o => { if (o.userData.still && !altarM.includes(o)) { const k = o.material.uuid + o.castShadow; sets.set(k, [...(sets.get(k) || []), o]); } });

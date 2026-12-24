@@ -71,8 +71,9 @@ const W = {altar: [0, 1, .4], statue: [0, 1.2, -4.6], shelf: [-5.7, 1.5, -.8], b
     await p.touchscreen.tap(fx, fy); await p.waitForTimeout(1500);
     console.log('lower-half floor tap: below middle', fy > 422, 'moved hero', +moved(h1, await hz()) > .5);
     const [tx, ty] = await p.evaluate(a => __d.scr(...a), W.statue);
-    await p.touchscreen.tap(tx, ty); await p.waitForTimeout(60);
-    console.log('statue tap: flash outline', await p.evaluate(() => __d.sel()), 'goal', await p.evaluate(() => __d.goal));
+    await p.evaluate(() => { const seen = window.__seen = []; (function f() { seen.push([__d.sel(), __d.goal]); if (seen.length < 300) requestAnimationFrame(f); })(); });   // every frame: the flash lasts 350 ms, a check from outside can come too late on a busy machine
+    await p.touchscreen.tap(tx, ty); await p.waitForTimeout(400);
+    console.log('statue tap: flash outline', ...await p.evaluate(() => { const [o, g] = __seen.find(([o]) => o === 'statue') || [null, __d.goal]; return [o, 'goal', g]; }));
     await p.screenshot({path: SP + 'tap_flash.png'});
     await p.waitForTimeout(500);
     console.log('after 560ms outline', await p.evaluate(() => __d.sel()));

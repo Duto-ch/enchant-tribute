@@ -96,9 +96,9 @@
     "semantic_hash": ""
   },
   "game/index.html": {
-    "mtime": 1798097932.630187,
-    "seen": 1798098434.3101075,
-    "ast_hash": "977d4a448dc605af2de520ed8398f0e5",
+    "mtime": 1798104498.1882565,
+    "seen": 1798105842.4108808,
+    "ast_hash": "f536fc504b657e58c4f5f52ee2df6373",
     "semantic_hash": ""
   },
   "tests/e2e/altar_cons.cjs": {
@@ -132,9 +132,9 @@
     "semantic_hash": ""
   },
   "tests/e2e/hover.cjs": {
-    "mtime": 1798088335.642493,
-    "seen": 1798088816.2674747,
-    "ast_hash": "47c4f27bc1bf44bad57f18a90401c21f",
+    "mtime": 1798105521.3638844,
+    "seen": 1798105842.4108527,
+    "ast_hash": "5e1e5fbd6ce71b9242579e1c5cb69fd7",
     "semantic_hash": ""
   },
   "tests/e2e/run.sh": {

@@ -751,7 +751,7 @@ function snapFlames() {
 function moveHero(dt) {
   updateDust(dt); updateRed(dt);
   if (hero.visible) lightHero();
-  if (!rtd.c || !hero.visible || state.close) return;
+  if (!rtd.c || !hero.visible || state.close) { hop = 0; return; }
   let dx = (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0), dz = (keys.has('KeyS') ? 1 : 0) - (keys.has('KeyW') ? 1 : 0), left = Infinity;
   if (!dx && !dz && stick) {   // touch drag: the vector from where the finger went down, turned by the camera's yaw; full speed past 50 px
     const c = Math.cos(yaw), sn = Math.sin(yaw), l = Math.hypot(stick.x, stick.y), k = Math.min(1, l / 50) / l;
@@ -771,13 +771,12 @@ function moveHero(dt) {
     if (!blocked(hero.position.x, nz)) hero.position.z = nz;
     if (moveTo && hero.position.x === px0 && hero.position.z === pz0) { moveTo = null; path = []; }   // fully stuck: give up instead of walking on the spot
     if (Math.abs(dx) > .15) setFace(dx > 0 ? 1 : -1);
-    const h0 = hop; hop += dt * 13; if ((h0 / Math.PI | 0) !== (hop / Math.PI | 0)) sfx('step');   // one step per hop
-    if (!reduce) hopY = Math.abs(Math.sin(hop)) * .14;
+    const h0 = hop; hop += dt * (rtd.c.run ? 16 : 13); if ((h0 / Math.PI | 0) !== (hop / Math.PI | 0)) sfx('step');   // one step per hop
+    if (!reduce && !rtd.c.run) hopY = Math.abs(Math.sin(hop)) * .14;   // characters without run frames hop
     dustT -= dt; if (dustT <= 0) { dustT = .07; puff(hero.position.x, hero.position.z, -dx / n, -dz / n); }
   } else { hop = 0; hopY *= .7; if (hopY < .002) hopY = 0; }
   if (goal && !reach() && !moveTo) goal = null;   // walked as far as the path goes without reaching it
   hero.position.y = hopY;
-  if (rtd.c.walk && rtd.anim !== 'atk') { const want = moving ? 'walk' : 'idle'; if (rtd.anim !== want) { rtd.anim = want; rtd.t0 = performance.now(); } }
 }
 const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 function drawHero(fi) {
@@ -789,8 +788,10 @@ function drawHero(fi) {
   hcx.drawImage(I.body, fi * 56, c.row * 40, 56, 40, 0, 0, 56 * S, 40 * S);
   hcx.restore(); heroTex.needsUpdate = true;
 }
+const runStep = () => (hop / Math.PI * 2 | 0) % 4;   // of the four run frames; two per step sound, and the odd ones are off the ground (art/hero/run.py)
 function heroFrame(now) {  // current frame index of the playing animation; attack falls back to idle when done
   const c = rtd.c, list = c[rtd.anim], ms = c[rtd.anim + 'Ms'];
+  if (c.run && hop && rtd.anim !== 'atk') return c.run[runStep()];
   let t = now - rtd.t0;
   if (rtd.anim !== 'atk') t %= list.reduce((a, _, i) => a + (ms[i] ?? ms[ms.length - 1]), 0);
   for (let i = 0; i < list.length; i++) { t -= ms[i] ?? ms[ms.length - 1]; if (t < 0) return list[i]; }
@@ -1997,7 +1998,7 @@ function setFloor(list) {
 function updateThrows(dt) {
   mouthFlash = Math.max(0, mouthFlash - dt * 2.5);
   for (const [id, o] of floorItems) {
-    if (id === carried) { o.s.visible = hero.visible; o.s.material.rotation = 0; o.s.position.set(hero.position.x, hero.position.y + 1.9 * hero.scale.y / 2.6, hero.position.z + .05); continue; }
+    if (id === carried) { o.s.visible = hero.visible; o.s.material.rotation = 0; o.s.position.set(hero.position.x, hero.position.y + (1.9 / 2.6 + (rtd.c.run && !reduce && runStep() % 2 ? 2 / 40 : 0)) * hero.scale.y, hero.position.z + .05); continue; }
     if (o.b >= 1) { o.s.position.y = o.s.scale.y / 2; continue; }   // stands on the floor at any size
     if (o.d > 0) { o.d -= dt; continue; }
     if (!o.launched) { o.launched = true; o.s.visible = true; sfx('toss'); if (!o.from) mouthFlash = 1; }

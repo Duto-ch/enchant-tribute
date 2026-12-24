@@ -34,10 +34,11 @@ const W = {altar: [0, 1, .4], statue: [0, 1.2, -4.6], shelf: [-5.7, 1.5, -.8], b
     await p.waitForTimeout(1200); await p.screenshot({path: SP + 'click_shelf.png'});
     await p.keyboard.press('Escape'); await p.waitForTimeout(1500);
     // the altar from the far side of the room
-    const [ax, ay] = await p.evaluate(a => __d.scr(...a), W.altar);
-    await p.mouse.click(ax, ay); await p.waitForFunction(() => __d.state.close, null, {timeout: 6000}).catch(() => {});
-    if (await p.evaluate(() => __d.state.close) !== 'altar') {   // the wandering merchant can stand in front of the altar on screen: once more after she moves on
-      await p.keyboard.press('Escape'); await p.waitForTimeout(2500); await p.mouse.click(ax, ay); await p.waitForFunction(() => __d.state.close, null, {timeout: 6000}).catch(() => {});
+    for (let k = 0; k < 4; k++) {   // the wandering merchant can stand in front of the altar on screen: again after she moves on, from where the altar is by then
+      if (k) { console.log('not the altar:', await p.evaluate(() => __d.state.close)); await p.keyboard.press('Escape'); await p.waitForTimeout(2500); }
+      const [ax, ay] = await p.evaluate(a => __d.scr(...a), W.altar);
+      await p.mouse.click(ax, ay); await p.waitForFunction(() => __d.state.close, null, {timeout: 6000}).catch(() => {});
+      if (await p.evaluate(() => __d.state.close) === 'altar') break;
     }
     console.log('altar click: close', await p.evaluate(() => __d.state.close), 'hero', await p.evaluate(() => [__d.hero.position.x.toFixed(2), __d.hero.position.z.toFixed(2)]));
     await p.keyboard.press('Escape'); await p.waitForTimeout(1500);

@@ -160,7 +160,7 @@ linear-gradient(#220812 0 0) 3px calc(var(--ht) + 12px)/calc(100% - 6px) calc(10
 #pStation.pile{--side:flank;position:absolute;inset:0;width:100%;pointer-events:none}.pile .tBox{display:contents}.pile :is(.tSum,.tList,.tAct){position:absolute;pointer-events:auto}
 .pile :is(.tSum,.tList){top:76px;width:336px}.pile .tSum{left:20px}.pile .tList{right:20px;max-height:calc(100% - 200px);overflow:hidden auto}.pile .tList:not(:has(li)){display:none}
 .pile .tSum .aPct{position:static;float:right;margin-top:4px;font-size:16px}
-.pile .tAct{left:50%;bottom:28px;width:min(460px,40%);margin-left:calc(min(460px,40%) / -2)}.pile .tAct>[data-a=confirm]{min-height:64px;font-size:24px}.pile .ptot{font-size:16px}.pile .ptot b{display:block;font-size:min(48px,600px / var(--n));line-height:1.1;transform-origin:0 100%}
+.pile .tAct{left:50%;bottom:28px;width:min(460px,40%);margin-left:calc(min(460px,40%) / -2)}.pile .tAct>[data-a=confirm]{min-height:64px;font-size:24px}.pile .ptot{font-size:16px;text-align:right}.pile .ptot b{display:block;font-size:min(48px,600px / var(--n));line-height:1.1;transform-origin:100% 100%}
 #view.close:has(#pRate:not([hidden]),.pile) #pGuide{top:auto;bottom:16px;left:20px;width:clamp(180px,calc(30% - 40px),340px)}
 }
 @container (min-width:1200px) and (min-height:660px) and (orientation:landscape){

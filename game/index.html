@@ -474,7 +474,15 @@ plane(W + 4, H, mat(brickT([8, 3.5])), [0, H * 1.5, -D / 2]);
 for (const s of [-1, 1]) { plane(D, H, mat(brickT([5, 3.5])), [s * W / 2, H * 1.5, 0], -s * Math.PI / 2); plane(D, H * 2, mat(brickT([5, 7])), [s * W / 2, H, D], -s * Math.PI / 2); }
 plane(W, D, mat(floorTex), [0, 0, D], 0, -Math.PI / 2);
 const stoneM = mat(stoneTex);
-for (const x of [-W / 2 + .2, W / 2 - .2]) { const z = -D / 2 + .2; box(.4, H, .4, stoneM, [x, H / 2, z]); for (const [w, h, y] of [[.62, .5, .25], [.52, .12, .56], [.52, .12, 4.2], [.62, .2, 4.36]]) box(w, h, w, stoneM, [x, y, z]); }   // corner pillars with a plinth and a capital
+for (const s of [-1, 1]) for (let i = 0; i < 14; i++) { const a = i % 2 ? .5 : .95, b = 1.45 - a, y = i * .5 + .25; box(a, .46, .09, stoneM, [s * (W / 2 - a / 2), y, -D / 2 + .045]); box(.09, .46, b, stoneM, [s * (W / 2 - .045), y, -D / 2 + b / 2]); }   // corners: long and short stones in turn
+// the furniture's own materials: paler stone than the walls, brass, bright iron, and dark wood for whatever lies behind or inside
+const tinted = (map, r, g, b, extra) => mat(map, {color: new THREE.Color(r, g, b), ...extra});
+const paleM = tinted(stoneTex, 1.7, 1.55, 1.5), brassM = tinted(ironTex, 5.2, 3.5, 1.5, {roughness: .6}), steelM = tinted(ironTex, 3.2, 3.1, 3.3, {roughness: .6}), darkM = tinted(woodTex, .34, .3, .34);
+const glowM = c => new THREE.MeshStandardMaterial({color: 0x000000, emissive: c, emissiveIntensity: 3});
+const wM = mat(woodTex);
+const holeM = new THREE.MeshBasicMaterial({color: 0x050307});
+// a half ring of n stones round (x, y): inner radius r, stones w thick; every other one stands a little proud
+const arch = (r, w, n, m, [x, y, z], d, parent) => { for (let i = 0; i < n; i++) { const a = (i + .5) / n * Math.PI, R = r + w / 2; box(w, Math.PI * R / n, d + i % 2 * .04, m, [x + Math.cos(a) * R, y + Math.sin(a) * R, z], parent).rotation.z = a; } };
 // soft fill high up along the back and side walls, so their upper half is not lost in the dark (the candles sit low)
 const dimL = [];   // the room's faint fill lights; a 대성공 borrows them (updateCrit)
 for (const [x, z] of [[-3, -D / 2 + 2], [3, -D / 2 + 2], [-W / 2 + 2, -.5], [W / 2 - 2, -.5]]) { const l = new THREE.PointLight(0xa86a70, 1.8, 8, 2); l.position.set(x, 5.6, z); room.add(l); dimL.push(l); }
@@ -497,20 +505,25 @@ function candle(x, y, z, power = 5) {
 }
 
 // altar (enchanting)
-const altarM = [box(1.7, .9, 1.2, stoneM, [0, .45, .4]), box(1.9, .12, 1.4, stoneM, [0, .96, .4]),
-  box(1.9, .1, 1.4, stoneM, [0, .05, .4]), box(1.8, .08, 1.3, stoneM, [0, .14, .4]), box(1.8, .06, 1.3, stoneM, [0, .87, .4])];   // body, slab, two steps at the foot, the moulding under the slab
-for (const x of [-.78, .78]) for (const z of [-.2, 1]) altarM.push(box(.2, .66, .1, stoneM, [x, .51, z]));   // corner posts
+const altarM = [[1.9, .12, 1.4, .06, stoneM], [1.62, .1, 1.14, .17, paleM], [1.12, .5, .7, .47, stoneM], [1.4, .08, .94, .74, stoneM], [1.64, .09, 1.18, .825, paleM], [1.9, .15, 1.4, .945, stoneM]]
+  .map(([w, h, d, y, m]) => box(w, h, d, m, [0, y, .4]));   // foot, step, narrow waist, two flaring courses, slab
+for (const x of [-.62, .62]) for (const z of [.02, .78]) altarM.push(box(.2, .5, .2, paleM, [x, .47, z]), box(.27, .08, .27, stoneM, [x, .26, z]), box(.27, .08, .27, stoneM, [x, .68, z]));   // corner columns
 { // carved into the stone: a border round the slab's top, runes across the front (dark cut, light lower lip)
   const cut = (g, x, y, w = 1, h = 1) => { dot(g, '#ffffff30', x, y + 1, w, h); dot(g, '#17121d', x, y, w, h); };
   const top = ctex(30, 22, g => { dot(g, '#5c5566', 0, 0, 30, 22); dents(g, 1, 1, 28, 20, 26); dot(g, '#ffffff22', 0, 21, 30, 1); dot(g, '#ffffff16', 0, 0, 1, 22);
     cut(g, 4, 2, 22, 1); cut(g, 4, 19, 22, 1); for (const x of [2, 27]) { dot(g, '#2b2533', x, 4, 1, 14); dot(g, '#ffffff22', x + 1, 4, 1, 14); }
     crack(g, 18, 11, 9, 11); for (const [x, y, w] of [[0, 9, 2], [28, 21, 2], [11, 21, 3]]) dot(g, '#2b2533', x, y, w, 1); });
   altarM.push(plane(1.9, 1.4, mat(top), [0, 1.0202, .4], 0, -Math.PI / 2));
-  const RUNES = ['#####|.#.#.|..#..|.#.#.|#####', '..#..|.#.#.|#####|..#..|..#..', '..#..|.#.#.|#.#.#|.#.#.|..#..', '#.#.#|#.#.#|.###.|..#..|..#..'];
-  altarM.push(plane(23 / PX, 6 / PX, mat(ctex(23, 6, g => RUNES.forEach((q, i) => q.split('|').forEach((row, y) => [...row].forEach((c, x) => c === '#' && cut(g, i * 6 + x, y))))), {transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1}), [0, .52, 1.001]));
+  // an altar cloth hangs over the front edge: burgundy, gold hem, a point at the foot
+  const cloth = ctex(16, 13, g => { for (let x = 0; x < 16; x++) { const h = 13 - Math.abs(x - 7.5 | 0) * .6 | 0; dot(g, x % 5 === 2 ? '#5c1226' : '#7a1a30', x, 0, 1, h); dot(g, '#d8a040', x, h - 1); } dot(g, '#d8a040', 0, 0, 1, 9); dot(g, '#d8a040', 15, 0, 1, 9); });
+  altarM.push(plane(1, 13 / PX, mat(cloth, {transparent: true, alphaTest: .5}), [0, .615, 1.115]));
 }
 const runeM = new THREE.MeshBasicMaterial({map: runeTex, transparent: true, color: 0x58ff8a, depthWrite: false, toneMapped: false});
 const rune = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1), runeM); rune.rotation.x = -Math.PI / 2; rune.position.set(0, 1.03, .4); room.add(rune);
+{ // the cloth's sigil glows in the circle's colour
+  const m = new THREE.MeshBasicMaterial({map: ctex(9, 9, g => ['....#....', '...#.#...', '..#...#..', '.#..#..#.', '#..###..#', '.#..#..#.', '..#...#..', '...#.#...', '....#....'].forEach((r, y) => [...r].forEach((c, x) => c === '#' && dot(g, '#fff', x, y)))), transparent: true, depthWrite: false, toneMapped: false}); m.color = runeM.color;
+  altarM.push(plane(9 / PX, 9 / PX, m, [0, .65, 1.12]));
+}
 // each 부여 lights the circle: its star flares, a ring runs out over the slab, light and sparks rise off its rim. All in the circle's own colour (the break chance)
 const runeFx = (() => {
   const g = new THREE.Group(); g.position.set(0, 1.035, .4); g.visible = false; room.add(g);
@@ -609,7 +622,7 @@ const BLOCK_R = [
   [4.45, -.35, 6, 2.15],                            // workbench
   [4.98, 2.9, 6, 4.25],                             // lying barrel
 ];
-const BLOCK_C = [[4.15, 1.25, .58], [5.35, 2.5, .63], [4.65, 2.75, .55], [5.4, -.7, .61]];   // chair, standing barrels
+const BLOCK_C = [[4.15, 1.25, .58], [5.35, 2.5, .63], [4.65, 2.75, .55], [5.4, -.7, .61]];   // stool, standing barrels
 const MX0 = -5.3, MX1 = 5.3, MZ0 = -4.4, MZ1 = 4.6;
 const blocked = (x, z) => BLOCK_R.some(([a, b, c, d]) => x > a && x < c && z > b && z < d) || BLOCK_C.some(([cx, cz, r]) => (x - cx) ** 2 + (z - cz) ** 2 < r * r);
 // click-to-move: A* on a .2 grid around the furniture, then the path is pulled straight where the way is clear
@@ -805,26 +818,24 @@ Promise.all([fetch('rtd/chars.json').then(r => r.json()), loadImg('rtd/body.png'
 
 // door with 20 seals
 const door = new THREE.Group(); door.position.set(0, 0, -D / 2 + .12); door.scale.setScalar(.85); room.add(door);   // a little smaller than built (all its parts scale with the group)
-box(2.8, 3.8, .2, mat(ironTex, {color: 0x8a8696, metalness: .35, roughness: .6}), [0, 1.9, 0], door);
 const ironM = mat(ironTex);
-{ // riveted plates between the straps, hinges on the left, the lock plate
-  const plateM = mat(ironTex, {color: 0xc4c0d0, metalness: .35, roughness: .55}), rivet = (x, y, z) => box(.06, .06, .04, ironM, [x, y, z], door);
-  for (const [x, y, w, h] of [[-.8, 1.25, 1.02, .98], [.8, 1.25, 1.02, .98], [0, .28, 2.56, .36], [0, 3.46, 2.56, .3]]) { box(w, h, .05, plateM, [x, y, .115], door); for (const sx of [-1, 1]) for (const sy of [-1, 1]) rivet(x + sx * (w / 2 - .1), y + sy * (h / 2 - .09), .15); }
-  for (const x of [-1.09, 1.09]) box(.3, .8, .05, plateM, [x, 2.55, .115], door);
-  for (const y of [.6, 1.9, 3.2]) box(.2, .3, .3, ironM, [-1.3, y, .03], door);
-  box(.4, .62, .06, plateM, [0, 1.25, .12], door); for (const sx of [-.13, .13]) for (const sy of [-.24, .24]) rivet(sx, 1.25 + sy, .16);
+const DR = 1.25, DY = 2.35, leafM = tinted(woodTex, .5, .5, .56);   // half the opening's width, where its arch springs from
+for (let i = 0; i < 8; i++) { const x = (i - 3.5) * DR / 4, h = DY + Math.sqrt(DR * DR - (Math.abs(x) - DR / 8) ** 2); box(DR / 4 - .012, h, .2 - (i % 2) * .03, leafM, [x, h / 2, 0], door); }
+box(.05, DY + DR, .24, ironM, [0, (DY + DR) / 2, 0], door);   // where the leaves meet
+for (const y of [.55, 2.0]) for (const s of [-1, 1]) {   // strap hinges with a spear tip
+  box(1.02, .15, .07, steelM, [s * .72, y, .12], door); box(.15, .15, .06, steelM, [s * .22, y, .12], door).rotation.z = Math.PI / 4;
+  for (const x of [.42, .74, 1.06]) box(.07, .07, .04, ironM, [s * x, y, .165], door);
 }
-for (const y of [.6, 1.9, 3.2]) { box(2.9, .14, .26, ironM, [0, y, 0], door); for (let x = -1.2; x <= 1.21; x += .6) box(.07, .07, .05, ironM, [x, y, .15], door); }
-box(3.3, .3, .5, stoneM, [0, 3.95, 0], door);
-// stone moulding round the door: jambs with a plinth and a capital, an inner step and a cornice over the lintel
-for (const s of [-1, 1]) {
-  box(.26, 3.8, .5, stoneM, [s * 1.52, 1.9, 0], door);
-  box(.36, .3, .6, stoneM, [s * 1.52, .15, 0], door);
-  box(.36, .12, .6, stoneM, [s * 1.52, 3.74, 0], door);
-  box(.07, 3.68, .38, stoneM, [s * 1.42, 1.84, 0], door);
+for (let i = 0; i < 5; i++) for (const s of [-1, 1]) { const w = i % 2 ? .38 : .5; box(w, .45, .5, i % 2 ? stoneM : paleM, [s * (DR + w / 2), .235 + i * .47, 0], door); }   // jambs: long and short stones
+arch(DR, .42, 11, paleM, [0, DY, 0], .46, door);
+box(.36, .62, .6, stoneM, [0, DY + DR + .24, 0], door); box(3.5, .1, .62, stoneM, [0, .05, .04], door);   // keystone, threshold
+{ // chains crossed over the leaves, held by a padlock
+  const Z = .2, run = (x0, y0, x1, y1, z) => { const L = Math.hypot(x1 - x0, y1 - y0), n = Math.round(L / .125), a = Math.atan2(y1 - y0, x1 - x0); for (let i = 0; i <= n; i++) box(i % 2 ? .1 : .15, i % 2 ? .035 : .085, i % 2 ? .07 : .035, steelM, [x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, z], door).rotation.z = a; };
+  run(-1.3, 2.4, 1.3, .35, Z); run(1.3, 2.4, -1.3, .35, Z + .05);
+  for (const s of [-1, 1]) for (const y of [2.4, .35]) box(.2, .2, .12, ironM, [s * 1.3, y, .24], door);   // wall plates
+  box(.52, .46, .16, brassM, [0, 1.3, .31], door); box(.6, .07, .19, ironM, [0, 1.5, .31], door); box(.6, .07, .19, ironM, [0, 1.1, .31], door);
+  for (const x of [-.15, .15]) box(.07, .26, .07, steelM, [x, 1.64, .31], door); box(.37, .07, .07, steelM, [0, 1.79, .31], door);   // shackle
 }
-box(2.9, .08, .38, stoneM, [0, 3.72, 0], door);
-box(3.5, .1, .62, stoneM, [0, 4.15, 0], door);
 // baseboard: a stone skirting with a capping ledge along the foot of the back and side walls, broken by the door
 {
   // profile, bottom to top: [bottom, height, depth from the wall, tint] — a dark protruding foot, the face, a shadowed bead, a deep light cap and a thin top lip, so each step catches the light differently
@@ -834,20 +845,19 @@ box(3.5, .1, .62, stoneM, [0, 4.15, 0], door);
   for (const s of [-1, 1]) for (const [y, h, d, m] of PROF) box(d, h, D, m, [s * (W / 2 - d / 2), y + h / 2, 0]);
 }
 const seals = [];
-const holeM = new THREE.MeshBasicMaterial({color: 0x050307});
 const cellTex = ctex(8, 12, (g, w, h) => { const gr = g.createRadialGradient(4, 8, 0, 4, 8, 8); gr.addColorStop(0, '#ff6a40'); gr.addColorStop(.45, '#c81808'); gr.addColorStop(1, '#1a0302'); g.fillStyle = gr; g.fillRect(0, 0, w, h); speck(g, w, h, ['#ff8a50', '#6a0a04'], 10); });
 cellTex.wrapS = cellTex.wrapT = THREE.ClampToEdgeWrapping;
 const cellM = new THREE.MeshBasicMaterial({map: cellTex, toneMapped: false});
-for (let i = 0; i < 3; i++) { // barred cell windows
-  const x = -.6 + i * .6; box(.3, .52, .05, cellM, [x, 2.55, .09], door);
-  box(.38, .05, .06, ironM, [x, 2.83, .13], door); box(.38, .05, .06, ironM, [x, 2.27, .13], door);
-  for (const bx of [-.08, 0, .08]) box(.03, .52, .03, ironM, [x + bx, 2.55, .14], door);
+for (const x of [-.62, .62]) { // a tall barred slit in each leaf
+  box(.24, .78, .05, cellM, [x, 2.68, .09], door);
+  for (const y of [2.27, 3.09]) box(.38, .09, .1, steelM, [x, y, .13], door); for (const sx of [-1, 1]) box(.07, .82, .1, steelM, [x + sx * .15, 2.68, .13], door);
+  box(.035, .78, .04, ironM, [x, 2.68, .14], door); for (const y of [2.55, 2.82]) box(.24, .035, .04, ironM, [x, y, .14], door);
 }
 // red light spilling out through the bars
-const cellL = new THREE.PointLight(0xff2a14, 6, 5.5, 2); cellL.position.set(0, 2.5, .7); door.add(cellL);
+const cellL = new THREE.PointLight(0xff2a14, 6, 5.5, 2); cellL.position.set(0, 2.6, .7); door.add(cellL);
 // keyhole
 
-box(.07, .18, .03, holeM, [0, 1.22, .15], door);
+box(.09, .09, .03, holeM, [0, 1.33, .39], door); box(.045, .14, .03, holeM, [0, 1.25, .39], door);
 for (let i = 0; i < 20; i++) {
   const m = new THREE.MeshStandardMaterial({color: 0x400808, emissive: 0xff2a2a, emissiveIntensity: 2.2, roughness: .5});
   const a = i / 20 * Math.PI * 2, s = new THREE.Mesh(new THREE.BoxGeometry(.08, .08, .05), m);
@@ -858,29 +868,29 @@ candle(-1.9, 0, -D / 2 + .5, 4); candle(1.9, 0, -D / 2 + .5, 4);
 // tribute statue
 const statue = new THREE.Group(); statue.position.set(4.1, 0, -D / 2 + .4); statue.rotation.y = 0; statue.scale.setScalar(1.3); room.add(statue);   // the tribute window, built at 1 and shown 1.3x larger
 // tribute window: a barred teller's booth set into stone
-const glowM = c => new THREE.MeshStandardMaterial({color: 0x000000, emissive: c, emissiveIntensity: 3});
-box(2.0, 1.1, .6, stoneM, [0, .55, 0], statue);
-box(2.0, 1.0, .6, stoneM, [0, 2.7, 0], statue);
-for (const x of [-.8, .8]) box(.4, 1.1, .6, stoneM, [x, 1.65, 0], statue);
-box(1.2, 1.1, .08, new THREE.MeshStandardMaterial({color: 0x1a0804, emissive: 0x5a1a08, emissiveIntensity: .6, roughness: 1}), [0, 1.65, -.22], statue);
-box(.1, .05, .04, glowM(0xffa040), [-.14, 1.85, -.16], statue); box(.1, .05, .04, glowM(0xffa040), [.14, 1.85, -.16], statue);
-for (let x = -.45; x <= .46; x += .15) box(.035, 1.1, .035, ironM, [x, 1.65, .22], statue);
-box(1.25, .06, .06, ironM, [0, 1.85, .22], statue);
-box(1.6, .08, .55, stoneM, [0, 1.12, .45], statue);
-const mouth = box(.5, .03, .14, glowM(0xff5020), [0, 1.165, .4], statue);
-const signM = mat(woodTex);
-box(2.14, .12, .74, stoneM, [0, .06, 0], statue); box(2.08, .08, .68, stoneM, [0, .16, 0], statue);   // steps at the foot
+box(2.0, 1.06, .6, stoneM, [0, .53, 0], statue); box(2.16, .16, .74, paleM, [0, .08, .02], statue);
+for (const x of [-.78, .78]) box(.44, 1.5, .5, stoneM, [x, 1.8, -.05], statue);
+box(2.0, .3, .5, stoneM, [0, 2.6, -.05], statue);
+arch(.56, .26, 9, paleM, [0, 1.76, .18], .16, statue); box(.24, .34, .26, brassM, [0, 2.46, .24], statue);   // the window's arch and its keystone
 for (const s of [-1, 1]) {
-  box(.2, 2.0, .08, stoneM, [s * .86, 2.16, .33], statue); box(.28, .12, .12, stoneM, [s * .86, 1.22, .34], statue); box(.28, .12, .12, stoneM, [s * .86, 3.12, .34], statue);   // pilasters
-  box(.14, .24, .26, stoneM, [s * .56, .98, .42], statue);   // brackets under the sill
-  box(.08, 1.1, .1, ironM, [s * .6, 1.65, .27], statue);
-  box(.03, .16, .03, ironM, [s * .5, 2.78, .33], statue);   // the sign hangs from these
+  box(.24, .56, .14, paleM, [s * .69, 1.46, .2], statue); box(.34, .1, .24, stoneM, [s * .7, 1.78, .22], statue);   // jambs, imposts
+  box(1.36, .13, .84, darkM, [s * .56, 2.96, .06], statue).rotation.z = -s * .5; box(1.3, .07, .9, wM, [s * .56, 3.05, .06], statue).rotation.z = -s * .5;   // gable roof
+  box(.16, .3, .36, paleM, [s * .72, .94, .42], statue);   // brackets under the counter
 }
-box(1.28, .08, .1, ironM, [0, 2.2, .27], statue); box(2.14, .08, .74, stoneM, [0, 3.16, .06], statue);
-for (const x of [-.4, 0, .4]) { const b = box(.1, .1, .02, glowM(0x6a4010), [x, 2.55, .365], statue); b.rotation.z = Math.PI / 4; }   // brass studs
-box(1.3, .32, .06, signM, [0, 2.55, .33], statue);
-box(2.3, .12, .9, signM, [0, 3.26, .15], statue);
-box(1.3, .14, .05, new THREE.MeshStandardMaterial({color: 0x110a0a}), [0, .62, .31], statue);
+box(1.2, .3, .4, stoneM, [0, 2.86, -.05], statue); box(.7, .24, .4, stoneM, [0, 3.1, -.05], statue);
+box(.2, .2, .06, glowM(0x8a5a14), [0, 2.9, .19], statue).rotation.z = Math.PI / 4;   // a brass diamond in the gable
+{ // a lantern on an iron arm
+  box(.4, .05, .05, ironM, [-1.14, 2.36, .3], statue); box(.03, .16, .03, ironM, [-1.26, 2.27, .3], statue);
+  box(.22, .05, .22, steelM, [-1.26, 2.18, .3], statue); box(.13, .2, .13, glowM(0xff8a30), [-1.26, 2.06, .3], statue); box(.22, .05, .22, steelM, [-1.26, 1.94, .3], statue);
+  for (const x of [-1, 1]) for (const z of [-1, 1]) box(.03, .22, .03, ironM, [-1.26 + x * .08, 2.06, .3 + z * .08], statue);
+}
+box(1.2, 1.3, .08, new THREE.MeshStandardMaterial({color: 0x1a0804, emissive: 0x5a1a08, emissiveIntensity: .6, roughness: 1}), [0, 1.72, -.22], statue);
+box(.1, .05, .04, glowM(0xffa040), [-.14, 1.85, -.16], statue); box(.1, .05, .04, glowM(0xffa040), [.14, 1.85, -.16], statue);
+for (const x of [-.4, -.2, 0, .2, .4]) box(.05, 1.2, .05, steelM, [x, 1.7, .12], statue);
+box(1.15, .07, .07, steelM, [0, 1.5, .12], statue);
+box(2.2, .1, .8, wM, [0, 1.1, .32], statue); box(2.24, .05, .06, brassM, [0, 1.1, .72], statue); box(.62, .02, .24, brassM, [0, 1.155, .4], statue);   // counter, its brass edge, the tray under the slot
+const mouth = box(.5, .03, .14, glowM(0xff5020), [0, 1.165, .4], statue);
+box(1.14, .24, .06, brassM, [0, .62, .29], statue); box(1.04, .14, .05, holeM, [0, .62, .31], statue);   // the gauge's frame
 const gauge = box(1, .1, .06, glowM(0xffc040), [0, .62, .33], statue);
 const statueL = new THREE.PointLight(0xff6a30, 4, 4, 2); statueL.position.set(0, 1.7, .6); statue.add(statueL);
 // wooden crates in front of the tribute window
@@ -900,37 +910,36 @@ const statueL = new THREE.PointLight(0xff6a30, 4, 4, 2); statueL.position.set(0,
 
 // storage shelf (6 slots)
 const shelf = new THREE.Group(); shelf.position.set(-W / 2 + .3, 0, -.8); shelf.rotation.y = Math.PI / 2; room.add(shelf);
-const wM = mat(woodTex);
-box(2.9, 2.0, .08, wM, [0, 1.7, -.22], shelf, 1);
-for (const x of [-1.4, 1.4]) for (const z of [-.18, .18]) box(.12, .68, .12, wM, [x, .34, z], shelf);   // legs, a low board, the apron, a lip along each shelf
-box(2.76, .06, .42, wM, [0, .2, 0], shelf); box(2.7, .14, .05, wM, [0, .6, .2], shelf);
-for (const y of [.7, 1.68, 2.66]) box(2.98, .1, .05, wM, [0, y - .01, .26], shelf);
-for (const y of [.7, 1.68, 2.66]) box(2.9, .08, .5, wM, [0, y, 0], shelf);
-for (const x of [-1.45, -.48, .48, 1.45]) box(.08, 2.0, .5, wM, [x, 1.68, 0], shelf);
+box(2.9, 2.0, .08, darkM, [0, 1.7, -.22], shelf, 1);
+box(2.96, .56, .5, wM, [0, .36, 0], shelf); box(3.08, .1, .58, wM, [0, .05, 0], shelf);   // the base: three drawers with brass pulls
+for (const x of [-.96, 0, .96]) { box(.84, .38, .05, wM, [x, .36, .26], shelf, 0); box(.22, .06, .05, brassM, [x, .38, .3], shelf); }
+for (const y of [.68, 1.66, 2.64]) { box(3.0, .12, .52, wM, [0, y, 0], shelf); box(3.04, .05, .06, wM, [0, y + .035, .27], shelf); }
+for (const x of [-1.45, -.48, .48, 1.45]) { const o = Math.abs(x) > 1; box(o ? .14 : .08, 2.0, o ? .54 : .46, wM, [x, 1.68, 0], shelf); }
+for (const x of [-1.45, 1.45]) { box(.2, .3, .2, wM, [x, 2.82, -.12], shelf); box(.26, .07, .26, wM, [x, 3.0, -.12], shelf); box(.13, .13, .13, brassM, [x, 3.09, -.12], shelf).rotation.y = Math.PI / 4; }   // end posts
+box(2.8, .1, .06, wM, [0, 2.86, -.18], shelf);
 // stored items fill the cubbies in order (setShelf); empty until something is stored. The top board's left end holds the candle.
 const shelfSlots = [[-.96, .74], [0, .74], [.96, .74], [-.96, 1.72], [0, 1.72], [.96, 1.72], [0, 2.7], [.96, 2.7]].map(([x, y]) => {
   const s = new THREE.Sprite(new THREE.SpriteMaterial({map: new THREE.Texture(), transparent: true, alphaTest: .4})); s.center.set(.5, 0); s.position.set(x, y, .05); s.visible = false; shelf.add(s); return {s, id: null, x, y};
 });
-const setLine = box(.97, .03, .03, new THREE.MeshBasicMaterial({color: 0x6af0ff, toneMapped: false}), [-.48, 1.0, .2], shelf); setLine.visible = false;
+const setLine = box(.97, .03, .03, new THREE.MeshBasicMaterial({color: 0x6af0ff, toneMapped: false}), [-.48, 1.0, .29], shelf); setLine.visible = false;
 candle(-W / 2 + .4, 2.7, .4, 2.5);
 
 // relic cabinet
 const cab = new THREE.Group(); cab.position.set(-3.9, 0, -D / 2 + .3); room.add(cab);
 // wooden display cabinet: 2 rows x 4 cubbies behind glass, each relic on a velvet cushion
-const jarM = new THREE.MeshStandardMaterial({color: 0x9fd8ff, transparent: true, opacity: .14, roughness: .4, depthWrite: false, side: THREE.DoubleSide});   // not glossier: at .1 the cabinet light's glint was one pixel ~30x the bloom threshold and blinked as the view moved
+const jarM = new THREE.MeshStandardMaterial({color: 0x9fd8ff, transparent: true, opacity: .05, roughness: .4, depthWrite: false, side: THREE.DoubleSide});   // not glossier: at .1 the cabinet light's glint was one pixel ~30x the bloom threshold and blinked as the view moved
 const velvetM = new THREE.MeshStandardMaterial({color: 0x5a1424, roughness: 1});
-box(2.1, .5, .52, wM, [0, .25, 0], cab);
-for (const x of [-.51, .51]) box(.14, .06, .04, ironM, [x, .32, .29], cab);
-for (const x of [-.51, .51]) box(.94, .32, .04, wM, [x, .3, .26], cab);   // drawers, feet, a moulding under the top
-box(2.18, .08, .58, wM, [0, .04, .02], cab); box(2.2, .06, .58, wM, [0, 1.91, .02], cab);
-box(2.0, 1.4, .06, wM, [0, 1.2, -.22], cab, 1);
-for (const x of [-1.0, 1.0]) box(.08, 1.44, .5, wM, [x, 1.2, 0], cab);
+box(2.1, .42, .5, wM, [0, .27, 0], cab); box(2.28, .1, .62, wM, [0, .05, .02], cab);
+for (const x of [-.51, .51]) { box(.92, .28, .05, wM, [x, .29, .25], cab, 0); box(.16, .05, .05, brassM, [x, .3, .29], cab); }   // drawers
+box(2.0, 1.4, .06, darkM, [0, 1.2, -.22], cab, 1);
+for (const x of [-1.04, 1.04]) { box(.16, 1.4, .54, wM, [x, 1.2, 0], cab); box(.22, .09, .6, brassM, [x, .54, 0], cab); box(.22, .09, .6, brassM, [x, 1.86, 0], cab); }   // side posts with brass feet and caps
 for (const y of [.52, 1.2, 1.9]) box(2.0, .06, .48, wM, [0, y, 0], cab);
-for (const x of [-.5, 0, .5]) box(.05, 1.38, .44, wM, [x, 1.2, 0], cab);
-box(2.3, .14, .62, wM, [0, 2.0, .02], cab);
-box(1.1, .1, .5, wM, [0, 2.12, .02], cab);
+for (const x of [-.5, 0, .5]) box(.05, 1.38, .4, wM, [x, 1.2, -.02], cab);
+box(2.36, .12, .66, wM, [0, 1.97, .02], cab); box(1.9, .1, .5, darkM, [0, 2.07, 0], cab);
+for (const s of [-1, 1]) box(1.12, .1, .56, wM, [s * .5, 2.24, .02], cab).rotation.z = -s * .32;   // a low gable
+box(1.1, .16, .4, darkM, [0, 2.18, 0], cab); box(.15, .15, .06, brassM, [0, 2.2, .24], cab).rotation.z = Math.PI / 4;
 const pane = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 1.4), jarM); pane.position.set(0, 1.2, .25); cab.add(pane);
-for (const y of [.86, 1.55]) box(2.0, .03, .03, ironM, [0, y - .32, .26], cab);
+for (const y of [.56, 1.2, 1.86]) box(2.0, .04, .04, brassM, [0, y, .26], cab); box(.04, 1.36, .04, brassM, [0, 1.2, .26], cab);   // the glass doors' frame
 const relics = Array.from({length: 8}, (_, i) => {
   const x = -.75 + (i % 4) * .5, y = i < 4 ? 1.23 : .55;
   box(.3, .06, .26, velvetM, [x, y + .03, 0], cab);
@@ -962,12 +971,16 @@ function ghostWander(dt) {
 
 // consumable workbench
 const bench = new THREE.Group(); bench.position.set(W / 2 - .8, 0, .9); room.add(bench);
-box(1.0, .1, 2.0, wM, [0, .9, 0], bench);
-for (const [x, z] of [[-.4, -.9], [.4, -.9], [-.4, .9], [.4, .9]]) box(.1, .85, .1, wM, [x, .43, z], bench);
-box(.9, .3, 1.8, wM, [0, .68, 0], bench);
-for (const z of [-1, 1]) box(1.06, .12, .1, wM, [0, .9, z], bench);   // end boards across the top, drawers facing the room, a stretcher between the legs
-for (const z of [-.44, .44]) { box(.04, .22, .8, wM, [-.46, .69, z], bench); box(.05, .06, .12, ironM, [-.49, .69, z], bench); }
-for (const z of [-.9, .9]) box(.7, .07, .07, wM, [0, .18, z], bench); box(.07, .07, 1.8, wM, [0, .18, 0], bench);
+box(1.06, .12, 2.08, wM, [0, .89, 0], bench);
+box(.8, .26, 1.7, darkM, [0, .7, 0], bench);
+for (const z of [-.86, .86]) { box(.9, .1, .16, wM, [0, .05, z], bench); for (const x of [-.36, .36]) box(.16, .74, .16, wM, [x, .46, z], bench); box(.6, .1, .1, wM, [0, .26, z], bench); }   // heavy trestles
+box(.1, .1, 1.7, wM, [0, .26, 0], bench);
+for (const z of [-.4, .4]) { box(.05, .2, .72, wM, [-.41, .7, z], bench); box(.06, .06, .16, brassM, [-.45, .7, z], bench); }   // drawers
+{ // a rack along the wall side: books below, dull flasks above
+  for (const z of [-.9, .36]) box(.2, .72, .07, wM, [.4, 1.3, z], bench); for (const y of [1.32, 1.66]) box(.24, .05, 1.36, wM, [.4, y, -.27], bench); box(.04, .7, 1.24, darkM, [.5, 1.3, -.27], bench);
+  [[0x6a2230, .24, .09], [0x2e4638, .2, .07], [0x57401e, .26, .1], [0x33305a, .22, .08], [0x6a2230, .2, .07], [0x4a3a30, .25, .09], [0x2e4638, .23, .08]].reduce((z, [color, h, t]) => { box(.16, h, t, new THREE.MeshStandardMaterial({color, roughness: .9}), [.38, .955 + h / 2, z + t / 2], bench); return z + t + .012; }, -.84);
+  for (const [z, color] of [[-.7, 0x1a3a30], [-.44, 0x2e1a3c], [-.1, 0x40280c], [.16, 0x18303e]]) { const m = new THREE.MeshStandardMaterial({color, roughness: .9}); box(.14, .16, .14, m, [.4, 1.425, z], bench); box(.06, .08, .06, m, [.4, 1.545, z], bench); }
+}
 // one bottle or scroll per consumable held (setBench), empty until something is bought
 const benchItems = [[0, -.75], [.15, -.45], [0, .2], [.15, .5], [-.1, .78]].map(([x, z]) => {
   const o = {potion: sprite(...SP.potion, .06), scroll: sprite(...SP.scroll, .06)};
@@ -975,16 +988,10 @@ const benchItems = [[0, -.75], [.15, -.45], [0, .2], [.15, .5], [-.1, .78]].map(
   return o;
 });
 candle(W / 2 - .8, .95, .75, 4.2);
-// old wooden chair by the workbench
+// a stool by the workbench
 {
-  const chair = new THREE.Group(); chair.position.set(W / 2 - 1.85, 0, 1.25); chair.rotation.set(0, .3, .02); room.add(chair);
-  const oldM = mat(woodTex, {color: 0x9a8c84});
-  box(.56, .06, .54, oldM, [0, .5, 0], chair);
-  for (const [x, z, h] of [[-.24, -.22, .5], [.24, -.22, .5], [.24, .22, .48], [-.24, .22, .5]]) box(.06, h, .06, oldM, [x, h / 2, z], chair);
-  box(.04, .04, .44, oldM, [-.24, .2, 0], chair); box(.04, .04, .44, oldM, [.24, .2, 0], chair);
-  for (const z of [-.22, .22]) box(.06, .62, .06, oldM, [-.25, .84, z], chair);
-  box(.05, .1, .5, oldM, [-.25, 1.1, 0], chair);
-  const slat = box(.04, .08, .46, oldM, [-.25, .88, 0], chair); slat.rotation.x = .12;
+  const g = new THREE.Group(), m = tinted(woodTex, .9, .85, .82); g.position.set(W / 2 - 1.85, 0, 1.25); g.rotation.y = .3; room.add(g);
+  box(.54, .1, .54, m, [0, .5, 0], g); for (const x of [-.19, .19]) { for (const z of [-.19, .19]) box(.1, .46, .1, m, [x, .23, z], g); box(.07, .07, .36, m, [x, .2, 0], g); }
 }
 
 // an oak barrel, standing or on its side
@@ -1492,9 +1499,9 @@ const ST = [
   {id: 'door', name: '봉인된 문', at: () => [0, 3.75, -D / 2 + .2], look: [0, 2.2, -D / 2], info: '봉인 20개. 상납에 성공할 때마다 하나씩 풀립니다. 봉인이 3개 풀릴 때마다 방의 마력이 올라 새 옵션의 티어 구간이 올라갑니다. 모두 풀리면 해방. 문 너머 보이지 않는 곳에서 간수가 매 스테이지 소모품 3개를 몰래 들여와 팝니다.'},
   {id: 'statue', name: '상납 창구', at: () => [4.1, 4.6, -D / 2 + .4], look: [4.1, 2.2, -D / 2], info: '창구 투입구에 아이템을 넣어 상납합니다. 창구 아래 금빛 게이지가 이번 스테이지 목표액까지 남은 양입니다. 2스테이지부터 매 스테이지 시작 시 계시 세 개 중 하나를 내립니다.'},
   {id: 'shelf', name: '보관 선반', at: () => [-W / 2 + .4, 2.9, .5], look: [-W / 2, 1.7, -.8], info: '보관함 6칸. 상납하지 않은 완성 아이템을 둡니다. 같은 세트끼리는 빛줄기로 이어집니다. 보관 중인 세트는 방의 마력을 따라 함께 강해집니다(세트 공명, 제안 단계).'},
-  {id: 'relic', name: '유물 진열장', at: () => [-3.9, 2.45, -D / 2 + .3], look: [-3.9, 1.2, -D / 2], info: '유리문 달린 진열장 8칸에 산 유물이 전시됩니다. 효과가 발동하면 그 유물이 반짝입니다.'},
+  {id: 'relic', name: '유물 진열장', at: () => [-3.9, 2.65, -D / 2 + .3], look: [-3.9, 1.2, -D / 2], info: '유리문 달린 진열장 8칸에 산 유물이 전시됩니다. 효과가 발동하면 그 유물이 반짝입니다.'},
   {id: 'ghost', name: '유령 상인', at: () => [ghost.position.x, 2.2, ghost.position.z], get look() { return [ghost.position.x, 1.6, ghost.position.z]; }, info: '3, 6, 9…스테이지에는 시작부터 유령 상인이 방 안을 떠돌다가, 말을 걸면 그 스테이지 동안 유물·장비·소모품을 팝니다. (지금은 확인용으로 1스테이지에도 나옵니다)'},
-  {id: 'bench', name: '시약 탁자', at: () => [W / 2 - .8, 1.55, .9], look: [W / 2 - .8, .9, .9], info: '소모품 서랍. 소모품 슬롯은 3칸이라, 넘치는 소모품은 이 서랍에 둡니다. 여기서 슬롯에 넣거나 뺍니다.'},
+  {id: 'bench', name: '시약 탁자', at: () => [W / 2 - .8, 1.85, .9], look: [W / 2 - .8, .9, .9], info: '소모품 서랍. 소모품 슬롯은 3칸이라, 넘치는 소모품은 이 서랍에 둡니다. 여기서 슬롯에 넣거나 뺍니다.'},
   {id: 'debris', name: '잔해 더미', at: () => [-4.3, .85, 3.0], look: [-4.3, .3, 3.0], info: '파괴된 아이템이 쌓입니다. "고물상의 저울" 유물은 여기서 G를 건져 냅니다.'},
 ];
 const tags = {};
@@ -1699,12 +1706,12 @@ addEventListener('keydown', e => {
 // computed so the box fits the part of the view the info panel and the bottom UI leave free, on any screen shape.
 const CU = {
   altar: {near: [0, .4], r: 1.75, dir: [0, 1.15, 2.6], box: [[-.95, 0, -.3], [.95, 2.45, 1.1]], centre: true, top: [[-.95, .9, -.3], [.95, 2.45, 1.1]]},   // up to the sword tip; screen centre, UI floats over it; top: slab and item only, framed above the option panel
-  door: {near: [0, -4.4], r: 1.4, dir: [0, .2, 3.7], box: [[-1.4, 0, -5], [1.4, 3.55, -4.6]]},
+  door: {near: [0, -4.4], r: 1.4, dir: [0, .2, 3.7], box: [[-1.5, 0, -5], [1.5, 3.55, -4.6]]},
   statue: {near: [4.1, -3.7], r: 1.5, dir: [0, .3, 3.25], box: [[2.75, 0, -5], [5.45, 4.3, -3.66]]},
-  relic: {near: [-3.9, -4.4], r: 1.3, dir: [0, .45, 3.1], box: [[-5.05, 0, -4.99], [-2.75, 2.17, -4.37]]},
+  relic: {near: [-3.9, -4.4], r: 1.3, dir: [0, .45, 3.1], box: [[-5.05, 0, -4.99], [-2.75, 2.5, -4.37]]},
   ghost: {r: 1.3, get dir() { return [ghost.position.x > 0 ? -1.4 : 1.4, .5, 2.6]; }, get near() { return [ghost.position.x, ghost.position.z]; }, get box() { const x = ghost.position.x, z = ghost.position.z; return [[x - .6, .85, z - .4], [x + .6, 2.45, z + .4]]; }},   // follows the wandering merchant; she stands still while talked to
   shelf: {near: [-5.3, -.8], r: 1.5, dir: [3.4, .2, 0], box: [[-5.96, .66, -2.29], [-5.45, 2.95, .69]]},
-  bench: {near: [4.6, .9], r: 1.3, dir: [-2, 1.15, 1.1], box: [[4.7, 0, -.1], [5.7, 1.45, 1.9]]},
+  bench: {near: [4.6, .9], r: 1.3, dir: [-2, 1.15, 1.1], box: [[4.7, 0, -.1], [5.7, 1.75, 1.9]]},
 };
 let cuK = 0, cuE = 0, cuSt = null, cuKey = '', cuOff = [0, 0], cuOffS = [0, 0], cuPend = '', cuPendT = 0;
 const cuPosS = new THREE.Vector3(), cuAtS = new THREE.Vector3();   // the close-up framing the camera actually uses: eased toward cuFit's, so a panel that changes height mid-enchant does not jolt the zoom   // cuOff: view shift in px (x, y)
@@ -2404,7 +2411,7 @@ function setShelf(list) {   // list: [{icon, set}] in storage order; same-set ne
     if (a && b && a.set != null && a.set === b.set && shelfSlots[i].y === shelfSlots[j].y) { pair = [shelfSlots[i], shelfSlots[j]]; break; }
   }
   setLine.visible = !!pair;
-  if (pair) { setLine.position.set((pair[0].x + pair[1].x) / 2, pair[0].y + .26, .2); setLine.scale.x = (pair[1].x - pair[0].x) / .96; }
+  if (pair) { setLine.position.set((pair[0].x + pair[1].x) / 2, pair[0].y + .26, .29); setLine.scale.x = (pair[1].x - pair[0].x) / .96; }
 }
 const setRelics = ids => relics.forEach((s, i) => { const id = ids[i]; s.visible = !!id; if (id && id !== s.userData.id) { s.userData.id = id; loadIcon(id, im => s.userData.id === id && setTex(s, im, .3)); } });   // ids: art/icons names of the owned relics
 const setBench = kinds => benchItems.forEach((o, i) => { o.potion.visible = kinds[i] === 'potion'; o.scroll.visible = kinds[i] === 'scroll'; });

@@ -724,10 +724,12 @@ function evenDots() {   // the size stays (picking, name tags and landing use it
     const im = s.material.map?.image, own = s.userData.dot; if (!own || !s.visible || !im?.height) continue;
     if (s === item && (stT >= 0 || critT >= 0)) continue;   // these animate the scale themselves
     const z = -_dv.copy(s.position).applyMatrix4(camera.matrixWorldInverse).z; if (z < .05) continue;
-    const k = heroDot / (e[5] / z * H / 2), d = k + (own - k) * cuE; s.scale.set(im.width * d, im.height * d, 1);
+    const lying = s !== ghost && s !== item && s !== floorItems.get(carried)?.s;   // equipment on the floor is shown at half size, still on whole game pixels; in the hands and on the altar it is full size
+    const hd = !lying ? heroDot : heroDot === heroGoal ? Math.max(1, Math.round(heroDot / 2)) : heroDot / 2;
+    const k = hd / (e[5] / z * H / 2), d = k + (own * (lying ? .5 : 1) - k) * cuE; s.scale.set(im.width * d, im.height * d, 1);
     if (cuE || s.material.rotation) continue;
     pinned.push([s, s.position.clone()]);
-    const w = im.width * heroDot * s.center.x, h = im.height * heroDot * s.center.y; _dv.copy(s.position).project(camera);
+    const w = im.width * hd * s.center.x, h = im.height * hd * s.center.y; _dv.copy(s.position).project(camera);
     _dv.x = (Math.round((_dv.x + 1) / 2 * W - w) + w) / W * 2 - 1; _dv.y = (Math.round((_dv.y + 1) / 2 * H - h) + h) / H * 2 - 1;   // left and lower edges on pixel lines
     s.position.copy(_dv.unproject(camera));
   }
@@ -2349,7 +2351,8 @@ function itemAt(x, y) {   // the landed floor item under the pointer
   const r = view.getBoundingClientRect(); clickNdc.set((x - r.left) / r.width * 2 - 1, -(y - r.top) / r.height * 2 + 1);
   clickRay.setFromCamera(clickNdc, camera);
   let best = null, bd = Infinity;
-  for (const [id, o] of floorItems) { if (id === carried || o.b < 1 || !o.s.visible) continue; const h = clickRay.intersectObject(o.s)[0]; if (h && h.distance < bd) { bd = h.distance; best = id; } }
+  for (const [id, o] of floorItems) { if (id === carried || o.b < 1 || !o.s.visible) continue; o.s.scale.multiplyScalar(2); o.s.updateMatrixWorld();   // drawn at half size, but as easy to tap as at full size
+    const h = clickRay.intersectObject(o.s)[0]; o.s.scale.multiplyScalar(.5); if (h && h.distance < bd) { bd = h.distance; best = id; } }
   return best;
 }
 const _rd = new THREE.Vector3();

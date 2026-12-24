@@ -14,3 +14,6 @@
 ^confirm disabled after clearing: false bottom confirm gone: true storage panel gone: true$
 ^stage 1 -> 2 phase rev 
 ^clicked item .*"held":[0-9]
+^clicked item .*"held":[0-9]
+^on the floor dot / hero dot 0\.50$
+^in the hands dot / hero dot 1\.00$

@@ -184,7 +184,7 @@ output{font:16px/1.2 var(--f);min-width:3.2em;color:var(--hi)}
       <h1>갇힌 방 시제품</h1>
       <div id="hud" aria-live="polite">
         <section class="hs wide" id="hMain"><span>스테이지</span><b id="gStage">1 / 20</b><b id="gG" aria-label="보유 G">0<span class="u">G</span></b><div id="gSeals" aria-hidden="true"></div><span class="gGoal">목표</span><b id="gTarget">3,000<span class="u">G</span></b></section>
-        <section class="hs wide"><span>상납 진행</span><b><span id="gProg">35</span><span class="u">%</span></b><div class="gMeter"><i id="gProgM" style="width:35%"></i></div></section>
+        <section class="hs wide"><span>상납 진행</span><b><span id="gProg">35</span><span class="u">%</span></b><div class="gMeter"><i id="gProgM" data-v=".35" style="width:35%"></i></div></section>
         <section class="hs"><span>새 옵션</span><b id="hTier">T1~T4</b></section>
         
         <section class="hs" id="gState" aria-label="상태" hidden><b id="gStateV"></b></section>
@@ -905,7 +905,7 @@ box(1.15, .07, .07, steelM, [0, 1.5, .12], statue);
 box(2.2, .1, .8, wM, [0, 1.1, .32], statue); box(2.24, .05, .06, brassM, [0, 1.1, .72], statue); box(.62, .02, .24, brassM, [0, 1.155, .4], statue);   // counter, its brass edge, the tray under the slot
 const mouth = box(.5, .03, .14, glowM(0xff5020), [0, 1.165, .4], statue);
 box(1.14, .24, .06, brassM, [0, .62, .29], statue); box(1.04, .14, .05, holeM, [0, .62, .31], statue);   // the gauge's frame
-const gauge = box(1, .1, .06, glowM(0xffc040), [0, .62, .33], statue);
+const gauge = box(1, .1, .06, glowM(0xffc040), [0, .62, .33], statue); let gaugeN = 0;   // how full it shows: slides to state.trib
 const statueL = new THREE.PointLight(0xff6a30, 4, 4, 2); statueL.position.set(0, 1.7, .6); statue.add(statueL);
 // wooden crates on both sides of the tribute window, a candle on each
 {
@@ -1575,8 +1575,8 @@ function apply() {
   seals.forEach((m, i) => { const open = i < s - 1; m.emissive.set(open ? 0xffcf6a : 0xff2a2a); m.emissiveIntensity = open ? .35 : 2.2; m.color.set(open ? 0x3a2a10 : 0x400808); });
   ghost.visible = merchant;
   const col = riskColor(state.risk / 80); runeM.color.copy(col); altarL.color.copy(col);
-  const tr = state.trib ?? .35, tm = Math.min(1, tr); gauge.scale.x = Math.max(.001, tm); gauge.position.x = -.5 + tm / 2;
-  $('gProg').textContent = Math.round(tr * 100); $('gProgM').style.width = tm * 100 + '%';
+  const tr = state.trib ?? .35, tm = Math.min(1, tr);
+  $('gProg').textContent = Math.round(tr * 100); $('gProgM').style.width = tm * 100 + '%'; $('gProgM').dataset.v = tm;
   if (state.G != null) $('gG').innerHTML = kr(Math.floor(state.G)) + '<span class="u">G</span>';
   const hard = state.hard;
   hemi.color.set(hard ? 0x8a3a4a : 0x8a5468); amb.color.set(hard ? 0x3a1018 : 0x4c2636);
@@ -1878,7 +1878,7 @@ function frame(t) {
     mouth.material.emissiveIntensity = 2.5 + Math.sin(s * 2) * .8 + mouthFlash * 6;
     const cf = .82 + .18 * Math.sin(s * 3.1) * Math.sin(s * 1.7 + 1); cellL.intensity = 6 * cf; cellM.color.setScalar(.75 + .25 * cf);
   }
-  altarL.intensity = 5 + state.risk / 9; updatePlace(dt); updateCrit(dt); updateShards(dt);
+  altarL.intensity = 5 + state.risk / 9; updatePlace(dt); gaugeN += (Math.min(1, state.trib ?? .35) - gaugeN) * (1 - Math.exp(-6 * dt)); gauge.scale.x = Math.max(.001, gaugeN); gauge.position.x = -.5 + gaugeN / 2; updateCrit(dt); updateShards(dt);
   if (!reduce) vhs.uniforms.time.value = s;
   if (glitch.enabled && !reduce) glitch.uniforms.time.value = s;
   if (vhs.enabled && !reduce) {  // UI band follows the shader's tracking band (uv y = 1 - fract(t * .07))

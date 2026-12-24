@@ -6,7 +6,7 @@ const start = () => {
 const sfx = n => window.sfx?.(n);
 const room = window.room, S = room.state, $ = id => document.getElementById(id), view = $('view');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
-const G = n => room.kr(Math.round(n)) + 'G', pct = x => Math.round(x * 100) + '%';
+const G = n => room.kr(Math.round(n)) + 'G', pct = x => Math.round(x * 100) + '%', meter = x => `<div class="gMeter"><i data-v="${Math.min(1, x)}" style="width:${Math.min(1, x) * 100}%"></i></div>`;
 const purse = () => `<span class="purse">보유 <b style="--n:${G(g.G).length}">${G(g.G)}</b></span>`;   // what is in hand, where it is spent
 // 대성공: the seconds left in its window (its own segment of the odds bar); a ticker counts down and redraws when the window closes
 const critLabel = () => `대성공! ${Math.max(0, (g.critUntil - g.clock()) / 1000).toFixed(1)}초`;
@@ -140,7 +140,7 @@ function render() {
   const groups = pileOn ? g.groups() : [];
   const pileHtml = `<div class="tBox"><div class="tSum"><h3>상납함 <small>${g.pile?.length || 0}개</small></h3>
     <div class="ptot"><b class="${ok ? 'ok' : ''}" style="--n:${G(total).length}">${G(total)}</b> / ${G(target)}</div>
-    <div class="gMeter"><i style="width:${Math.min(100, total / target * 100)}%"></i></div>
+    ${meter(total / target)}
     ${play ? `<small class="aPct">${pct(total / target)}</small>` : ''}</div>
     <div class="tList"><ul class="plist">${groups.map(gr => `<li>${gr.length > 1 ? `<small>세트 ${SET_NAME[gr[0].special[1]]} ×${g.setMult(gr).toFixed(1)}</small>` : ''}${gr.map(x => `<button data-a="untribute" data-id="${x.id}" ${play && held == null ? '' : 'disabled'} title="회수">${img(x)}<span>${nameOf(x)}</span> <i>${G(g.value(x))}</i></button>`).join('')}</li>`).join('')}</ul>
     ${play && g.pile?.length ? `<p class="dim">${held == null ? '확정 전에는 눌러서 다시 꺼낼 수 있습니다' : '손이 비어야 꺼낼 수 있습니다'}</p>` : ''}
@@ -172,11 +172,12 @@ function render() {
     if (!$('pAVal')) { gi.insertAdjacentHTML('afterbegin', '<div id="pAVal"></div>'); gi.querySelector('.gAct').insertAdjacentHTML('afterend', '<div id="pANote"></div>'); gui.insertAdjacentHTML('beforeend', '<div id="pRate" hidden></div>'); }
     gi.querySelector('.gHead h3').innerHTML = it ? `${nameOf(it)} <small>${TYPE_NAME[it.type]}</small> ${tag(it)}` : '부여 제단';
     $('gItemI').innerHTML = it ? img(it) : '';
-    $('pAVal').innerHTML = it ? `<span class="aName">${nameOf(it)} ${tag(it)}</span><b class="val" style="--n:${G(g.value(it)).length}">${G(g.value(it))}</b><div class="aGoal"><div class="gMeter"><i style="width:${Math.min(100, g.value(it) / target * 100)}%"></i></div><small>목표 ${G(target)}</small><small class="aPct"><span>목표의 </span>${pct(g.value(it) / target)}</small></div>` : '';
+    const sum = it ? g.total([...g.pile, it]) : 0;   // what the tribute would come to with this item: sets included
+    $('pAVal').innerHTML = it ? `<span class="aName">${nameOf(it)} ${tag(it)}</span><b class="val" style="--n:${G(g.value(it)).length}">${G(g.value(it))}</b><div class="aGoal">${meter(sum / target)}<small>목표 ${G(target)} <span>(현재 달성액 <b>${G(sum)}</b>)</span></small><small class="aPct">${pct(sum / target)}</small></div>` : '';
     // the next enchant's odds in one bar at the top: destruction is rolled first, then success
     const rb = $('pRate'); rb.hidden = !(it && called);
     if (it) { const d = !it.n || g.crit() || g.relics.has('견습생의 마법서') && it.n < 3 ? 0 : Math.min(1, it.p), sr = g.successRate(it), on = g.crit(), cp = on ? 1 : it.n ? g.critP : 0, seg = [['crit', on ? critLabel() : '대성공', (1 - d) * (on ? 1 : sr) * cp], ['ok', '성공', (1 - d) * sr * (1 - cp)], ['bad', '실패', (1 - d) * (on ? 0 : 1 - sr)], ['die', '파괴', d]];
-      rb.innerHTML = seg.filter(([, , x]) => x > 0).map(([c, n, x]) => `<span class="${c}" style="flex-grow:${x}"${c === 'crit' ? ' id="pCrit"' : ''}>${c === 'crit' && on ? n : `${n} <b>${x < .1 ? +(x * 100).toFixed(1) + '%' : pct(x)}</b>`}</span>`).join('') + (it.blessed ? '<i>축복</i>' : ''); }
+      rb.innerHTML = seg.filter(([, , x]) => x > 0).map(([c, n, x]) => `<span class="${c}" data-v="${x}" style="flex-grow:${x}"${c === 'crit' ? ' id="pCrit"' : ''}>${c === 'crit' && on ? n : `${n} <b>${x < .1 ? +(x * 100).toFixed(1) + '%' : pct(x)}</b>`}</span>`).join('') + (it.blessed ? '<i>축복</i>' : ''); }
     rb.classList.toggle('crit', g.crit()); if (g.crit()) critTimer();
     const ol = it ? Object.entries(it.opts).map(([o, t]) => `<li><button data-a="sel" data-o="${esc(o)}" aria-pressed="${g.sel === o}">${optFull(it, o)}${capTag(t, cap)}${it.aim === o ? ' <small>◎ 지정</small>' : ''}</button></li>`) : [`<li>${play ? (g.floor.length ? '바닥의 장비를 F로 주워 와 올리세요 · 보관 선반에서 꺼내 와도 됩니다' : '바닥이 비었습니다 · 상납 창구에서 상납을 확정하세요') : '빈 제단'}</li>`];
     if (it) for (let i = ol.length; i < it.slots; i++) ol.push('<li>빈 옵션 칸</li>');
@@ -400,9 +401,26 @@ const NUM_SEL = '.hs>b,#pAVal b,.ptot>b,#gRisk,.astat b,.irow>i,#pModal .score b
 const numNode = el => { const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); for (let n; (n = w.nextNode());) if (/\d/.test(n.data)) return n; };
 const SQ = [[0, 1, 1], [.15, .9, 1.14], [.55, .92, 1.12], [.68, 1.28, .76], [.82, .94, 1.08], [.92, 1.03, .97], [1, 1, 1]];
 const sq = t => { let i = 1; while (i < SQ.length - 1 && SQ[i][0] < t) i++; const [a, ax, ay] = SQ[i - 1], [b, bx, by] = SQ[i], k = Math.min(1, (t - a) / (b - a || 1)); return [ax + (bx - ax) * k, ay + (by - ay) * k]; };
+// the goal meters and the odds bar: a changed value (data-v) slides there in step with the numbers, brighter while it grows, and squashes as it lands. A bar just drawn fills up from empty
+let bars = {};
+function barLoop(now, calm) {
+  const next = {};
+  for (const el of document.querySelectorAll('.gMeter>i,#pRate>span')) {
+    const key = el.closest('[id]:not([id=pCrit])').id + '|' + el.classList[0], v = +el.dataset.v, s = next[key] = bars[key] || {now: 0};
+    if (calm) { s.now = s.to = v; continue; }
+    if (v !== s.to) Object.assign(s, {from: s.now, to: v, t0: now});
+    if (s.t0 == null) continue;
+    const t = Math.min(1, (now - s.t0) / NUM_MS), q = Math.floor(t * 12) / 12;
+    s.now = t < 1 ? s.from + (v - s.from) * (1 - (1 - Math.min(1, q / .6)) ** 3) : v;
+    el.style[el.parentElement.id ? 'flexGrow' : 'width'] = el.parentElement.id ? s.now : s.now * 100 + '%';
+    el.style.scale = t < 1 ? `1 ${sq(q)[1]}` : ''; el.style.filter = q < .6 && v > s.from ? `brightness(${1.6 - t * 12 % 1 * .5})` : '';
+    if (t >= 1) s.t0 = null;
+  }
+  bars = next;
+}
 function numLoop(now) {
   requestAnimationFrame(numLoop);
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, seen = {};
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, seen = {}; barLoop(now, calm);
   for (const el of document.querySelectorAll(NUM_SEL)) {
     const host = el.parentElement?.closest('[id]')?.id || '', key = host + '|' + (seen[host] = (seen[host] ?? -1) + 1), node = numNode(el);
     if (!node) continue;

@@ -20,6 +20,15 @@ const SP = require('path').join(__dirname, 'out') + '/'; require('fs').mkdirSync
     const c = await look(); console.log(`enchant ${i}: opts ${await p.evaluate(() => Object.keys(game.altar.opts).length)} camera ${c.cam === a.cam ? 'still' : 'moved ' + a.cam + ' -> ' + c.cam} bar ${c.bar}`);
   }
   await p.screenshot({path: SP + 'enchant_ui.png'});
+  // the goal line counts this item in with the pile, and both bars slide to a new value instead of jumping there
+  const slide = await p.evaluate(async () => {
+    const m = () => document.querySelector('#pAVal .gMeter i'), ok = () => document.querySelector('#pRate .ok'), w = () => [parseFloat(m().style.width), +ok().style.flexGrow], was = w(), seen = [];
+    game.altar.p = .5; game.target *= 2; dispatchEvent(new Event('room-sel'));
+    for (const t0 = performance.now(); performance.now() - t0 < 1500;) { await new Promise(requestAnimationFrame); seen.push(w()); }
+    const end = w(), between = i => seen.some(v => v[i] < Math.max(was[i], end[i]) - 1e-3 && v[i] > Math.min(was[i], end[i]) + 1e-3), sum = game.total([...game.pile, game.altar]);
+    return {slid: [between(0), between(1)], landed: [Math.abs(end[0] - Math.min(1, sum / game.target) * 100) < .01, Math.abs(end[1] - ok().dataset.v) < 1e-6 && !ok().style.scale], text: document.querySelector('.aGoal small').textContent === `목표 ${room.kr(game.target)}G (현재 달성액 ${room.kr(Math.round(sum))}G)`};
+  });
+  console.log('bars slide:', JSON.stringify(slide));
   const made = () => p.evaluate(() => [...game.made.values()].length), kept = await made();   // the game-over credits name the items enchanted in this run, not the ones that broke
   await p.evaluate(() => { game.successRate = () => 0; game.altar.p = 1; game.critUntil = 0; }); await p.click('[data-a=enchant] >> visible=true'); await p.waitForTimeout(400);
   console.log('items for the credits:', kept, '-> after it broke:', await made(), 'altar empty:', await p.evaluate(() => !game.altar));

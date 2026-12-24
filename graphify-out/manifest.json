@@ -30,9 +30,9 @@
     "semantic_hash": ""
   },
   "game/rtd/chars.json": {
-    "mtime": 1798088259.8858469,
-    "seen": 1798088816.26745,
-    "ast_hash": "51d743473c7889a2a967375f3a3bae8d",
+    "mtime": 1798120907.0037832,
+    "seen": 1798121065.6483195,
+    "ast_hash": "cf5a95df05dcd681fc337016445bb696",
     "semantic_hash": ""
   },
   "game/rules.js": {
@@ -456,21 +456,33 @@
     "semantic_hash": ""
   },
   "art/hero/run.py": {
-    "mtime": 1798088259.0352287,
-    "seen": 1798088816.267439,
-    "ast_hash": "61d2379a3002816e7022c0288ca32133",
+    "mtime": 1798120904.4009042,
+    "seen": 1798121065.648309,
+    "ast_hash": "c00d767b9965ef428e79f5a305e429d2",
     "semantic_hash": ""
   },
   "tests/e2e/run_anim.cjs": {
-    "mtime": 1798088335.6431043,
-    "seen": 1798088816.267479,
-    "ast_hash": "80b9d4a3a32921066d9bbe88e0d7cacc",
+    "mtime": 1798120904.4016898,
+    "seen": 1798121065.6483452,
+    "ast_hash": "344bb3175c86cf30ecdf6812cb62f691",
     "semantic_hash": ""
   },
   "tests/e2e/expect/run_anim.txt": {
     "mtime": 1798084535.8311858,
     "seen": 1798085141.6260567,
     "ast_hash": "881227bdc7afebc063f5b4990abfd1ea",
+    "semantic_hash": ""
+  },
+  "art/hero/idle.py": {
+    "mtime": 1798120904.401507,
+    "seen": 1798121065.6483068,
+    "ast_hash": "fd1462c4dbdddc49dfd0736129bdaa3e",
+    "semantic_hash": ""
+  },
+  "art/hero/greta_idle8/README.md": {
+    "mtime": 1798120904.3804276,
+    "seen": 1798121065.6483574,
+    "ast_hash": "721e3f0904e88ab7f69ceef826056681",
     "semantic_hash": ""
   }
 }

@@ -14,7 +14,7 @@ const {chromium} = require('playwright');
   };
   const a = await run(true), still = await sample();
   console.log('greta runs:', JSON.stringify({frames: [...new Set(a.f)].filter(x => x > 56).sort(), other: a.f.some(x => x < 57), hop: a.hop}));
-  console.log('greta stands:', still.f.every(x => x < 28) && !still.hop);
+  console.log('greta stands:', still.f.every(x => [0, 61, 62].includes(x)) && !still.hop);
   await p.evaluate(() => { const c = document.querySelector('#char'); c.value = 'adel'; c.dispatchEvent(new Event('change')); });
   const o = await run(); console.log('adel hops:', o.hop && o.f.every(x => x < 28));
   await b.close();

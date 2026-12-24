@@ -33,7 +33,7 @@ def pose(dy, sag, left, right, sway):
 # foot down, off the ground, other foot down, off the ground: the game shows two per step (heroFrame).
 # The feet stay where they stand and only take turns; the idle one is tucked under the skirt. Spread sideways they looked silly
 FRAMES = [pose(0, 0, 0, 2, -1), pose(-1, 1, 1, 2, 0), pose(0, 0, 2, 0, 1), pose(-1, 1, 2, 1, 0)]
-out = Image.new('RGBA', ((COLS + 4) * W, sheet.height)); out.paste(sheet.crop((0, 0, COLS * W, sheet.height)), (0, 0))
+out = Image.new('RGBA', (max((COLS + 4) * W, sheet.width), sheet.height)); out.paste(sheet, (0, 0))   # whatever stands behind the run frames stays (idle.py)
 for i, f in enumerate(FRAMES): out.paste(f, ((COLS + i) * W, top))
 out.save(SHEET, optimize=True)
 hero['run'] = [COLS + i for i in range(4)]

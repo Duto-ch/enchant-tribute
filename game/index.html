@@ -945,7 +945,7 @@ const cabL = new THREE.PointLight(0xffc890, 2.5, 4, 2); cabL.position.set(0, 1.9
 
 // the ghost merchant: on merchant stages she drifts about the back-left corner until the hero talks to her (close-up "ghost")
 const ghost = sprite(...SP.ghost, .085, {mat: {opacity: .75, depthWrite: false}}); ghost.position.set(-4.7, .9, -3.55); room.add(ghost);
-{ const im = new Image(); im.onload = () => { setTex(ghost, im, im.height * .065); ghost.material.color.set(0xb4bccc); }; im.src = 'art/merchant.png'; }   // the ghost merchant (pixellab, art/pixellab/merchant/): drawn at the hero's dot size; a missing file keeps the code ghost; dimmed so her white dress stays under the bloom threshold and her face keeps its features
+{ const im = new Image(); im.onload = () => { setTex(ghost, im, im.height * .065); ghost.material.color.set(0xdcdce0); }; im.src = 'art/merchant.png'; }   // the ghost merchant (the user's own drawing): drawn at the hero's dot size; a missing file keeps the code ghost; dimmed a little so her white stays under the bloom threshold and her face keeps its features
 const ghostL = new THREE.PointLight(0x6ad8ff, 0, 4, 2); room.add(ghostL);   // her own cold glow, follows her
 let ghostT = 0;
 // she appears at a random free spot each time she shows up, then floats from one random spot to another anywhere in the room (around the furniture), resting a moment at each
@@ -1496,7 +1496,7 @@ const ST = [
   {id: 'statue', name: '상납 창구', at: () => [4.1, 4.6, -D / 2 + .4], look: [4.1, 2.2, -D / 2], info: '창구 투입구에 아이템을 넣어 상납합니다. 창구 아래 금빛 게이지가 이번 스테이지 목표액까지 남은 양입니다. 2스테이지부터 매 스테이지 시작 시 계시 세 개 중 하나를 내립니다.'},
   {id: 'shelf', name: '보관 선반', at: () => [-W / 2 + .4, 2.9, .5], look: [-W / 2, 1.7, -.8], info: '보관함 6칸. 상납하지 않은 완성 아이템을 둡니다. 같은 세트끼리는 빛줄기로 이어집니다. 보관 중인 세트는 방의 마력을 따라 함께 강해집니다(세트 공명, 제안 단계).'},
   {id: 'relic', name: '유물 진열장', at: () => [-3.9, 2.65, -D / 2 + .3], look: [-3.9, 1.2, -D / 2], info: '유리문 달린 진열장 8칸에 산 유물이 전시됩니다. 효과가 발동하면 그 유물이 반짝입니다.'},
-  {id: 'ghost', name: '유령 상인', at: () => [ghost.position.x, 2.2, ghost.position.z], get look() { return [ghost.position.x, 1.6, ghost.position.z]; }, info: '3, 6, 9…스테이지에는 시작부터 유령 상인이 방 안을 떠돌다가, 말을 걸면 그 스테이지 동안 유물·장비·소모품을 팝니다. (지금은 확인용으로 1스테이지에도 나옵니다)'},
+  {id: 'ghost', name: '유령 상인', at: () => [ghost.position.x, 2.05, ghost.position.z], get look() { return [ghost.position.x, 1.6, ghost.position.z]; }, info: '3, 6, 9…스테이지에는 시작부터 유령 상인이 방 안을 떠돌다가, 말을 걸면 그 스테이지 동안 유물·장비·소모품을 팝니다. (지금은 확인용으로 1스테이지에도 나옵니다)'},
   {id: 'bench', name: '시약 탁자', at: () => [W / 2 - .8, 1.85, .9], look: [W / 2 - .8, .9, .9], info: '소모품 서랍. 소모품 슬롯은 3칸이라, 넘치는 소모품은 이 서랍에 둡니다. 여기서 슬롯에 넣거나 뺍니다.'},
   {id: 'debris', name: '잔해 더미', at: () => [-4.3, .85, 3.0], look: [-4.3, .3, 3.0], info: '파괴된 아이템이 쌓입니다. "고물상의 저울" 유물은 여기서 G를 건져 냅니다.'},
 ];
@@ -1705,7 +1705,7 @@ const CU = {
   door: {near: [0, -4.4], r: 1.4, dir: [0, .2, 3.7], box: [[-1.5, 0, -5], [1.5, 3.55, -4.6]]},
   statue: {near: [4.1, -3.7], r: 1.5, dir: [0, .3, 3.25], box: [[2.75, 0, -5], [5.45, 4.3, -3.66]]},
   relic: {near: [-3.9, -4.4], r: 1.3, dir: [0, .45, 3.1], box: [[-5.05, 0, -4.99], [-2.75, 2.5, -4.37]]},
-  ghost: {r: 1.3, get dir() { return [ghost.position.x > 0 ? -1.4 : 1.4, .5, 2.6]; }, get near() { return [ghost.position.x, ghost.position.z]; }, get box() { const x = ghost.position.x, z = ghost.position.z; return [[x - .6, .85, z - .4], [x + .6, 2.45, z + .4]]; }},   // follows the wandering merchant; she stands still while talked to
+  ghost: {r: 1.3, get dir() { return [ghost.position.x > 0 ? -1.4 : 1.4, .5, 2.6]; }, get near() { return [ghost.position.x, ghost.position.z]; }, get box() { const x = ghost.position.x, z = ghost.position.z; return [[x - .6, .85, z - .4], [x + .6, 2.1, z + .4]]; }},   // follows the wandering merchant; she stands still while talked to
   shelf: {near: [-5.3, -.8], r: 1.5, dir: [3.4, .2, 0], box: [[-5.96, .66, -2.29], [-5.45, 2.95, .69]]},
   bench: {near: [4.6, .9], r: 1.3, dir: [-2, 1.15, 1.1], box: [[4.7, 0, -.1], [5.7, 1.75, 1.9]]},
 };

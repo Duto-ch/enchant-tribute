@@ -252,9 +252,9 @@
     "semantic_hash": ""
   },
   "tests/e2e/shops.cjs": {
-    "mtime": 1798091600.9714174,
-    "seen": 1798091677.6646657,
-    "ast_hash": "f66563eb4193cc23e3f1fb9f1adca0cc",
+    "mtime": 1798092691.2779372,
+    "seen": 1798092750.3987923,
+    "ast_hash": "baa125b1e2d64efaee74afd542d8a963",
     "semantic_hash": ""
   },
   "tests/e2e/expect/shops.txt": {

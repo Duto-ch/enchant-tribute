@@ -7,3 +7,5 @@ Made with PixelLab PixMiniMax (MiniMax H3) from Greta's idle frame 0 (body only)
 - `compare_28_vs_8.gif`: left the current 28-frame idle, right this one at the same 1260 ms loop.
 
 Order: blink, up, up, down, down, up, up, down (= idle frame 0). 3 distinct poses; the hat tip does not sway, unlike the current idle.
+
+Later fix: the hair buns had one grey pixel too many at their inner lower corner in the frames that are not frame 0; it is outline again, as in frame 0.

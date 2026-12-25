@@ -1,7 +1,7 @@
 # Graph Report - enchant-tribute  (2026-12-25)
 
 ## Corpus Check
-- 59 files · ~93,012 words
+- 59 files · ~93,058 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 5 file(s) not represented in the graph (top: (none) 3, .orig 1, .wasm 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 277,964 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `971fc6da`
+- Built from commit: `8037d000`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -21,7 +21,7 @@
 - Game
 - frame() render loop
 - start
-- apply() sync room + HUD to state
+- window.room API (hooks for play.js)
 - 아이콘 가져오기 도구
 - Pages 배포
 - 석상의 계시
@@ -37,7 +37,7 @@
 - run.sh
 - sfx.js
 - game.rs
-- moveHero() WASD / path movement
+- sprite() pixel sprite from char rows
 - window.room API (hooks for play.js)
 - ST station table
 - index.html (locked room page)
@@ -45,14 +45,14 @@
 - makeFx() enchant-level item FX
 - build.sh
 - rules
-- make
-- README.md
 - host.rs
 - data.rs
+- blocked() furniture collision (BLOCK_R/BLOCK_C)
+- doF() pick up / carry / place
 - Special
 - Ench
 - round2
-- credits.js
+- Value
 - rules.js
 - Game
 - rules_check.mjs
@@ -116,7 +116,7 @@ Nodes (14): CU close-up station config, cuFit() close-up camera fit, doF() pick 
 Cohesion: 0.23
 Nodes (14): start(), barLoop(), credits(), dissolveOut(), fxOf(), guide(), modal(), numLoop() (+6 more)
 
-### Community 5 - "apply() sync room + HUD to state"
+### Community 5 - "window.room API (hooks for play.js)"
 Cohesion: 0.16
 Nodes (14): apply() sync room + HUD to state, applyVhs(), EffectComposer post-processing chain (bloom, tilt-shift), Enchant Altar (부여 제단), floorT() new-option tier floor, Ghost Mirror / Ghost Merchant (유령 거울), Glitch ShaderPass, Hard Mode (blood drips, red lighting) (+6 more)
 
@@ -172,7 +172,7 @@ Nodes (8): ambience(), buildAmb(), chuck(), music(), noise(), opt(), tone(), wak
 Cohesion: 0.07
 Nodes (24): Counts, ELEM_UP, GHOST_REROLL_PCT, GHOST_REROLLS, GROW, GROW_W, is_mult_relic(), ITEM_BASE (+16 more)
 
-### Community 23 - "moveHero() WASD / path movement"
+### Community 23 - "sprite() pixel sprite from char rows"
 Cohesion: 0.18
 Nodes (11): blocked() furniture collision (BLOCK_R/BLOCK_C), brickT() brick wall texture, candle() candle + flickering point light, clearLine(), ctex() canvas pixel texture, findPath() A* click-to-move, gem() relic gem sprite, lightHero() sprite lighting from room lights (+3 more)
 
@@ -196,15 +196,15 @@ Nodes (5): closeUp(), dockEnchant(), select() station selection, setMode() diora
 Cohesion: 0.67
 Nodes (3): Enchant FX levels (1 halo .. 5 light pillar), FXT fx texture set, makeFx() enchant-level item FX
 
-### Community 32 - "make"
+### Community 32 - "host.rs"
 Cohesion: 0.18
 Nodes (7): castles(), heat(), make(), branch(), noise(), save(), Wrap
 
-### Community 34 - "host.rs"
+### Community 34 - "blocked() furniture collision (BLOCK_R/BLOCK_C)"
 Cohesion: 0.38
 Nodes (6): pick(), r_uni(), r_wpick(), rand(), uni(), wpick()
 
-### Community 35 - "data.rs"
+### Community 35 - "doF() pick up / carry / place"
 Cohesion: 0.40
 Nodes (4): CONS, RELICS, REV, TARGETS
 
@@ -212,7 +212,7 @@ Nodes (4): CONS, RELICS, REV, TARGETS
 Cohesion: 0.67
 Nodes (3): Special, Set, Unique
 
-### Community 39 - "credits.js"
+### Community 39 - "Value"
 Cohesion: 0.24
 Nodes (10): creditLines(), deck(), KINGDOM, LINES, NAME, OPEN, particle(), RANK (+2 more)
 
@@ -266,7 +266,7 @@ _Questions this graph is uniquely positioned to answer:_
   _27 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `하드 모드 디버프` be split into smaller, more focused modules?**
   _Cohesion score 0.1032258064516129 - nodes in this community are weakly interconnected._
-- **Why does `frame() render loop` connect `frame() render loop` to `ST station table`, `index.html (locked room page)`, `apply() sync room + HUD to state`, `moveHero() WASD / path movement`?**
+- **Why does `frame() render loop` connect `frame() render loop` to `ST station table`, `index.html (locked room page)`, `window.room API (hooks for play.js)`, `sprite() pixel sprite from char rows`?**
   _High betweenness centrality (0.027) - this node is a cross-community bridge._
 
 ### Low-confidence Hints

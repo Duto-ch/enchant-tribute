@@ -153,11 +153,12 @@
   }
   // the room's music: a dark fingerpicked guitar (made with ACE-Step, cut into a seamless 114.3 s loop), over the wind on the same slider
   const MUSIC_GAIN = .15;   // the file averages -17 dBFS; x.15 sits it near -33, under the effects
+  const musicBytes = fetch('audio/room_guitar.ogg').then(r => r.arrayBuffer()).catch(() => null);   // downloaded at page load, so the first click on the title screen only has to decode it
   async function music() {
     try {
-      const buf = await ac.decodeAudioData(await (await fetch('audio/room_guitar.ogg')).arrayBuffer());
+      const buf = await ac.decodeAudioData(await musicBytes);
       const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf; s.loop = true;   // the loop's ends were matched when it was cut, so it wraps without a seam
-      g.gain.setValueAtTime(0, ac.currentTime); g.gain.linearRampToValueAtTime(MUSIC_GAIN, ac.currentTime + 4);
+      g.gain.setValueAtTime(0, ac.currentTime); g.gain.linearRampToValueAtTime(MUSIC_GAIN, ac.currentTime + 1.5);   // quick, so it is heard on the title screen
       s.connect(g).connect(ambBus); s.start(); window.sfx.music = true;
     } catch (e) {}   // shortcut: Ogg Vorbis only; a browser that cannot decode it plays the wind alone. Add an .m4a copy if that matters.
   }

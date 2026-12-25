@@ -1,0 +1,3 @@
+trials drawn: 18
+trial effects ok
+save round trip ok

@@ -6,7 +6,7 @@ const SP = require('path').join(__dirname, 'out') + '/'; require('fs').mkdirSync
   const errs = []; p.on('pageerror', e => errs.push('PAGEERR ' + e.message));
   await p.goto('http://localhost:8765/dbg.html', {waitUntil: 'networkidle', timeout: 60000});
   await p.waitForTimeout(2500);
-  await p.click('[data-a=begin]'); await p.waitForTimeout(1500);
+  await p.click('[data-a=begin]'); await p.click('[data-a=mode]'); await p.waitForTimeout(1500);
   const where = () => p.evaluate(() => document.getElementById('gCons').parentElement.id + ' / gItem in ' + document.getElementById('gItem').parentElement.id + ' / cons visible ' + !!document.getElementById('gCons').offsetParent);
   console.log('room   :', await where());
   await p.evaluate(() => { game.cons['축복 주문서'] = 2; game.cons['보호 두루마리'] = 1; game.belt.push('축복 주문서', '보호 두루마리'); room.onPlace(game.floor[0].id); __d.hero.position.set(0, __d.hero.position.y, 1.6); });

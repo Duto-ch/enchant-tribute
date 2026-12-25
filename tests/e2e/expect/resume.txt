@@ -1,0 +1,8 @@
+^first visit: begin$
+^mode screen: rgb\(0, 0, 0\) 2 true$
+^trial shown with the revelation: 1$
+^second visit: resume,begin$
+^same run: true
+^trial in the top panel: 1$
+^after a death: begin$
+^broken save: begin$

@@ -9,7 +9,7 @@ const tag = process.argv[3] || 'short';
     const errs = []; p.on('pageerror', e => errs.push('PAGEERR ' + e.message));
     await p.goto('http://localhost:8765/dbg.html', {waitUntil: 'networkidle', timeout: 60000});
     await p.waitForTimeout(2500);
-    await p.click('[data-a=begin]'); await p.waitForTimeout(1500);
+    await p.click('[data-a=begin]'); await p.click('[data-a=mode]'); await p.waitForTimeout(1500);
     await p.evaluate(() => { game.cons['축복 주문서'] = 1; game.belt.push('축복 주문서'); room.onPlace(game.floor[0].id); __d.hero.position.set(0, __d.hero.position.y, 1.6); });
     await p.waitForTimeout(300);
     await p.keyboard.press('Space'); await p.waitForTimeout(2500);

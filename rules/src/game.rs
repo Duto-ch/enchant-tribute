@@ -1,10 +1,10 @@
-//! The game's rules: a port of sim/sim.py v0.7c (normal mode), with each step chosen by the player instead of a bot.
+//! The game's rules: a port of sim/sim.py v0.7c, with each step chosen by the player instead of a bot.
 //! Keep the numbers in step with the sim; the sim is the balance source.
 //! v0.8: Diablo-style options from options.json; each option shows its value and its tier's [min ~ max] band.
 //! Differences from the sim (the bot's automatic choices become the player's): 축복 주문서, 지정 주문서, 응축된 마나,
 //! 망각의 가루, 정화, 정화의 촛불, 문장 덧칠, 면죄부 and 슬롯 확장 주문서 are used by hand. 보호 두루마리 and 안정의 물약
-//! still fire on their own. A forgiven stage (유예) still opens the merchant. Hard mode is not in this build.
-use crate::data::{CONS, RELICS, REV, TARGETS};
+//! still fire on their own. A forgiven stage (유예) still opens the merchant. Hard mode's trials are the sim's DEBUFFS (v0.7b).
+use crate::data::{CONS, GATES, RELICS, REV, TARGETS, TRIALS};
 use crate::host::{r, r_pick, r_uni, r_wpick, shop_cons};
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
@@ -137,6 +137,7 @@ impl Tables {
             "RELICS": map(RELICS.iter().map(|x| (x.0, json!([x.1, x.2]))).collect()),
             "CONS": map(CONS.iter().map(|x| (x.0, json!([x.1, x.2]))).collect()),
             "REV": map(REV.iter().map(|x| (x.0, json!([x.1, x.2, x.3, x.4]))).collect()),
+            "TRIALS": map(TRIALS.iter().map(|x| (x.0, json!([x.1, x.2, x.3]))).collect()),
             "ENCH": Ench::default(),
         })
     }
@@ -272,13 +273,26 @@ pub struct Game {
     slots: Option<Vec<Ware>>,
     #[serde(default)]
     ghost_rerolls: i64,
+    // hard mode: this stage's trials, the relic 잠든 유물 put to sleep, the enchants done this stage (정해진 손길)
+    #[serde(default)]
+    hard: bool,
+    #[serde(default)]
+    trials: Vec<String>,
+    #[serde(default)]
+    asleep: Option<String>,
+    #[serde(default)]
+    count: i64,
 }
 
 fn at(xs: &[Item], id: Option<i64>) -> Option<usize> { id.and_then(|id| xs.iter().position(|x| x.id == id)) }
 
 impl Game {
     fn t(&self) -> &'static Tables { Tables::get() }
-    fn has(&self, relic: &str) -> bool { self.relics.iter().any(|x| x == relic) }
+    fn owns(&self, relic: &str) -> bool { self.relics.iter().any(|x| x == relic) }
+    /// owned and awake
+    fn has(&self, relic: &str) -> bool { self.owns(relic) && self.asleep.as_deref() != Some(relic) }
+    /// one of hard mode's trials is on
+    fn on(&self, trial: &str) -> bool { self.trials.iter().any(|x| x == trial) }
     /// 1 with the relic, 0 without
     fn hasf(&self, relic: &str) -> f64 { self.has(relic) as i64 as f64 }
     /// how many of a revelation, as a number to multiply with
@@ -331,7 +345,7 @@ impl Game {
         for e in els { if self.has(&format!("원소 숭배:{e}")) { m *= 2.5; } }
         if let (true, Some(most)) = (self.has("순수의 결정"), fams.values().max()) { m *= 1. + 0.4 * (most - 1) as f64; }
         let k = 1. + 0.5 * self.revs("공명");
-        let grown = |n: &str| self.grow.get(n).copied().unwrap_or(0) as f64;
+        let grown = |n: &str| if self.asleep.as_deref() == Some(n) { 0. } else { self.grow.get(n).copied().unwrap_or(0) as f64 };
         m * (1. + 0.10 * k * grown("탐식의 석상")) * (1. + 0.15 * k * grown("파멸의 성배"))
     }
     pub fn set_mult(&self, items: &[&Item]) -> f64 {
@@ -351,9 +365,11 @@ impl Game {
         if it.n == 0 { return 1.; } // an item's first enchant always succeeds
         let e = &self.ench;
         let tiers: i64 = it.opts.values().sum();
-        let sr = ((e.sr_base - e.sr_tier * tiers as f64).max(e.sr_min)
-            + 0.03 * self.revs("집중") + 0.08 * self.hasf("축복의 성배") + 0.10 * self.revs("무모함") + self.ember).min(e.sr_max);
-        if it.blessed() { (sr + e.bless_add).min(e.sr_max) } else { sr }
+        let sr = ((e.sr_base - e.sr_tier * tiers as f64).max(if self.on("무거운 공기") { 0.10 } else { e.sr_min })
+            + 0.03 * self.revs("집중") + 0.08 * self.hasf("축복의 성배") + 0.10 * self.revs("무모함") + self.ember
+            - if self.on("떨리는 손") { 0.10 } else { 0. }).min(e.sr_max);
+        let sr = if it.blessed() { (sr + e.bless_add).min(e.sr_max) } else { sr };
+        if self.on("세 번째 저주") && (it.n + 1) % 3 == 0 { sr.min(0.5) } else { sr }
     }
     /// a tier at which an option can no longer rise, even by a breakthrough
     fn top_tier(&self) -> f64 { self.cap() as f64 + self.ench.break_up }
@@ -398,6 +414,7 @@ impl Game {
             for x in &mut self.storage { for t in x.opts.values_mut() { *t = (*t).max(tier_cap(s).min(*t + up)); } } // a broken-through tier is kept
             self.say(format!("방의 마력이 올랐다: 새 옵션 T{}~T{}", tier_floor(s), tier_cap(s)));
         }
+        self.roll_trials(); // before the revelation, so that one can be picked against them
         let n = self.revs("이자");
         if n > 0. {
             let g = (0.1 * n * self.g).min(0.05 * n * self.base_target);
@@ -405,6 +422,35 @@ impl Game {
             if g != 0. { self.say(format!("이자 +{}G", round(g))); }
         }
         if s >= 2 { self.phase = "rev".into(); self.offers = self.roll_offers(); } else { self.begin_play(); }
+    }
+    /// sim: pick_debuffs. Hard mode only: 1 trial a stage from stage 2, 2 from stage 11, a strong one at each gate, no two of one category
+    fn roll_trials(&mut self) {
+        self.trials.clear();
+        self.asleep = None;
+        if !self.hard || self.stage < 2 { return; }
+        let n = if self.stage >= 11 { 2 } else { 1 };
+        while self.trials.len() < n {
+            let strong = self.trials.is_empty() && GATES.contains(&self.stage);
+            let taken: Vec<&str> = TRIALS.iter().filter(|t| self.on(t.0)).map(|t| t.1).collect();
+            // a trial about a relic waits until there is one
+            let idle = |t: &str| t == "잠든 유물" && self.relics.is_empty() || t == "잠든 부적" && !self.owns("수호의 부적");
+            let c: Vec<&str> = TRIALS.iter().filter(|t| t.2 == strong && !taken.contains(&t.1) && !idle(t.0)).map(|t| t.0).collect();
+            self.trials.push(r_pick(&c).into());
+        }
+        if self.on("잠든 유물") {
+            let c: Vec<&str> = self.relics.iter().map(String::as_str).collect();
+            self.asleep = Some(r_pick(&c).into());
+        }
+        if self.on("부식") {
+            let mut xs = std::mem::take(&mut self.storage);
+            for x in &mut xs { self.wear_top(x, 1); }
+            self.storage = xs;
+        }
+        self.say(format!("시련: {}", self.trials.join(", ")));
+    }
+    /// the item's highest option loses `n` tiers
+    fn wear_top(&self, it: &mut Item, n: i64) {
+        if let Some((o, t)) = it.opts.iter().reduce(|a, b| if b.1 > a.1 { b } else { a }).map(|(o, t)| (o.clone(), *t)) { self.set_t(it, &o, t - n); }
     }
     /// sim: pick_revelation (3 offers, at least one 일반)
     fn roll_offers(&self) -> Vec<String> {
@@ -501,12 +547,18 @@ impl Game {
         self.target = self.base_target * self.tmult;
         let mut n = 3;
         if self.hunger { self.hunger = false; self.target *= 0.65; n = 2; }
-        self.guard_used = false;
+        self.guard_used = self.on("잠든 부적");
+        self.count = 0;
         self.ember = 0.;
         self.pile.clear();
         self.altar = None;
         self.sel = None;
         self.floor = (0..n).map(|_| self.new_item()).collect();
+        let (cracked, sealed) = (self.on("금 간 마법진"), self.on("봉인된 슬롯"));
+        for x in &mut self.floor {
+            if cracked { x.p = 0.02; }
+            if sealed { x.slots -= 1; }
+        }
         self.phase = "play".into();
         self.say(format!("스테이지 {}: 목표 {}G, 아이템 {n}개", self.stage, round(self.target)));
         self.jail = Some(self.roll_jail());
@@ -526,14 +578,19 @@ impl Game {
                 self.say(format!("{n}{} 제단에서 떨어졌다", iga(&n)));
             }
         } else if let (None, Some(i)) = (&self.altar, at(&self.storage, id)) {
-            let mut it = self.storage.remove(i);
-            it.must_enchant = Some(true);
+            let it = self.unshelve(i);
             self.altar = Some(it);
         } else {
             return false;
         }
         self.sel = None;
         true
+    }
+    fn unshelve(&mut self, i: usize) -> Item {
+        let mut it = self.storage.remove(i);
+        it.must_enchant = Some(true);
+        if self.on("녹슨 자물쇠") { it.p = (it.p + 0.15).min(1.); }
+        it
     }
     /// altar -> floor: the character takes the item back up to carry it to the shelf or the tribute window
     pub fn lift(&mut self) -> Option<i64> {
@@ -547,8 +604,7 @@ impl Game {
     /// storage -> floor, in the character's hands; it must be enchanted once before it can be tributed
     pub fn take(&mut self, id: Option<i64>) -> bool {
         let Some(i) = at(&self.storage, id).filter(|_| self.playing()) else { return false };
-        let mut it = self.storage.remove(i);
-        it.must_enchant = Some(true);
+        let it = self.unshelve(i);
         self.floor.push(it);
         true
     }
@@ -557,7 +613,7 @@ impl Game {
     fn unhold(&mut self, id: Option<i64>) -> Item {
         match at(&self.floor, id) { Some(i) => self.floor.remove(i), None => self.altar.take().expect("nothing held") }
     }
-    pub fn can_tribute(&self, id: Option<i64>) -> bool { self.playing() && self.held(id).is_some_and(|it| it.must_enchant != Some(true)) }
+    pub fn can_tribute(&self, id: Option<i64>) -> bool { self.playing() && self.held(id).is_some_and(|it| it.must_enchant != Some(true) || !self.allowed(it)) }
     pub fn tribute(&mut self, id: Option<i64>) -> bool {
         if !self.can_tribute(id) { return false; }
         let it = self.unhold(id);
@@ -580,7 +636,13 @@ impl Game {
         self.storage.push(it);
         true
     }
-    pub fn can_enchant(&self) -> bool { self.playing() && self.altar.as_ref().is_some_and(|it| !self.maxed(it)) }
+    /// 인장세: what the next enchant of this item costs
+    pub fn fee(&self, it: &Item) -> f64 { if self.on("인장세") && it.n >= 3 { 0.01 * self.target } else { 0. } }
+    /// 정해진 손길: enchants left this stage
+    pub fn left(&self) -> Option<i64> { self.on("정해진 손길").then(|| (12 - self.count).max(0)) }
+    /// no trial stands in the way of enchanting this item (if one does, an item off the shelf may be tributed as it is: nothing else could be done with it)
+    fn allowed(&self, it: &Item) -> bool { self.left() != Some(0) && self.g >= self.fee(it) }
+    pub fn can_enchant(&self) -> bool { self.playing() && self.altar.as_ref().is_some_and(|it| !self.maxed(it) && self.allowed(it)) }
 
     /// sim: the loop body of enchant_item. "success" | "fail" | "saved" | "destroyed"
     pub fn enchant(&mut self) -> Option<&'static str> {
@@ -592,31 +654,41 @@ impl Game {
     }
     fn enchant_item(&mut self, it: &mut Item) -> &'static str {
         let sr = self.sr.unwrap_or_else(|| self.success_rate(it));
+        self.g -= self.fee(it);
+        self.count += 1;
         it.must_enchant = None;
         let safe = self.has("견습생의 마법서") && it.n < 3;
         let first = it.n == 0; // the first enchant: no destruction, no failure, no 대성공
         let mut crit = self.crit();
         if !safe && !first && !crit && r() < it.p { // nothing breaks while the 대성공 window is open
             if self.has("수호의 부적") && !self.guard_used { self.guard_used = true; self.say("수호의 부적이 파괴를 막았다"); return "saved"; }
-            if self.ready("보호 두루마리") { self.spend("보호 두루마리"); self.say("보호 두루마리가 파괴를 막았다"); return "saved"; }
+            if self.ready("보호 두루마리") {
+                self.spend("보호 두루마리");
+                self.say("보호 두루마리가 파괴를 막았다");
+                if self.on("얇은 두루마리") { self.wear_top(it, 2); }
+                return "saved";
+            }
             let (name, price) = (self.t().item_name(it), self.value(it));
             let share = 0.10 * self.revs("고물 줍기") + 0.10 * self.hasf("고물상의 저울");
             self.g += share * price;
             self.sel = None;
             if self.has("파멸의 성배") { *self.grow.entry("파멸의 성배".into()).or_insert(0) += 1; }
             if self.revs("잔불") > 0. { self.ember = 0.15; }
+            if self.on("연쇄 붕괴") { for x in self.floor.iter_mut().chain(&mut self.pile) { x.p = (x.p + 0.10).min(1.); } }
             let scrap = if share > 0. { format!(" (+{}G)", round(share * price)) } else { String::new() };
             self.say(format!("{name}{} 부서졌다{scrap}", iga(&name)));
             return "destroyed";
         }
         let full = it.opts.len() as i64 >= it.slots;
         it.n += 1;
+        if self.on("바래는 광채") && it.n >= 6 { it.q *= 0.95; }
+        let (p_ok, p_fail) = if self.on("갈라진 제단") { ([4., 8.], [15., 25.]) } else { (self.ench.p_ok, self.ench.p_fail) };
         let no_acc = self.revs("첫 숨") > 0. && it.n == 1;
         let orb = self.has("광기의 수정구");
         let k = if orb { 1.5 } else { 1. };
         let ok = first || crit || r() < sr; // no failure while the 대성공 window is open
         if !ok {
-            if !no_acc { it.p += (r_uni(self.ench.p_fail[0], self.ench.p_fail[1]) - 2. * self.revs("침착") + self.revs("피의 계약")).max(1.) * k / 100.; }
+            if !no_acc { it.p += (r_uni(p_fail[0], p_fail[1]) - 2. * self.revs("침착") + self.revs("피의 계약")).max(1.) * k / 100.; }
             let msg = self.drop_tier(it);
             it.p = it.p.min(1.);
             self.say(msg);
@@ -630,7 +702,7 @@ impl Game {
             else { self.crit_p = (self.crit_p + self.ench.crit_up).min(1.); }
         }
         if !no_acc {
-            it.p += (r_uni(self.ench.p_ok[0], self.ench.p_ok[1]) - 0.5 * self.revs("굳은 손") - 1.5 * self.hasf("고요한 마법진") + self.revs("피의 계약")).max(0.5) * k / 100.;
+            it.p += (r_uni(p_ok[0], p_ok[1]) - 0.5 * self.revs("굳은 손") - 1.5 * self.hasf("고요한 마법진") + self.revs("피의 계약")).max(0.5) * k / 100.;
         }
         let mut msg = if full { self.raise_option(it, crit, orb) } else { self.fill_slot(it, crit) };
         msg += &self.roll_special(it);
@@ -645,7 +717,8 @@ impl Game {
         let worth = |x: &str| self.t().opt(x).c * self.t().pool(&it.ty)[x];
         let mut o = r_pick(&pool);
         if self.revs("갈림길") > 0. { let o2 = r_pick(&pool); if worth(o2) > worth(o) { o = o2; } }
-        let t0 = tier_floor(self.stage) + (r() < 0.25 * self.revs("선명한 문양")) as i64;
+        let low = self.on("낮은 출발") && r() < 0.2;
+        let t0 = (tier_floor(self.stage) - low as i64).max(1) + (r() < 0.25 * self.revs("선명한 문양")) as i64;
         let had = it.opts.get(o).copied();
         let pre = self.grant(it, o, had.map_or(t0, |t| t + 1), crit);
         format!("{pre}{}{} (T{})", if had.is_some() { "" } else { "새 옵션 " }, self.t().opt_text(it, o), it.opts[o])
@@ -659,7 +732,7 @@ impl Game {
             else if names.is_empty() { None }
             else if r() < 0.2 * self.revs("편애") { names.iter().copied().reduce(|a, b| if it.opts[b] > it.opts[a] { b } else { a }).map(String::from) }
             else { Some(r_pick(&names).to_string()) };
-        let (d, w) = (self.revs("도약") * 5., self.ench.gain);
+        let (d, w) = (self.revs("도약") * 5., if self.on("흐린 문양") { [90., 9., 1.] } else { self.ench.gain });
         let gain = r_wpick(&[w[0] - d, w[1] + d, w[2]]) as i64 + 1 + orb as i64;
         let Some(o) = o else { return "더 오를 옵션이 없다".into() };
         let pre = self.grant(it, &o, it.opts[&o] + gain, crit);
@@ -706,7 +779,7 @@ impl Game {
         if self.ready("안정의 물약") { self.spend("안정의 물약"); return "실패 · 안정의 물약이 티어 하락을 막았다".into(); }
         if self.has("매듭 부적") && r() < 0.3 { return "실패 · 매듭 부적이 티어 하락을 막았다".into(); }
         let o = if self.revs("희생양") > 0. { keys.into_iter().reduce(|a, b| if it.opts[b] < it.opts[a] { b } else { a }).unwrap() } else { r_pick(&keys) };
-        self.set_t(it, o, it.opts[o] - if self.revs("무모함") > 0. { 2 } else { 1 });
+        self.set_t(it, o, it.opts[o] - if self.revs("무모함") > 0. || self.on("깎여 나가는 실패") { 2 } else { 1 });
         if let Some(t) = it.opts.get(o) { return format!("실패 · {} (T{t})", self.t().opt_text(it, o)); }
         if it.aim.as_deref() == Some(o) { it.aim = None; }
         format!("실패 · {o}{} 사라졌다", iga(o))
@@ -809,7 +882,7 @@ impl Game {
     /// again: a reroll, same visit
     pub fn open_shop(&mut self, again: bool) {
         let kinds = ["유물", "유물", "소모품", "장비", r_pick(&["유물", "장비"]), r_pick(&["유물", "장비"])]; // one consumable slot only: the jailer sells the rest
-        let mut pool: Vec<&str> = RELICS.iter().map(|x| x.0).filter(|x| !self.has(x) && (self.stage >= MULT_FROM || !is_mult_relic(x))).collect();
+        let mut pool: Vec<&str> = RELICS.iter().map(|x| x.0).filter(|x| !self.owns(x) && (self.stage >= MULT_FROM || !is_mult_relic(x))).collect();
         let mut slots = vec![];
         for k in kinds {
             let (x, base, max) = match k {

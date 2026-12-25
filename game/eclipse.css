@@ -174,3 +174,15 @@ linear-gradient(#220812 0 0) 3px calc(var(--ht) + 12px)/calc(100% - 6px) calc(10
 #pModal h2.logo{font-size:80px}
 }
 @media(prefers-reduced-motion:reduce){#pModal.bare .card:is(:hover,:focus-visible){filter:none}}
+/* the black screen where a new run's mode is picked */
+#view.choose #pModal{inset:0;width:auto;max-height:none;margin:0;padding:24px;transform:none;background:#000;border:0;display:grid;place-items:center;z-index:6}
+#view.choose #pModal::before,#view.choose #pModal::after{display:none}
+#view.choose .mAct{display:flex;justify-content:center;gap:24px;width:min(720px,100%)}#view.port.choose .mAct{flex-direction:column}#view.port.choose .mAct button{flex:none}
+#view.choose .mAct button{flex:1 1 0;display:flex;flex-direction:column;align-items:center;gap:10px;padding:26px 16px;white-space:normal;word-break:keep-all;text-align:center}
+#view.choose .mAct b{font-size:1.7em;font-weight:400;color:#ffe9cc}#view.choose .mAct [data-hard] b{color:#ff5a4a}#view.choose .mAct span{color:var(--dim)}
+/* hard mode's trials: over the revelation cards and in the top panel */
+.trials{list-style:none;margin:0;padding:0;word-break:keep-all;color:#f0b8a8}.trials[hidden]{display:none}.trials b{font-weight:400;color:#ff5a4a}
+#hMain>.trials{grid-column:1/-1;font-size:14px}
+#pModal.bare .trials{width:fit-content;margin:0 auto 12px;padding:6px 14px;text-align:center;background:#000a}
+#view.port #pModal.bare .trials{font-size:15px}
+@container (max-height:720px){#pModal.bare:has(.trials)>h2{display:none}#view.port #pModal.bare .trials{font-size:13px;margin-bottom:0;padding:0 10px}#view.port #pModal.bare:has(.trials) .card{min-height:0;border-bottom-width:6px}}   /* a short phone: the top panel tells the stage, the room goes to the trials */

@@ -1,5 +1,5 @@
 // Playable build: game panels over the room. Rules live in rules.js; the room page exposes window.room.
-import {Game, ENCH, TYPES, TYPE_NAME, TYPE_ICON, SET_NAME, RELICS, REV, CONS, OPT, optText, rollPos, itemName} from './rules.js';
+import {Game, ENCH, TYPES, TYPE_NAME, TYPE_ICON, SET_NAME, RELICS, REV, CONS, TRIALS, OPT, optText, rollPos, itemName} from './rules.js';
 import {creditLines} from './credits.js';
 
 const start = () => {
@@ -72,7 +72,8 @@ for (const id of ['stage', 'risk', 'hard', 'fall']) { const el = $(id), grp = el
 let optFx = null, revBusy = false, wasCalled = false;
 // a panel that opens lands with squash and stretch, its rows following one by one (play.css .pop)
 const pop = el => { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); clearTimeout(el._pt); el._pt = setTimeout(() => el.classList.remove('pop'), 1400); };
-let g, intro = true, lastAltar = -1, overAt = 0, runN = 0, logKey = '', logTok = 0, ghostTok = 0;
+let g, kept, intro = true, choosing = false,   // choosing: the black screen between the title (or the last run) and a new run, where its mode is picked
+   lastAltar = -1, overAt = 0, runN = 0, logKey = '', logTok = 0, ghostTok = 0;
 const GHOST_MSG = '유령 상인이 나타났다';
 // the top-centre stage panel (#pLog): shown for 3 s when a stage begins, then dissolves away in 40x40 pixel blocks
 function stageLog() {
@@ -107,7 +108,17 @@ function dissolveOut(el, tok, live = x => x === logTok) {
 }
 room.onLift = () => { const id = g.lift(); render(); return id; };   // Space at the altar: take its item back up
 room.onPlace = id => { const prev = g.altar, ok = g.place(id); if (ok && prev) room.dropFromAltar?.(prev.id); render(); return ok; };   // a replaced altar item falls off in front   // F at the altar with a carried floor item
-const newGame = () => { room.revive?.(); runN++; g = window.game = new Game(); g.made = new Map(); window.rules = {ENCH, TYPES}; if (tut) tutEnd(); overAt = 0; render(); };   // a new run starts in the room at once, and only the very first one has the tutorial; window.game: for poking at the rules from the console; window.rules: the tuning page (tune.html) changes the enchant numbers live
+// the run is kept after every change, so a closed tab goes on where it was; a lost or won run is not. The tuning page (#tune) neither reads nor writes it
+const RUN = 'run', tuning = location.hash === '#tune';
+function keepRun() {
+  if (intro || choosing || tuning) return;
+  try { if (['play', 'rev'].includes(g.phase)) localStorage.setItem(RUN, JSON.stringify({...g.save(), log: g.log, made: [...g.made]})); else localStorage.removeItem(RUN); } catch (e) {}
+}
+function keptRun() {   // a save these rules cannot read counts as none
+  if (tuning) return null;
+  try { const s = JSON.parse(localStorage.getItem(RUN)); if (!s) return null; const k = Game.load(s); k.log = s.log; k.made = new Map(s.made); return k; } catch (e) { return null; }
+}
+const newGame = (hard, kept) => { room.revive?.(); runN++; g = window.game = kept || new Game(undefined, hard); g.made ||= new Map(); S.hard = g.hard; window.rules = {ENCH, TYPES}; if (tut) tutEnd(); overAt = 0; render(); };   // a new run starts in the room at once, and only the very first one has the tutorial; window.game: for poking at the rules from the console; window.rules: the tuning page (tune.html) changes the enchant numbers live
 
 // ---------- render
 function render() {
@@ -124,7 +135,7 @@ function render() {
   // altar
   if (!it) $('pAltar').innerHTML = `<h3>부여 제단</h3><p class="dim">${play ? (g.floor.length ? '바닥의 장비를 F로 주워 와 제단 앞에서 다시 F로 올리세요. 보관 선반에서 꺼내 올 수도 있습니다.' : '바닥이 비었습니다. 상납 창구에서 상납을 확정하세요.') : ''}</p>`;
   else {
-    const cap = g.cap(), sr = g.successRate(it), safe = g.relics.has('견습생의 마법서') && it.n < 3;
+    const cap = g.cap(), sr = g.successRate(it), safe = awake('견습생의 마법서') && it.n < 3;
     const opts = Object.entries(it.opts).map(([o, t]) => `<li><button data-a="sel" data-o="${esc(o)}" aria-pressed="${g.sel === o}">${optFull(it, o)}${capTag(t, cap)}${it.aim === o ? ' <small>◎ 지정</small>' : ''}</button></li>`);
     for (let i = opts.length; i < it.slots; i++) opts.push('<li class="empty">빈 칸</li>');
     const mustNote = (it.mustEnchant ? '<p class="warn">보관함에서 꺼낸 아이템: 한 번 부여해야 상납할 수 있습니다.</p>' : '');
@@ -176,7 +187,7 @@ function render() {
     $('pAVal').innerHTML = it ? `<span class="aName">${nameOf(it)} ${tag(it)}</span><b class="val" style="--n:${G(g.value(it)).length}">${G(g.value(it))}</b><div class="aGoal">${meter(sum / target)}<small>목표 ${G(target)} <span>(현재 달성액 <b>${G(sum)}</b>)</span></small><small class="aPct">${pct(sum / target)}</small></div>` : '';
     // the next enchant's odds in one bar at the top: destruction is rolled first, then success
     const rb = $('pRate'); rb.hidden = !(it && called);
-    if (it) { const d = !it.n || g.crit() || g.relics.has('견습생의 마법서') && it.n < 3 ? 0 : Math.min(1, it.p), sr = g.successRate(it), on = g.crit(), cp = on ? 1 : it.n ? g.critP : 0, seg = [['crit', on ? critLabel() : '대성공', (1 - d) * (on ? 1 : sr) * cp], ['ok', '성공', (1 - d) * sr * (1 - cp)], ['bad', '실패', (1 - d) * (on ? 0 : 1 - sr)], ['die', '파괴', d]];
+    if (it) { const d = !it.n || g.crit() || awake('견습생의 마법서') && it.n < 3 ? 0 : Math.min(1, it.p), sr = g.successRate(it), on = g.crit(), cp = on ? 1 : it.n ? g.critP : 0, seg = [['crit', on ? critLabel() : '대성공', (1 - d) * (on ? 1 : sr) * cp], ['ok', '성공', (1 - d) * sr * (1 - cp)], ['bad', '실패', (1 - d) * (on ? 0 : 1 - sr)], ['die', '파괴', d]];
       rb.innerHTML = seg.filter(([, , x]) => x > 0).map(([c, n, x]) => `<span class="${c}" data-v="${x}" style="flex-grow:${x}"${c === 'crit' ? ' id="pCrit"' : ''}>${c === 'crit' && on ? n : `${n} <b>${x < .1 ? +(x * 100).toFixed(1) + '%' : pct(x)}</b>`}</span>`).join('') + (it.blessed ? '<i>축복</i>' : ''); }
     rb.classList.toggle('crit', g.crit()); if (g.crit()) critTimer();
     const ol = it ? Object.entries(it.opts).map(([o, t]) => `<li><button data-a="sel" data-o="${esc(o)}" aria-pressed="${g.sel === o}">${optFull(it, o)}${capTag(t, cap)}${it.aim === o ? ' <small>◎ 지정</small>' : ''}</button></li>`) : [`<li>${play ? (g.floor.length ? '바닥의 장비를 F로 주워 와 올리세요 · 보관 선반에서 꺼내 와도 됩니다' : '바닥이 비었습니다 · 상납 창구에서 상납을 확정하세요') : '빈 제단'}</li>`];
@@ -185,7 +196,7 @@ function render() {
     if (optFx) { const b = [...gi.querySelectorAll('.gOpts button')].find(x => x.dataset.o === optFx.o); b?.classList.add(optFx.cls); if (b && optFx.t >= 4 && optFx.cls !== 'smash') tierFx(b, optFx.t);
       if (b && optFx.cls === 'smash') { const ul = gi.querySelector('.gOpts'); ul.classList.remove('jolt'); void ul.offsetWidth; ul.classList.add('jolt'); setTimeout(() => ul.classList.remove('jolt'), 400); }   // 대성공: the list jolts as the slot lands
       optFx = null; }
-    $('pANote').innerHTML = it?.mustEnchant ? '<p class="warn">보관함에서 꺼낸 아이템: 한 번 부여해야 상납할 수 있습니다</p>' : it ? `<p class="dim">다 되면 ${view.classList.contains('touch') ? '' : 'F로 '}들어 상납 창구나 보관 선반으로</p>` : '';
+    $('pANote').innerHTML = it && g.left() === 0 ? '<p class="warn">정해진 손길: 이번 스테이지에는 더 부여할 수 없습니다</p>' : it && g.fee(it) ? `<p class="warn">인장세: 다음 부여에 ${G(g.fee(it))}를 냅니다</p>` : it?.mustEnchant ? '<p class="warn">보관함에서 꺼낸 아이템: 한 번 부여해야 상납할 수 있습니다</p>' : it ? `<p class="dim">다 되면 ${view.classList.contains('touch') ? '' : 'F로 '}들어 상납 창구나 보관 선반으로</p>` : '';
     const act = gi.querySelector('.gAct'), ah = `<button data-a="enchant" ${it && g.canEnchant() && called ? '' : 'disabled'}>${it && g.maxed(it) ? '더 오를 수 없음' : '마법 부여'}</button>`;
     if (act.was !== ah) act.innerHTML = act.was = ah;   // kept while it stays the same: a new button under a finger would lose the tap
     if (called && !wasCalled) pop(gi); wasCalled = called;
@@ -203,12 +214,13 @@ function render() {
   void Object.entries(g.rev).filter(([, n]) => n).map(([r, n]) => `<div class="chip ${GRADE[REV[r][0]]}">${esc(revName(r))} ×${n}<small>${esc(REV[r][3])}</small></div>`).join('') || '<p class="dim">없음 · 2스테이지부터</p>';
   { const sl = [...g.log].reverse().find(l => l.startsWith(`스테이지 ${g.stage}:`)); $('pLog').innerHTML = sl ? `<p>${esc(sl.replace(/(\d+)G/, (_, n) => G(+n)))}</p>` : ''; }   // only the stage line
   stageLog();
-  modal(); guide();
+  { const t = $('gTrials'), h = play ? trials() : ''; t.hidden = !h; if (t.was !== h) t.innerHTML = t.was = h; }
+  modal(); guide(); keepRun();
   // the room follows the game
   S.stage = g.stage; S.target = target; S.G = g.G; S.trib = target ? total / target : 0;
   S.risk = it ? Math.min(80, Math.round(it.p * 100)) : 0;
   room.apply();
-  if (it) $('gRisk').textContent = g.relics.has('견습생의 마법서') && it.n < 3 ? '0% (마법서)' : pct(it.p);
+  if (it) $('gRisk').textContent = awake('견습생의 마법서') && it.n < 3 ? '0% (마법서)' : pct(it.p);
   room.setFloor?.(!intro && play ? g.floor.map(x => ({id: x.id, icon: iconId(x), name: itemName(x), fx: fxOf(x)})) : []);
   const aid = it ? it.id : 0;
   if (aid !== lastAltar) { lastAltar = aid; room.showOnAltar(it ? iconId(it) : null); }
@@ -263,22 +275,27 @@ function shatterOld(im, gi) {   // unused: the old full-screen canvas version, k
   tick();
 }
 const revName = r => r.startsWith('부위:') ? `부위: ${TYPE_NAME[r.slice(3)]}` : r.startsWith('계열:') ? `계열: ${r.slice(3)}` : r;
+const awake = r => g.relics.has(r) && g.asleep !== r;
+// hard mode: this stage's trials, each with what it does now
+const trialText = t => t === '잠든 유물' ? `${g.asleep} 효과가 꺼짐` : t === '정해진 손길' && g.phase === 'play' ? `남은 부여 ${g.left()}번` : TRIALS[t][2];
+const trials = () => g.trials.map(t => `<li><b>${t}</b> ${esc(trialText(t))}</li>`).join('');
 const riskCol = p => p < .3 ? '#7dff9a' : p < .6 ? '#ffd23a' : '#ff5050';
 
 // a revelation's own figure, shown big: a signed percentage first, then ×n, a signed count, a plain percentage. A curse gives and takes, so no one figure speaks for it
 const revNum = n => { const t = REV[n][3], m = REV[n][0] !== '저주' && (t.match(/[+−][\d.]+%p?/) || t.match(/×[\d.]+/) || t.match(/[+−][\d.]+칸?/) || t.match(/[\d.]+%/)); return m ? `<strong>${m[0]}</strong>` : ''; };
 function modal() {
   const m = $('pModal'); let h = '';
-  if (intro) h = `<h2 class="logo">Enchant Prisoner</h2>
-    <p>나는 끊임없이 회귀한다.</p><div class="mAct"><button data-a="begin">시&nbsp; 작</button></div>`;
-  else if (g.phase === 'rev') h = `<h2>계시 <small>스테이지 ${g.stage}</small></h2>
+  if (choosing) h = `<div class="mAct"><button data-a="mode"><b>노말 모드</b><span>봉인 20개를 풀고 탈출한다</span></button><button data-a="mode" data-hard="1"><b>하드 모드</b><span>2스테이지부터 매번 시련이 내려온다</span></button></div>`;
+  else if (intro) h = `<h2 class="logo">Enchant Prisoner</h2>
+    <p>나는 끊임없이 회귀한다.</p><div class="mAct">${kept ? '<button data-a="resume">이어하기</button><button data-a="begin">처음부터</button>' : '<button data-a="begin">시&nbsp; 작</button>'}</div>`;
+  else if (g.phase === 'rev') h = `<h2>계시 <small>스테이지 ${g.stage}</small></h2>${g.trials.length ? `<ul class="trials">${trials()}</ul>` : ''}
     <div class="cards">${g.offers.map(n => `<button class="card ${GRADE[REV[n][0]]}" data-a="rev" data-n="${esc(n)}"><span class="cH"><b>${esc(revName(n))}</b><small class="gw ${GRADE[REV[n][0]]}">${REV[n][0]}</small></span>${revNum(n)}<span>${esc(REV[n][3])}</span><small>보유 ${g.rev[n] || 0}${REV[n][2] < 99 ? ' / ' + REV[n][2] : ''}</small></button>`).join('')}</div>
     <div class="mAct"><button data-a="reroll" ${g.rerolls && g.G >= .05 * g.baseTarget * g.tmult ? '' : 'disabled'}><span>다시 굴리기 (−${G(.05 * g.baseTarget * g.tmult)})&nbsp; <small>${g.rerolls} 회 남음</small></span></button><button data-a="skip">건너뛰기 (+${G(.05 * g.baseTarget * g.tmult)})</button>${purse()}</div>`;
   else if (g.phase === 'over' && overAt && !$('roll')) h = `<div class="score"><p>스테이지 <b>${g.stage}</b> / 20</p><p>바친 합계 <b>${G(g.total())}</b> / 목표 ${G(g.target)}</p><p>풀린 봉인 <b>${g.stage - 1}</b> / 20</p></div><div class="mAct"><button data-a="again">다시 하기</button></div>`;
   else if (g.phase === 'win') h = `<h2>해방!</h2><p>봉인 20개가 모두 풀렸습니다. 남은 G ${G(g.G)}.</p><div class="mAct"><button data-a="again">다시 하기</button></div>`;
-  m.classList.toggle('bare', !intro && g.phase === 'rev'); m.classList.toggle('end', !intro && g.phase === 'over');   // revelations: cards and buttons stand on the room, no box
-  const was = !m.hidden; m.hidden = !h; view.classList.toggle('modal', !!h); view.classList.toggle('intro', !!h && intro);
-  if (h && m.dataset.h !== h) { m.innerHTML = h; m.dataset.h = h; if (!was) { if (!intro) sfx(g.phase === 'win' ? 'win' : g.phase === 'rev' ? 'card' : 'open'); m.querySelector('button:not([disabled])')?.focus(); if (!m.classList.contains('bare')) pop(m); } }
+  m.classList.toggle('bare', !intro && !choosing && g.phase === 'rev'); m.classList.toggle('end', !intro && !choosing && g.phase === 'over');   // revelations: cards and buttons stand on the room, no box
+  const was = !m.hidden; m.hidden = !h; view.classList.toggle('modal', !!h); view.classList.toggle('intro', !!h && intro && !choosing); view.classList.toggle('choose', choosing);
+  if (h && m.dataset.h !== h) { m.innerHTML = h; m.dataset.h = h; if (!was) { if (!intro && !choosing) sfx(g.phase === 'win' ? 'win' : g.phase === 'rev' ? 'card' : 'open'); m.querySelector('button:not([disabled])')?.focus(); if (!m.classList.contains('bare')) pop(m); } }
   if (!h) { m.dataset.h = ''; m.replaceChildren(); }
 }
 
@@ -341,7 +358,9 @@ const doomed = () => g.phase === 'play' && !g.altar && !g.floor.length && !g.sto
   && g.total() < g.target * (g.canUse('면죄부') ? .85 : 1);
 let enchAt = -1e9;
 const ACT = {
-  begin() { intro = false; if (!tutSeen()) tut = {x: room.pos.x, z: room.pos.z}; },
+  begin() { choosing = true; },
+  mode(d) { intro = choosing = false; newGame(!!d.hard); if (!tutSeen()) tut = {x: room.pos.x, z: room.pos.z}; },
+  resume() { intro = false; if (!tutSeen()) tut = {x: room.pos.x, z: room.pos.z}; if (doomed()) ACT.confirm(); },
   tutNext(d) { if (d.f === 'end') tutEnd(); else tut[d.f] = true; }, tutOff: () => tutEnd(),
   take(d) { if (room.held() != null || !g.take(+d.id)) return; render(); room.hold(+d.id); },
   untribute(d) { if (room.held() != null || !g.untribute(+d.id)) return; sfx('untribute'); render(); room.hold(+d.id); },   // taken back out of the tribute pile, into the hands   // render first: the hold needs the new floor sprite
@@ -362,7 +381,7 @@ const ACT = {
   rev: d => revOut(d.n), skip: () => revOut(null), reroll: () => g.reroll(),
   buy: d => { if (g.buy(+d.i)) sfx('buy'); },
   jbuy: d => { if (g.jailBuy(+d.i)) sfx('buy'); }, jreroll: () => g.jailReroll(), greroll: () => g.ghostReroll(),
-  again: () => newGame(),
+  again() { choosing = true; },
 };
 gui.addEventListener('click', e => {
   const b = e.target.closest('[data-a]'); if (!b || b.disabled || !gui.contains(b)) return;
@@ -444,7 +463,7 @@ function numLoop(now) {
   }
 }
 requestAnimationFrame(numLoop);   // calling up the altar (or leaving it) unlocks or locks 부여
-newGame();
+kept = keptRun(); newGame(false, kept);
 
 // ---------- title: the eclipse stands still in the middle, four layers scroll past it at their own speed (art pixels a second). Layers: art/title/layers.py
 {

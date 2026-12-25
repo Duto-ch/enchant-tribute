@@ -7,7 +7,7 @@ const SP = require('path').join(__dirname, 'out') + '/'; require('fs').mkdirSync
   const errs = []; p.on('pageerror', e => errs.push('PAGEERR ' + e.message));
   await p.goto('http://localhost:8765/dbg.html', {waitUntil: 'networkidle', timeout: 60000});
   await p.waitForTimeout(2500);
-  await p.click('[data-a=begin]'); await p.waitForTimeout(2000);
+  await p.click('[data-a=begin]'); await p.click('[data-a=mode]'); await p.waitForTimeout(2000);
   await p.evaluate(() => { game.floor = []; game.altar = null; game.target = 0; __d.hero.position.x = 0; __d.hero.position.z = -3.9; dispatchEvent(new Event('room-sel')); });
   await p.waitForTimeout(300); await p.keyboard.press('Space'); await p.waitForTimeout(1200);
   await p.click('#pStation [data-a=confirm]'); await p.waitForSelector('#pModal:not([hidden]) [data-a=rev]', {timeout: 10000});

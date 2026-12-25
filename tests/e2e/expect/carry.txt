@@ -1,14 +1,14 @@
-^on altar .*"altar":1,"held":null,.*"act":"F 들기Space 살펴보기"
-^lifted .*"altar":null,"held":1,
+^on altar .*"altar":[0-9]+,"held":null,.*"act":"F 들기Space 살펴보기"
+^lifted .*"altar":null,"held":[0-9]+,
 ^at shelf .*"act":"Space 보관"
 ^shelf UI .*"act":"Esc 돌아가기","station":"보관 선반 0 / 6 
-^stored .*"held":null,.*"storage":\[1\]
-^taken .*"held":1,.*"storage":\[\]
+^stored .*"held":null,.*"storage":\[[0-9]+\]
+^taken .*"held":[0-9]+,.*"storage":\[\]
 ^at statue .*"act":"Space 상납"
 ^tribute btn disabled \(mustEnchant\): true$
-^at altar held .*"altar":null,"held":1,.*"act":"Space 올려놓기"
-^placed back .*"altar":1,"held":null,.*"act":"Esc 돌아가기"
-^clicked altar .*"altar":1,"held":null,.*"act":"Esc 돌아가기"
+^at altar held .*"altar":null,"held":[0-9]+,.*"act":"Space 올려놓기"
+^placed back .*"altar":[0-9]+,"held":null,.*"act":"Esc 돌아가기"
+^clicked altar .*"altar":[0-9]+,"held":null,.*"act":"Esc 돌아가기"
 ^tributed .*"altar":null,.*"pile":1,
 ^confirm disabled while floor has items: true$
 ^confirm disabled after clearing: false bottom confirm gone: true storage panel gone: true$

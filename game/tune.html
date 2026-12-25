@@ -103,7 +103,7 @@ td.up{color:#7dff9a}td.dn{color:#ff7a7a}
 </div>
 <script type="module">
 const $ = id => document.getElementById(id), frame = $('game');
-frame.src = location.pathname.endsWith('tune.html') ? 'index.html' : 'game.html';   // repo: game/tune.html next to index.html · artifact: this page is index.html, the game is game.html
+frame.src = location.pathname.endsWith('tune.html') ? 'index.html#tune' : 'game.html#tune';   // repo: game/tune.html next to index.html · artifact: this page is index.html, the game is game.html
 const W = () => frame.contentWindow;
 const pct = (x, d = 1) => (x * 100).toFixed(d).replace(/\.0+$/, '') + '%';
 
@@ -168,9 +168,11 @@ function srTable() {
 // ---------------- scene
 for (let i = 1; i <= 20; i++) $('stage').insertAdjacentHTML('beforeend', `<option>${i}</option>`);
 function ensurePlay() {
-  const w = W(), g = w.game;
+  const w = W();
   w.document.querySelector('[data-a=begin]')?.click();   // past the title
+  w.document.querySelector('[data-a=mode]')?.click();   // a normal run
   w.document.querySelector('[data-a=tutOff]')?.click();   // and past the first run's tutorial
+  const g = w.game;
   if (g.phase === 'rev') g.chooseRev(null);
   if (g.phase !== 'play') { g.phase = 'play'; }
   return g;

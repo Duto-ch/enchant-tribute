@@ -10,7 +10,7 @@ const cases = [[1440, 900, 3], [1024, 640, 5], [800, 600, 3], [800, 600, 4], [70
     p.on('pageerror', e => errs.push('PAGEERR ' + e.message));
     await p.goto('http://localhost:8765/dbg.html', {waitUntil: 'networkidle', timeout: 60000});
     await p.waitForTimeout(2000);
-    await p.click('[data-a=begin]'); await p.waitForTimeout(1200);
+    await p.click('[data-a=begin]'); await p.click('[data-a=mode]'); await p.waitForTimeout(1200);
     await p.evaluate(n => { room.onPlace(game.floor[0].id); game.altar.slots = n; for (let i = 0; i < 40 && Object.keys(game.altar.opts).length < n; i++) { game.altar.p = 0; game.enchant(); } dispatchEvent(new Event('room-sel')); __d.hero.position.set(0, __d.hero.position.y, 1.6); }, n);
     await p.waitForTimeout(300);
     await p.keyboard.press('Space'); await p.waitForTimeout(2500);

@@ -9,7 +9,7 @@ const W = {altar: [0, 1, .4], statue: [0, 1.2, -4.6], shelf: [-5.7, 1.5, -.8], b
     const p = await b.newPage({viewport: {width: 1440, height: 900}});
     p.on('pageerror', e => errs.push('PAGEERR ' + e.message)); p.on('console', m => m.type() === 'error' && !m.text().includes('404') && errs.push('CONSOLE ' + m.text()));
     await p.goto('http://localhost:8765/dbg.html', {waitUntil: 'networkidle', timeout: 60000}); await p.waitForTimeout(2000);
-    await p.click('[data-a=begin]'); await p.waitForTimeout(1500);
+    await p.click('[data-a=begin]'); await p.click('[data-a=mode]'); await p.waitForTimeout(1500);
     console.log('touch class on desktop:', await p.evaluate(() => document.getElementById('view').classList.contains('touch')), 'interact button visible:', await p.isVisible('#tAct'));
     for (const id of Object.keys(W)) {
       let got;   // the merchant walks between random spots and can pass behind furniture: try her a few times
@@ -56,7 +56,7 @@ const W = {altar: [0, 1, .4], statue: [0, 1.2, -4.6], shelf: [-5.7, 1.5, -.8], b
     const p = await b.newPage({viewport: {width: 390, height: 844}, hasTouch: true, isMobile: true});
     p.on('pageerror', e => errs.push('PAGEERR(phone) ' + e.message));
     await p.goto('http://localhost:8765/dbg.html', {waitUntil: 'networkidle', timeout: 60000}); await p.waitForTimeout(2000);
-    await p.tap('[data-a=begin]'); await p.waitForTimeout(1500);
+    await p.tap('[data-a=begin]'); await p.tap('[data-a=mode]'); await p.waitForTimeout(1500);
     console.log('phone: touch class', await p.evaluate(() => document.getElementById('view').classList.contains('touch')), 'interact button visible', await p.isVisible('#tAct'), 'pad gone', !(await p.$('#pad')));
     const hz = () => p.evaluate(() => [__d.hero.position.x, __d.hero.position.z]), moved = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]).toFixed(2);
     const h0 = await hz(); await p.touchscreen.tap(195, 120); await p.waitForTimeout(1200);   // upper half: no walking

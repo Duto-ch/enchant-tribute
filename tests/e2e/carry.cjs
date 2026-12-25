@@ -6,7 +6,7 @@ const SP = require('path').join(__dirname, 'out') + '/'; require('fs').mkdirSync
   const errs = []; p.on('pageerror', e => errs.push('PAGEERR ' + e.message)); p.on('console', m => m.type() === 'error' && errs.push('CONSOLE ' + m.text()));
   await p.goto('http://localhost:8765/dbg.html', {waitUntil: 'networkidle', timeout: 60000});
   await p.waitForTimeout(2500);
-  await p.click('[data-a=begin]');
+  await p.click('[data-a=begin]'); await p.click('[data-a=mode]');
   await p.waitForTimeout(2500);
   const at = (x, z) => p.evaluate(([x, z]) => { __d.hero.position.x = x; __d.hero.position.z = z; }, [x, z]);
   const st = () => p.evaluate(() => ({altar: game.altar?.id ?? null, held: room.held(), floor: game.floor.map(x => x.id), storage: game.storage.map(x => x.id), pile: game.pile.length, act: document.getElementById('act').hidden ? '' : document.getElementById('act').textContent, station: document.getElementById('pStation').hidden ? null : document.getElementById('pStation').innerText.replace(/\s+/g, ' ').slice(0, 140)}));

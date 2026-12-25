@@ -6,7 +6,7 @@ const SP = require('path').join(__dirname, 'out') + '/'; require('fs').mkdirSync
   const p = await b.newPage({viewport: {width: 1440, height: 900}, deviceScaleFactor: 1});
   const errs = []; p.on('pageerror', e => errs.push('PAGEERR ' + e.message));
   await p.goto('http://localhost:8765/dbg.html', {waitUntil: 'networkidle', timeout: 60000}); await p.waitForTimeout(2000);
-  await p.click('[data-a=begin]'); await p.waitForTimeout(1200);
+  await p.click('[data-a=begin]'); await p.click('[data-a=mode]'); await p.waitForTimeout(1200);
   await p.evaluate(() => { room.onPlace(game.floor[0].id); dispatchEvent(new Event('room-sel')); __d.hero.position.set(0, __d.hero.position.y, 1.6); game.successRate = () => 1; });
   await p.waitForTimeout(300); await p.keyboard.press('Space'); await p.waitForTimeout(2500);
   const badge = () => p.evaluate(() => [...document.querySelectorAll('#pRate>span')].map(e => e.className + ' ' + e.textContent).join(' | ') + ` (chance ${+(game.critP * 100).toFixed(1)}%)`);
@@ -43,7 +43,7 @@ const SP = require('path').join(__dirname, 'out') + '/'; require('fs').mkdirSync
     game.value = real; return bad || document.querySelector('#pAVal b').textContent; }));
   // phone: mashing 부여 through a 대성공 (options wrap, the camera punches in) must not move the button from under the finger
   const q = await b.newPage({viewport: {width: 390, height: 844}, hasTouch: true, isMobile: true}); q.on('pageerror', e => console.log('PAGEERR ' + e.message));
-  await q.goto('http://localhost:8765/dbg.html', {waitUntil: 'networkidle'}); await q.waitForTimeout(800); await q.evaluate(() => document.querySelector('[data-a=begin]').click()); await q.waitForTimeout(400);
+  await q.goto('http://localhost:8765/dbg.html', {waitUntil: 'networkidle'}); await (await q.waitForSelector('[data-a=begin]')).evaluate(e => e.click()); await q.evaluate(() => document.querySelector('[data-a=mode]').click()); await q.waitForTimeout(400);
   await q.evaluate(() => { room.onPlace(game.floor[0].id); dispatchEvent(new Event('room-sel')); __d.hero.position.set(0, __d.hero.position.y, 1.6); }); await q.waitForTimeout(300); await q.keyboard.press('Space'); await q.waitForTimeout(2000);
   const o = await q.evaluate(() => {
     const at = () => { const r = document.querySelector('#gItem [data-a=enchant]').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, o = at(), go = game.enchant.bind(game);

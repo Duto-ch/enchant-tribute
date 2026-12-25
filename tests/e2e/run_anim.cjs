@@ -6,7 +6,7 @@ const {chromium} = require('playwright');
   const p = await b.newPage({viewport: {width: 1488, height: 837}});
   p.on('pageerror', e => console.log('PAGEERR', e.message));
   await p.goto('http://localhost:8765/dbg.html', {waitUntil: 'networkidle', timeout: 60000});
-  await p.waitForTimeout(1500); await p.click('[data-a=begin]'); await p.waitForTimeout(1500);
+  await p.waitForTimeout(1500); await p.click('[data-a=begin]'); await p.click('[data-a=mode]'); await p.waitForTimeout(1500);
   const sample = () => p.evaluate(() => new Promise(ok => { const f = [], y = []; const go = () => { f.push(__d.heroFrame(performance.now())); y.push(__d.hero.position.y); f.length < 24 ? requestAnimationFrame(go) : ok({f, hop: Math.max(...y) > .01}); }; go(); }));
   const run = async shot => {
     await p.evaluate(() => { __d.hero.position.x = -3; __d.hero.position.z = 3; });

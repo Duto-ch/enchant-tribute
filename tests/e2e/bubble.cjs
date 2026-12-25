@@ -6,7 +6,7 @@ const {chromium} = require('playwright');
   const errs = []; p.on('pageerror', e => errs.push('PAGEERR ' + e.message));
   await p.goto('http://localhost:8765/', {waitUntil: 'networkidle', timeout: 60000});
   await p.waitForTimeout(1500);
-  await p.click('[data-a=begin]');
+  await p.click('[data-a=begin]'); await p.click('[data-a=mode]');
   await p.waitForFunction(() => document.getElementById('bubble')?.classList.contains('on'), null, {timeout: 40000});
   const s = await p.evaluate(() => { const e = document.getElementById('bubble'), r = e.getBoundingClientRect(); return {text: e.textContent.length > 3, inView: r.top > 0 && r.left > 0 && r.right < innerWidth}; });
   console.log('shown:', JSON.stringify(s));

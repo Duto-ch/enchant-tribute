@@ -13,7 +13,7 @@ const {chromium} = require('playwright');
   const p = await b.newPage({viewport: {width: 1440, height: 900}, deviceScaleFactor: 1});
   const errs = []; p.on('pageerror', e => errs.push('PAGEERR ' + e.message));
   await p.goto('http://localhost:8765/', {waitUntil: 'networkidle', timeout: 60000});
-  await p.waitForTimeout(1500); await p.click('[data-a=begin]'); await p.waitForTimeout(500);
+  await p.waitForTimeout(1500); await p.click('[data-a=begin]'); await p.click('[data-a=mode]'); await p.waitForTimeout(500);
   await p.evaluate(() => { for (const c of ['축복 주문서', '망각의 가루', '보호 두루마리', '정화']) game.addCons(c); room.open('bench'); });
   await p.waitForTimeout(1500);
   const ui = () => p.evaluate(() => ({slots: document.querySelectorAll('#gConsS .slot img').length, belt: [...document.querySelectorAll('#pStation .inv.belt .cell')].map(c => c.dataset.c || '-').join(), drawer: [...document.querySelectorAll('#pStation .inv:not(.belt) .cell[data-c]')].map(c => c.dataset.c).join()}));

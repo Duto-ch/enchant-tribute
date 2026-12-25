@@ -7,7 +7,7 @@ const SP = require('path').join(__dirname, 'out') + '/'; require('fs').mkdirSync
   p.on('pageerror', e => errs.push('PAGEERR ' + e.message));
   await p.goto('http://localhost:8765/dbg.html', {waitUntil: 'networkidle', timeout: 60000}); await p.waitForTimeout(2000);
   console.log('nav visible before begin:', await p.isVisible('#menu'), 'frame h', await p.evaluate(() => document.getElementById('frame').clientHeight), 'view', await p.evaluate(() => { const r = document.getElementById('view').getBoundingClientRect(); return [r.width, r.height]; }));
-  await p.click('[data-a=begin]'); await p.waitForTimeout(1200);
+  await p.click('[data-a=begin]'); await p.click('[data-a=mode]'); await p.waitForTimeout(1200);
   // zoom all the way in
   await p.mouse.move(720, 450); for (let i = 0; i < 20; i++) await p.mouse.wheel(0, -200); await p.waitForTimeout(1500);
   console.log('zoom', (await p.evaluate(() => __d.zoom)).toFixed(3));
@@ -39,7 +39,7 @@ const SP = require('path').join(__dirname, 'out') + '/'; require('fs').mkdirSync
   const q = await b.newPage({viewport: {width: 390, height: 844}, deviceScaleFactor: 3, hasTouch: true, isMobile: true});
   q.on('pageerror', e => errs.push('PAGEERR(phone) ' + e.message));
   await q.goto('http://localhost:8765/dbg.html', {waitUntil: 'networkidle', timeout: 60000}); await q.waitForTimeout(2000);
-  await q.tap('[data-a=begin]'); await q.waitForTimeout(1000);
+  await q.tap('[data-a=begin]'); await q.tap('[data-a=mode]'); await q.waitForTimeout(1000);
   console.log('phone menu button', await q.isVisible('#menuB'), await q.evaluate(() => ['view', 'menuB', 'tAct', 'gCons'].map(id => { const r = document.getElementById(id).getBoundingClientRect(); return `${id}:${r.left | 0},${r.top | 0}-${r.right | 0},${r.bottom | 0}`; }).join(' ')));
   await q.screenshot({path: SP + 'phone_btn.png'});
   await q.tap('#menuB'); await q.waitForTimeout(300); console.log('tap -> menu', await q.isVisible('#menu'));

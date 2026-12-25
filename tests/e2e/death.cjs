@@ -7,7 +7,7 @@ const SP = require('path').join(__dirname, 'out') + '/'; require('fs').mkdirSync
   await p.goto('http://localhost:8765/dbg.html', {waitUntil: 'networkidle', timeout: 60000});
   await p.waitForTimeout(2500);
   await p.evaluate(() => localStorage.removeItem('tutSeen'));   // a first run: it has the tutorial, the run after it has none
-  await p.click('[data-a=begin]'); console.log('first run tutorial:', await p.waitForSelector('#pGuide:not([hidden])').then(() => true)); await p.waitForTimeout(2000);
+  await p.click('[data-a=begin]'); await p.click('[data-a=mode]'); console.log('first run tutorial:', await p.waitForSelector('#pGuide:not([hidden])').then(() => true)); await p.waitForTimeout(2000);
   const at = (x, z) => p.evaluate(([x, z]) => { __d.hero.position.x = x; __d.hero.position.z = z; }, [x, z]);
   await p.evaluate(() => { game.floor = []; game.altar = null; dispatchEvent(new Event('room-sel')); });
   await at(0, -3.9); await p.waitForTimeout(300); await p.keyboard.press('Space'); await p.waitForTimeout(1200);
@@ -25,7 +25,7 @@ const SP = require('path').join(__dirname, 'out') + '/'; require('fs').mkdirSync
   console.log('credits:', JSON.stringify(await p.evaluate(() => { const l = [...document.querySelectorAll('#roll p')]; return {lines: l.length, named: l.every(e => e.querySelector('.iname')?.textContent), broken: l.some(e => /[{}]|undefined/.test(e.textContent)), modal: !document.getElementById('pModal').hidden}; })));
   await p.click('#roll', {position: {x: 200, y: 200}}); console.log('credits skipped by a click:', await p.$('#roll') === null);
   console.log('modal shown:', await p.waitForSelector('#pModal:not([hidden])', {timeout: 10000}).then(() => true, () => false));   // waits: the samples above are timing-dependent on a slow machine
-  await p.click('[data-a=again]'); await p.waitForTimeout(600);
+  await p.click('[data-a=again]'); await p.click('[data-a=mode]'); await p.waitForTimeout(600);
   console.log('after again:', JSON.stringify(await p.evaluate(() => ({dead: !!__d.dead, pool: __d.pool.visible, phase: game.phase, stage: game.stage, title: document.getElementById('view').classList.contains('intro'), tutorial: !document.getElementById('pGuide').hidden}))));
   console.log('ERRORS:', errs.join('\n') || 'none');
   await b.close();

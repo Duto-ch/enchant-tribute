@@ -16,7 +16,7 @@ const SP = require('path').join(__dirname, 'out') + '/'; require('fs').mkdirSync
     const leave = async () => { await hit('#act.back'); await p.waitForFunction(() => !__d.state.close); await p.waitForTimeout(900); };
     const go = async (x, z) => { await p.evaluate(([x, z]) => __d.hero.position.set(x, __d.hero.position.y, z), [x, z]); await p.waitForTimeout(400); };
     const enchant = async () => { await hit('#gItem [data-a=enchant]'); await p.waitForTimeout(400); };
-    await p.waitForTimeout(800); await hit('[data-a=begin]');
+    await p.waitForTimeout(800); await hit('[data-a=begin]'); await hit('[data-a=mode]');
     await hint('^1/6 .*(WASD|드래그)');
     if (touch) await tap(o.viewport.width * .85, o.viewport.height * .8); else await p.keyboard.down('KeyA'); await p.waitForFunction(() => /바닥의 장비/.test(document.getElementById('pGuide').innerText)); await p.keyboard.up('KeyA'); await hint('^1/6 .*바닥의 장비');
     await p.waitForFunction(() => [...__d.floorItems.values()].every(o => o.b >= 1) && !__d.moveTo); await p.waitForTimeout(1000);   // walk over, camera settled: the item stays where it is tapped
@@ -36,9 +36,9 @@ const SP = require('path').join(__dirname, 'out') + '/'; require('fs').mkdirSync
     await p.evaluate(() => { game.stage = 3; game.slots = []; dispatchEvent(new Event('room-sel')); }); await hint('^6/6 .*유령 상인');
     await hit('[data-f=ghost]'); await hint('^6/6 .*여기까지'); await hit('[data-f=end]');
     await p.waitForFunction(() => document.getElementById('pGuide').hidden);
-    await p.reload({waitUntil: 'load'}); await p.waitForSelector('[data-a=begin]');
+    await p.reload({waitUntil: 'load'}); await p.waitForSelector('[data-a=resume]');
     console.log(n, 'done; first button next time:', await p.$eval('#pModal .mAct button', e => e.dataset.a));
-    await hit('[data-a=begin]'); await p.waitForTimeout(500); console.log(n, 'plain start hides it:', await p.$eval('#pGuide', e => e.hidden));
+    await hit('[data-a=resume]'); await p.waitForTimeout(500); console.log(n, 'plain start hides it:', await p.$eval('#pGuide', e => e.hidden));
   };
   await Promise.all([run('pc', {viewport: {width: 1280, height: 800}}), run('ph', {viewport: {width: 390, height: 844}, hasTouch: true, isMobile: true})]);
   await b.close();

@@ -6,7 +6,7 @@ const SP = require('path').join(__dirname, 'out') + '/'; require('fs').mkdirSync
   const p = await b.newPage({viewport: {width: 1440, height: 900}, deviceScaleFactor: 1});
   const errs = []; p.on('pageerror', e => errs.push('PAGEERR ' + e.message));
   await p.goto('http://localhost:8765/dbg.html', {waitUntil: 'networkidle', timeout: 60000}); await p.waitForTimeout(2000);
-  await p.click('[data-a=begin]'); await p.waitForTimeout(1200);
+  await p.click('[data-a=begin]'); await p.click('[data-a=mode]'); await p.waitForTimeout(1200);
   await p.evaluate(() => { room.onPlace(game.floor[0].id); game.altar.p = .1; dispatchEvent(new Event('room-sel')); __d.hero.position.set(0, __d.hero.position.y, 1.6); });
   await p.waitForTimeout(300); await p.keyboard.press('Space'); await p.waitForTimeout(3000);
   const look = () => p.evaluate(() => { const q = s => document.querySelector(s), r = s => q(s).getBoundingClientRect(), v = view.getBoundingClientRect(), bar = r('#pRate'), btn = r('#gItem .gAct button'), note = r('#pANote p'), val = r('#pAVal .val'), opt = r('#gItem .gOpts li');

@@ -8,4 +8,4 @@ Made with PixelLab PixMiniMax (MiniMax H3) from Greta's idle frame 0 (body only)
 
 Order: blink, up, up, down, down, up, up, down (= idle frame 0). 3 distinct poses; the hat tip does not sway, unlike the current idle.
 
-Later fix: the hair buns had one grey pixel too many at their inner lower corner in the frames that are not frame 0; it is outline again, as in frame 0.
+Later change: the grey shade at the foot of each hair bun reaches one pixel further in (as the generator drew it) in all frames, frame 0 included: `art/hero/bun.py`.

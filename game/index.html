@@ -1151,7 +1151,7 @@ for (const s of [-1, 1]) {
   const g = new THREE.Group(); g.position.set(s * W / 2, 0, D / 2 + .92); g.rotation.y = -s * Math.PI / 2; room.add(g);
   box(1.16, .6, .8, stoneM, [0, .3, .4], g); box(1.04, .14, .7, paleM, [0, .67, .35], g);
   for (let i = 0; i < 17; i++) box(i % 2 ? .84 : .94, .56, i % 2 ? .54 : .62, i % 2 ? stoneM : paleM, [0, 1.02 + i * .58, i % 2 ? .27 : .31], g);
-  for (const [y, w, d] of [[5.7, 1, .9], [6, 1.04, 1.25], [6.32, 1.08, 1.65]]) box(w, .32, d, y === 6 ? paleM : stoneM, [0, y, d / 2], g);
+  for (const [y, w, d, m] of [[.7, 1, .9, stoneM], [.4, 1.04, 1.25, paleM], [.08, 1.08, 1.65, stoneM]]) box(w, .32, d, m, [0, H - y, d / 2], g);   // the steps that carry the ceiling (ceilY)
 }
 seed = 1791530978;
 const spikes = [];

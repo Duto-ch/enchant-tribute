@@ -1518,7 +1518,7 @@ o.....owwo..
 }
 
 // ---------- stations, labels, info
-const ceilY = s => 6.4;   // fixed height, a little above its old stage-1 place (5.8): seen again over the room; a failed stage still drops it
+const ceilY = s => H;   // fixed height, its underside at the top of the walls (any higher and light shows through the gap); a failed stage still drops it
 const ST = [
   {id: 'altar', name: '부여 제단', at: () => [0, 1.95, .4], look: [0, 1.1, .4], info: '아이템을 올려 마법을 부여합니다. 제단 불꽃과 룬의 색이 이 아이템에 쌓인 파괴 확률입니다(초록 → 노랑 → 빨강). 아래 "파괴 확률" 슬라이더로 바꿔 보세요.'},
   {id: 'ceiling', name: '가시 천장', at: () => [-2.2, ceilY(state.stage) - .9, -1.5], look: [0, ceilY(1) + .2, -.6], info: '목표액을 못 채우면 그 자리에서 바로 떨어집니다. 가운데 투하구에서 스테이지마다 아이템 3개가 사슬에 매달려 내려옵니다.'},

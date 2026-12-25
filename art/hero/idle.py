@@ -1,6 +1,6 @@
-"""The hero's (greta) eight-frame idle from greta_idle8/, written behind her run frames in game/rtd/body.png; her old 28 frames stay in the sheet.
+"""The hero's (greta) eight-frame idle from greta_idle8/, written behind her older run frames in game/rtd/body.png; her old 28 frames stay in the sheet.
 Only two of its poses are new (eyes shut, one dot up), the third is frame 0. The loop starts on frame 0, so she does not blink each time she stops.
-Run from the repo root, after run.py: python3 art/hero/idle.py   (safe to run again)"""
+Run from the repo root: python3 art/hero/idle.py   (safe to run again)"""
 import json
 from PIL import Image
 SHEET, CHARS, W, H, COL = 'game/rtd/body.png', 'game/rtd/chars.json', 56, 40, 61

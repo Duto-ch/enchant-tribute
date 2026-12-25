@@ -1,4 +1,4 @@
-// The hero runs with her own four frames and stands still again after; a character without run frames keeps the hop.
+// The hero runs with her own six frames and stands still again after; a character without run frames keeps the hop.
 const SP = require('path').join(__dirname, 'out') + '/'; require('fs').mkdirSync(SP, {recursive: true});
 const {chromium} = require('playwright');
 (async () => {
@@ -13,7 +13,7 @@ const {chromium} = require('playwright');
     await p.keyboard.down('KeyD'); await p.waitForTimeout(150); const s = await sample(); if (shot) for (let i = 0; i < 4; i++) await p.screenshot({path: SP + `run_${i}.png`}); await p.keyboard.up('KeyD'); await p.waitForTimeout(900); return s;
   };
   const a = await run(true), still = await sample();
-  console.log('greta runs:', JSON.stringify({frames: [...new Set(a.f)].filter(x => x > 56).sort(), other: a.f.some(x => x < 57), hop: a.hop}));
+  console.log('greta runs:', JSON.stringify({frames: [...new Set(a.f)].filter(x => x > 62).sort(), other: a.f.some(x => x < 63), hop: a.hop}));
   console.log('greta stands:', still.f.every(x => [0, 61, 62].includes(x)) && !still.hop);
   await p.evaluate(() => { const c = document.querySelector('#char'); c.value = 'adel'; c.dispatchEvent(new Event('change')); });
   const o = await run(); console.log('adel hops:', o.hop && o.f.every(x => x < 28));

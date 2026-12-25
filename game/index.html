@@ -807,7 +807,7 @@ function drawHero(fi) {
   hcx.drawImage(I.body, fi * 56, c.row * 40, 56, 40, 0, 0, 56 * S, 40 * S);
   hcx.restore(); heroTex.needsUpdate = true;
 }
-const runStep = () => (hop / Math.PI * 2 | 0) % 4;   // of the four run frames; two per step sound, and the odd ones are off the ground (art/hero/run.py)
+const runStep = () => (hop / Math.PI * rtd.c.run.length / 2 | 0) % rtd.c.run.length;   // half of the run frames per step sound; the last of each half is off the ground (art/hero/greta_run6)
 function heroFrame(now) {  // current frame index of the playing animation; attack falls back to idle when done
   const c = rtd.c, list = c[rtd.anim], ms = c[rtd.anim + 'Ms'];
   if (c.run && hop && rtd.anim !== 'atk') return c.run[runStep()];
@@ -2027,7 +2027,7 @@ function setFloor(list) {
 function updateThrows(dt) {
   mouthFlash = Math.max(0, mouthFlash - dt * 2.5);
   for (const [id, o] of floorItems) {
-    if (id === carried) { o.s.visible = hero.visible; o.s.material.rotation = 0; o.s.position.set(hero.position.x, hero.position.y + (1.9 / 2.6 + (rtd.c.run && !reduce && runStep() % 2 ? 1 / 40 : 0)) * hero.scale.y, hero.position.z + .05); continue; }
+    if (id === carried) { o.s.visible = hero.visible; o.s.material.rotation = 0; o.s.position.set(hero.position.x, hero.position.y + (1.9 / 2.6 + (rtd.c.run && !reduce && (runStep() + 1) % (rtd.c.run.length / 2) === 0 ? 1 / 40 : 0)) * hero.scale.y, hero.position.z + .05); continue; }
     if (o.b >= 1) { o.s.position.y = o.s.scale.y / 2; continue; }   // stands on the floor at any size
     if (o.d > 0) { o.d -= dt; continue; }
     if (!o.launched) { o.launched = true; o.s.visible = true; sfx('toss'); if (!o.from) mouthFlash = 1; }
